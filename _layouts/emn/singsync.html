@@ -256,7 +256,7 @@ body{ margin:0; background:#FBFBFC; }
     <div class="cb-sync" id="syncRow" hidden>
       <div>
         <div class="cb-lbl">Quién toca o canta</div>
-        <div class="cb-seg" id="refSeg"><button type="button" data-r="alumno" class="on">Alumno</button><button type="button" data-r="profesor">Profesor</button></div>
+        <div class="cb-seg" id="refSeg"><button type="button" data-r="alumno" class="on">Profesor</button><button type="button" data-r="profesor">Alumno</button></div>
       </div>
       <div class="cb-delay">
         <div class="cb-lbl">Retraso de la voz: <b id="delayVal">150</b> ms</div>
@@ -722,7 +722,7 @@ function drawRef(){
   document.querySelectorAll('#refSeg button').forEach(b => b.classList.toggle('on', b.dataset.r === ROOM.ref));
   $('delayRange').value = ROOM.delay; $('delayVal').textContent = ROOM.delay;
   $('delayRange').disabled = CALL.live;
-  $('refHint').textContent = (ROOM.rol ? 'Entraste como ' + ROOM.rol + '. ' : '') + (CALL.live ? 'Medido en la llamada. ' : '') + (iListen()
+  $('refHint').textContent = (CALL.live ? 'Medido en la llamada. ' : '') + (iListen()
     ? 'Tu pista, el metrónomo y las notas se atrasan ' + ROOM.delay + ' ms para que lleguen junto con la voz.'
     : 'Tú eres la referencia: lo tuyo suena sin retraso y lo del otro se atrasa.');
 }
