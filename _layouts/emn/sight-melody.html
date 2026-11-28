@@ -26,6 +26,8 @@
     <div class="sub">by EMN</div>
   </div>
 
+  <a class="home-link-top" href="/practice-lab">Ir a Página Principal</a>
+
   <div class="topbar-ad">
     <div class="pitch">En EMN te preparamos individualmente para audicionar a escuelas de música de elite.</div>
     <div class="links">
@@ -49,15 +51,15 @@
 <div class="main" id="mainStage">
   <div class="stage-header">
     <div class="mode-toggle-row">
-      <button type="button" class="mode-btn active" id="modeMelodyBtn" data-mode="melody">Melody</button>
-      <button type="button" class="mode-btn" id="modeRhythmBtn" data-mode="rhythm">Rhythm</button>
-      <button type="button" class="mode-btn" id="modeHarmonyBtn" data-mode="harmony">Harmony</button>
-    </div>
-    <b class="staff-key-label" id="hintKey">C Major</b>
-    <div class="header-right-group">
+      <select class="mode-select" id="modeSelect" aria-label="Modo">
+        <option value="melody" selected>Melody</option>
+        <option value="rhythm">Rhythm</option>
+        <option value="harmony">Harmony</option>
+      </select>
       <button type="button" class="dictation-btn" id="btnDictation">Dictation Mode</button>
       <button type="button" class="play-btn" id="btnPlay">▶ Play</button>
     </div>
+    <b class="staff-key-label" id="hintKey">C Major</b>
   </div>
   <div class="chord-picker" id="chordPicker" hidden></div>
   <div class="live-console" id="liveConsole" hidden></div>
@@ -1006,10 +1008,9 @@ document.querySelectorAll('#populationRow .chip').forEach(c=>{
 // - Harmony still needs the Key/Scale quality (chords are built from that
 //   scale), but the melody-pool settings (Degrees, Absolute pitch limits,
 //   Register) don't apply -- there's no melody being picked note-by-note.
-document.querySelectorAll('.mode-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.mode = btn.dataset.mode;
-    document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+document.querySelectorAll('#modeSelect').forEach(sel => {
+  sel.addEventListener('change', () => {
+    state.mode = sel.value;
     document.querySelectorAll('.pitch-section').forEach(s => s.classList.toggle('locked', state.mode === 'rhythm'));
     document.querySelectorAll('.melody-pool-section').forEach(s => s.classList.toggle('locked', state.mode !== 'melody'));
     document.querySelectorAll('.clef-section').forEach(s => s.classList.toggle('locked', state.mode !== 'melody'));
@@ -2215,7 +2216,7 @@ function syncAllSettingsUI(){
   document.querySelectorAll('#meterSimple .chip,#meterCompound .chip').forEach(c => c.classList.toggle('active', c.dataset.meter === state.meter));
   document.querySelectorAll('#diffRow .chip').forEach(c => c.classList.toggle('active', c.dataset.diff === state.diff));
   document.querySelectorAll('#populationRow .chip').forEach(c => c.classList.toggle('active', c.dataset.population === state.population));
-  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+  document.querySelectorAll('#modeSelect').forEach(sel => { sel.value = state.mode; });
   document.querySelectorAll('.pitch-section').forEach(s => s.classList.toggle('locked', state.mode === 'rhythm'));
   document.querySelectorAll('.melody-pool-section').forEach(s => s.classList.toggle('locked', state.mode !== 'melody'));
   document.querySelectorAll('.clef-section').forEach(s => s.classList.toggle('locked', state.mode !== 'melody'));

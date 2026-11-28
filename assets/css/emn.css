@@ -2178,7 +2178,8 @@
 }
 .emn-tool .stage-header {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
   align-items: center;
   width: 100%;
   max-width: 96vw;
@@ -2354,7 +2355,13 @@
 
 .emn-tool .mode-toggle-row {
   justify-self: start;
-  display: flex; align-items: center; gap: 6px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.emn-tool .mode-select {
+  padding: 7px 30px 7px 14px; border-radius: 999px; border: 1.5px solid var(--red);
+  background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23C8102E' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  -webkit-appearance: none; appearance: none; color: var(--ink);
+  font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .emn-tool .mode-btn {
   padding: 6px 13px; border-radius: 999px; border: 1.5px solid var(--line);
@@ -3293,6 +3300,19 @@
   border: 1px solid var(--red);
   transition: background .15s ease, color .15s ease;
 }
+/* Phone copy of the button: top-right of the top bar, above the red ad card. */
+.emn-tool .home-link-top { display: none; }
+@media (max-width: 640px) {
+  .emn-tool .home-link-top {
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-left: auto; align-self: flex-start; flex-shrink: 0;
+    text-decoration: none; font-family: 'Inter', system-ui, sans-serif;
+    font-size: 10.5px; font-weight: 600; white-space: nowrap;
+    padding: 5px 10px; border-radius: 999px;
+    background: #fff; color: var(--red); border: 1px solid var(--red);
+  }
+  .emn-tool .brandline-below .home-link { display: none; }
+}
 .emn-tool .brandline-below .home-link:hover { background: var(--red); color: #fff; }
 .emn-tool .brandline-below .home-link:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
@@ -3523,7 +3543,7 @@
   .emn-tool .main { padding: 8px 10px; justify-content: flex-start; }
   .emn-tool .stage-header { padding: 0 6px; margin-bottom: 8px; max-width: 100%; gap: 8px; }
   .emn-tool .header-right-group { gap: 6px; }
-  .emn-tool .mode-btn, .emn-tool .dictation-btn, .emn-tool .play-btn, .emn-tool .record-btn { padding: 7px 12px; min-height: 34px; }
+  .emn-tool .mode-select, .emn-tool .dictation-btn, .emn-tool .play-btn, .emn-tool .record-btn { padding: 7px 12px; min-height: 34px; }
   .emn-tool #staff-wrap { padding: 8px 6px; max-width: 100%; -webkit-overflow-scrolling: touch; }
   .emn-tool .bpm-row { padding: 0 6px; margin-top: 8px; max-width: 100%; }
   .emn-tool .bpm-btn { width: 32px; height: 32px; }
@@ -3569,7 +3589,7 @@
   .emn-tool .brandline-below img.logo { width: 26px; height: 26px; }
   .emn-tool .brandline-below .home-link { font-size: 10.5px; padding: 5px 10px; }
   .emn-tool .stage-header { gap: 6px; margin-bottom: 6px; }
-  .emn-tool .mode-btn, .emn-tool .dictation-btn, .emn-tool .play-btn, .emn-tool .record-btn { padding: 6px 12px; font-size: 13px; }
+  .emn-tool .mode-select, .emn-tool .dictation-btn, .emn-tool .play-btn, .emn-tool .record-btn { padding: 6px 12px; font-size: 13px; }
   .emn-tool #staff-wrap { padding: 4px 0; max-width: 100%; }
   .emn-tool .main { padding: 8px 4px; }
   .emn-tool .bpm-row, .emn-tool .meta-row { margin-top: 6px; }

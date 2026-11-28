@@ -377,7 +377,7 @@ function emnOpenAccountModal(){
 // after that script has already wired up whatever `.emn-nav__item`s
 // existed at page load.
 function emnInjectAdminMenu(st){
-  if(st.role !== 'admin' && st.role !== 'professor') return;
+  if(st.role !== 'admin') return;
   const nav = document.querySelector('.emn-nav');
   if(!nav) return;
   // A plain link (no dropdown): /administrar has the buttons for everything.
@@ -414,7 +414,7 @@ function emnInjectAdminBack(){
   if(!matchMedia('(max-width:640px)').matches) return;
   if(new URLSearchParams(location.search).has('embed')) return;
   if(!EMN_ADMIN_PAGES.includes(location.pathname.replace(/\/$/, ''))) return;
-  if(!['admin', 'professor'].includes(emnStudentProfile?.role) || document.getElementById('emn-admin-back')) return;
+  if(emnStudentProfile?.role !== 'admin' || document.getElementById('emn-admin-back')) return;
   const bar = document.createElement('a');
   bar.id = 'emn-admin-back'; bar.href = '/administrar'; bar.textContent = '‹ Administrar';
   bar.style.cssText = 'position:sticky;top:0;z-index:50;display:block;padding:12px 16px;background:#fff;border-bottom:2px solid var(--red,#C8102E);color:var(--red,#C8102E);font:700 16px var(--font-body,system-ui,sans-serif);text-decoration:none';
