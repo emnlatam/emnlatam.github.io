@@ -453,7 +453,8 @@ function openForm(a){
   $('#dlg-title').textContent = a ? 'Editar alumno' : 'Agregar alumno';
   $('#fields').innerHTML = `<div class="active-row"><label class="ck"><input type="checkbox" name="activo"${a && a.activo === false ? '' : ' checked'}> Alumno activo</label>
     <p class="hint">Si lo desmarcas, el alumno se archiva: pasa al final de la lista, en gris, y deja de salir en el Calendario.</p></div>`
-    + CAMPOS.map(c => fieldHTML(c, a ? (CORE.includes(c.key) ? a[c.key] : a.datos?.[c.key]) : '', c.key)).join('');
+    + CAMPOS.map(c => fieldHTML(c, a ? (CORE.includes(c.key) ? a[c.key] : a.datos?.[c.key]) : '', c.key)).join('')
+    + fieldHTML({ label: 'Link de Drive (botón Mi Drive del alumno en Mi Aula)', type: 'url', wide: true }, a?.drive_link, 'drive_link');   // solo en la app, no va a Airtable
   $('#courses').innerHTML = courseRows(a);
   $('#msg').hidden = true;
   $('#dlg').showModal();
@@ -479,7 +480,9 @@ $('#form').addEventListener('submit', async e => {
   const conTutoring = [...cursos, TUTORING];   // Tutoring siempre se lee: es para todos
   const profes_curso = {}; conTutoring.forEach(c => { const p = (fd.get('prof::' + c) || '').toString(); if(p) profes_curso[c] = p; });
   const clases_mes = {}; conTutoring.forEach(c => { const n = parseInt(fd.get('cpm::' + c), 10); if(n >= 1 && n <= 8) clases_mes[c] = n; });
-  const row = { nombre: v.nombre, correo: v.correo || null, whatsapp: v.whatsapp || null, datos, cursos, profes_curso, clases_mes, activo: fd.has('activo'), updated_at: new Date().toISOString() };
+  const drive_link = (fd.get('drive_link') || '').toString().trim() || null;
+  if(drive_link && !safeUrl(drive_link)){ msg.textContent = 'El link de Drive debe empezar con https://'; msg.hidden = false; return; }
+  const row = { drive_link, nombre: v.nombre, correo: v.correo || null, whatsapp: v.whatsapp || null, datos, cursos, profes_curso, clases_mes, activo: fd.has('activo'), updated_at: new Date().toISOString() };
 
   btn.disabled = true; btn.textContent = 'Guardando…';
   let saved;
@@ -505,8 +508,7 @@ $('#form').addEventListener('submit', async e => {
 function openPForm(p){
   editingP = p || null;
   $('#pdlg-title').textContent = p ? 'Editar profesor' : 'Agregar profesor';
-  $('#pfields').innerHTML = PCAMPOS.map(c => fieldHTML(c, p?.[c.key], c.key)).join('') +
-    fieldHTML({ label: 'Link de Drive (botón Mi Drive del profesor en Mi Aula)', type: 'url', wide: true }, p?.drive_link, 'drive_link');   // solo en la app, no va a Airtable
+  $('#pfields').innerHTML = PCAMPOS.map(c => fieldHTML(c, p?.[c.key], c.key)).join('');
   $('#pmsg').hidden = true;
   $('#pdlg').showModal();
   $('#pfields input')?.focus();
@@ -517,8 +519,6 @@ $('#pform').addEventListener('submit', async e => {
   const msg = $('#pmsg'), btn = $('#psave'); msg.hidden = true;
   const fd = new FormData(e.target), row = {};
   PCAMPOS.forEach(c => row[c.key] = (fd.get(c.key) || '').toString().trim() || null);
-  row.drive_link = (fd.get('drive_link') || '').toString().trim() || null;
-  if(row.drive_link && !safeUrl(row.drive_link)){ msg.textContent = 'El link de Drive debe empezar con https://'; msg.hidden = false; return; }
   if(!row.nombre || row.nombre.length < 2){ msg.textContent = 'Escribe el nombre del profesor.'; msg.hidden = false; return; }
   btn.disabled = true; btn.textContent = 'Guardando…';
   let saved;
