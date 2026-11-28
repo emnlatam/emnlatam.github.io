@@ -394,7 +394,8 @@ function emnInjectAdminMenu(st){
   nav.appendChild(link);
 }
 
-// Admin-only dropdown "Ver como": Admin, then each professor and each student by name. Reloads the page as that person.
+// Admin-only dropdown "Ver como": Admin / Profesor / Estudiante. Reloads the page in the chosen role.
+// (Picking a specific professor is done from the dropdown inside Mi Aula.)
 function emnInjectViewAs(st){
   if(!st.admin) return;
   const nav = document.querySelector('.emn-nav');
@@ -403,32 +404,13 @@ function emnInjectViewAs(st){
   const w = document.createElement('label');
   w.setAttribute('data-emn-inj', '');
   w.className = 'emn-viewas' + (cur !== 'admin' ? ' is-on' : '');
-  const sel = document.createElement('select');
-  sel.setAttribute('aria-label', 'Ver la web como otra persona');
-  sel.innerHTML = '<option value="admin"' + (cur === 'admin' ? ' selected' : '') + '>Admin</option>';
-  w.innerHTML = '<span>Ver como</span>';
-  w.appendChild(sel);
-  sel.addEventListener('change', () => {
-    try{
-      if(sel.value === 'admin'){ localStorage.removeItem(EMN_VIEWAS_KEY); localStorage.removeItem(EMN_VIEWAS_ID_KEY); }
-      else { const [role, id] = sel.value.split(':'); localStorage.setItem(EMN_VIEWAS_KEY, role); localStorage.setItem(EMN_VIEWAS_ID_KEY, id); }
-    }catch(err){}
+  w.innerHTML = '<span>Ver como</span><select aria-label="Ver la web como otro rol">' +
+    [['admin', 'Admin'], ['professor', 'Profesor'], ['student', 'Estudiante']].map(([v, l]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
+  w.querySelector('select').addEventListener('change', (e) => {
+    try{ localStorage.removeItem(EMN_VIEWAS_ID_KEY); if(e.target.value === 'admin') localStorage.removeItem(EMN_VIEWAS_KEY); else localStorage.setItem(EMN_VIEWAS_KEY, e.target.value); }catch(err){}
     location.reload();
   });
   nav.appendChild(w);
-  emnSupabase.from('students').select('id,full_name,email,role').in('role', ['professor', 'student']).order('full_name').then(({ data }) => {
-    if(!data || !data.length) return;
-    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const curId = emnViewTarget?.id;
-    [['professor', 'Profesores'], ['student', 'Estudiantes']].forEach(([role, label]) => {
-      const list = data.filter(u => u.role === role);
-      if(!list.length) return;
-      const g = document.createElement('optgroup');
-      g.label = label;
-      g.innerHTML = list.map(u => '<option value="' + role + ':' + u.id + '"' + (u.id === curId ? ' selected' : '') + '>' + esc(u.full_name || u.email) + '</option>').join('');
-      sel.appendChild(g);
-    });
-  });
 }
 
 // Phones: the Administrar sections open as their own pages; this puts a bar at the top to go back to the Administrar menu.
