@@ -237,8 +237,8 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
   <section class="cb-card" id="trkCard">
     <div class="cb-card-h"><h2>Pistas</h2><div class="cb-status" id="trkStatus">Sin pista cargada</div></div>
     <div class="cb-trk-row">
-      <label class="cb-btn" for="trkFile" style="cursor:pointer">
-        <svg viewBox="0 0 24 24"><path d="M11 4h2v8h3l-4 5-4-5h3zM5 18h14v2H5z" transform="rotate(180 12 12)"/></svg><span id="trkUpTxt">Cargar audio</span>
+      <label class="cb-btn primary" for="trkFile" style="cursor:pointer">
+        <svg viewBox="0 0 24 24"><path d="M11 4h2v8h3l-4 5-4-5h3zM5 18h14v2H5z" transform="rotate(180 12 12)"/></svg><span id="trkUpTxt">Subir pista</span>
       </label>
       <input type="file" id="trkFile" accept="audio/*" multiple hidden>
       <div class="cb-trk-list" id="trkList"><span class="cb-trk-empty">Carga un audio o arrástralo aquí (mp3, wav, m4a…).</span></div>
@@ -248,15 +248,17 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
       <span class="cb-time" id="trkCur">0:00</span>
       <input class="cb-range cb-seek" id="trkSeek" type="range" min="0" max="1000" value="0" disabled aria-label="Posición">
       <span class="cb-time" id="trkDur">0:00</span>
+      <label class="cb-fld"><span class="cb-lbl" style="margin-bottom:2px">Velocidad</span>
       <select class="cb-sel" id="trkRate" aria-label="Velocidad">
         <option value="0.5">0.5×</option><option value="0.6">0.6×</option><option value="0.7">0.7×</option><option value="0.8">0.8×</option><option value="0.9">0.9×</option>
         <option value="1" selected>1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
-      </select>
+      </select></label>
+      <label class="cb-fld"><span class="cb-lbl" style="margin-bottom:2px">Transponer</span>
       <select class="cb-sel" id="trkPitch" aria-label="Tono (semitonos)" title="Tono: sube o baja la pista sin cambiar el tempo">
-        <option value="-6">Tono −6</option><option value="-5">−5</option><option value="-4">−4</option><option value="-3">−3</option><option value="-2">−2</option><option value="-1">−1</option>
-        <option value="0" selected>Tono 0</option>
-        <option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5">+5</option><option value="6">Tono +6</option>
-      </select>
+        <option value="-6">−6</option><option value="-5">−5</option><option value="-4">−4</option><option value="-3">−3</option><option value="-2">−2</option><option value="-1">−1</option>
+        <option value="0" selected>0</option>
+        <option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5">+5</option><option value="6">+6</option>
+      </select></label>
       <div class="cb-vol">
         <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l5 4v-13l-5 4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6"/></svg>
         <input class="cb-range" id="trkVol" type="range" min="0" max="100" value="85" aria-label="Volumen de la pista">
@@ -948,7 +950,7 @@ function driftFix(){
 async function joinRoom(info, clase){
   ROOM.on = true; ROOM.clase = clase; ROOM.rol = info.rol; ROOM.trim = Math.max(-200, Math.min(400, +LS.get('trim') || 0)); drawRef();
   tracks.forEach(t => t.url && URL.revokeObjectURL(t.url)); tracks.length = 0; curTrack = null; au.pause(); au.removeAttribute('src'); delete au.dataset.path;
-  $('syncRow').hidden = false; $('trkUpTxt').textContent = 'Subir a la sala';
+  $('syncRow').hidden = false; $('trkUpTxt').textContent = 'Subir pista';
   $('callJoinTxt').textContent = 'Entrar a la llamada'; $('callNote').textContent = ROOM_NOTE; callUi();
   $('trkNote').textContent = 'Máx. ' + MAX_PISTAS + ' pistas por clase, ' + MAX_MB + ' MB cada una. Se borran solas cuando la sala se cierra, o al quitarlas con la ×.';
   drawRef(); drawTracks(); drawTransport();
