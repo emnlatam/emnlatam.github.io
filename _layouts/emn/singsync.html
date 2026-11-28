@@ -260,7 +260,11 @@ body{ margin:0; background:#FBFBFC; }
       </div>
       <div class="cb-delay">
         <div class="cb-lbl">Retraso de la voz: <b id="delayVal">150</b> ms</div>
-        <input class="cb-range" id="delayRange" type="range" min="0" max="600" step="10" value="150" aria-label="Retraso de la voz en milisegundos">
+        <input class="cb-range" id="delayRange" type="range" min="0" max="1000" step="10" value="150" aria-label="Retraso de la voz en milisegundos">
+      </div>
+      <div class="cb-delay">
+        <div class="cb-lbl">Ajuste fino (solo tú): <b id="trimVal">0</b> ms</div>
+        <input class="cb-range" id="trimRange" type="range" min="-200" max="400" step="5" value="0" aria-label="Ajuste fino del retraso en milisegundos">
       </div>
       <div class="cb-hint" id="refHint"></div>
     </div>
@@ -661,7 +665,7 @@ $('btnTap').onclick = () => {
 // La velocidad conserva el tono (preservesPitch). El tono se cambia aparte con SoundTouch y también va sincronizado.
 const MAX_PISTAS = 5, MAX_MB = 25, BUCKET = 'collaba';
 const ROOM_NOTE = 'La voz va directo entre ustedes, sin pasar por un servidor. Usen audífonos: el eco no se cancela para no recortar el sonido.';
-const ROOM = { on:false, clase:null, rol:null, ch:null, ready:false, offset:0, samples:[], peerAt:0, ref:'alumno', delay:150 };
+const ROOM = { on:false, clase:null, rol:null, ch:null, ready:false, offset:0, samples:[], peerAt:0, ref:'alumno', delay:150, trim:0, peerCap:40 };
 const CALL = { pc:null, stream:null, raw:null, graph:null, joined:false, peerReady:false, replied:false, offered:false, pending:[], remoteSet:false, live:false, lat:0, statT:null, lvlT:null, an:null, rmtAn:null, muted:false, tries:0, sender:null };
 const tracks = [];   // personal: { id, name, url } · sala: { id, path, name, size, url|null, loading }
 let curTrack = null; // índice en tracks
@@ -684,7 +688,8 @@ function say(t){ flash = t; drawTransport(); clearTimeout(say.t); say.t = setTim
 
 /* ---- reloj y línea de tiempo (solo sala) ---- */
 const iListen = () => ROOM.on && ROOM.rol !== ROOM.ref;        // quien escucha atrasa su pista por el retraso de Meet
-const dSec = () => iListen() ? ROOM.delay / 1000 : 0;
+const dTot = () => Math.max(0, ROOM.delay + ROOM.trim);   // retraso medido + ajuste fino propio
+const dSec = () => iListen() ? dTot() / 1000 : 0;
 const atLocal = () => TL.own ? TL.at : TL.at - ROOM.offset;    // offset = reloj del otro − mi reloj
 const nowRef = () => TL.playing ? TL.pos + (Date.now() - atLocal()) * TL.rate / 1000 : TL.pos;
 const peerOn = () => ROOM.on && ROOM.ready && Date.now() - ROOM.peerAt < 8000;
@@ -721,9 +726,10 @@ function drawTransport(){
 function drawRef(){
   document.querySelectorAll('#refSeg button').forEach(b => b.classList.toggle('on', b.dataset.r === ROOM.ref));
   $('delayRange').value = ROOM.delay; $('delayVal').textContent = ROOM.delay;
+  $('trimRange').value = ROOM.trim; $('trimVal').textContent = (ROOM.trim > 0 ? '+' : '') + ROOM.trim;
   $('delayRange').disabled = CALL.live;
   $('refHint').textContent = (CALL.live ? 'Medido en la llamada. ' : '') + (iListen()
-    ? 'Tu pista, el metrónomo y las notas se atrasan ' + ROOM.delay + ' ms para que lleguen junto con la voz.'
+    ? 'Tu pista, el metrónomo y las notas se atrasan ' + dTot() + ' ms para que lleguen junto con la voz.'
     : 'Tú eres la referencia: lo tuyo suena sin retraso y lo del otro se atrasa.');
 }
 
@@ -899,15 +905,16 @@ function onMsg(m){
   else if(m.t === 'met') onMet(m);
   else if(m.t === 'rtc') rtcSignal(m);
   else if(m.t === 'n') remoteNote(m);
-  else if(m.t === 'mode'){ ROOM.ref = m.ref === 'profesor' ? 'profesor' : 'alumno'; ROOM.delay = Math.min(600, Math.max(0, +m.delay || 0)); drawRef(); metLocalAnchor(); applyTL(); }
+  else if(m.t === 'mode'){ ROOM.ref = m.ref === 'profesor' ? 'profesor' : 'alumno'; ROOM.delay = Math.min(1000, Math.max(0, +m.delay || 0)); drawRef(); metLocalAnchor(); applyTL(); }
   else if(m.t === 'tracks') refreshList();
+  else if(m.t === 'lat') ROOM.peerCap = Math.min(300, Math.max(0, +m.cap || 0));
   drawTransport();
 }
 // Notas del otro: si toca la referencia, llegan por la red antes que su voz; se esperan para sonar junto a ella.
 function remoteNote(m){
   const midi = +m.m; if(!(midi >= 0 && midi < 128)) return;
   let wait = 0;
-  if(m.r === ROOM.ref && iListen()) wait = ROOM.delay - (ROOM.samples.length ? Date.now() - (m.at - ROOM.offset) : 0);
+  if(m.r === ROOM.ref && iListen()) wait = dTot() - (ROOM.samples.length ? Date.now() - (m.at - ROOM.offset) : 0);
   wait = Math.min(1500, Math.max(0, wait));
   setTimeout(() => {
     if(m.on){ noteOn(midi, 'r' + midi); remHeld.add(midi); if(keyEls[midi]) keyEls[midi].classList.add('rem'); }
@@ -922,7 +929,7 @@ function driftFix(){
   if(want >= 0 && want < au.duration && Math.abs(au.currentTime - want) > 0.3) au.currentTime = want;
 }
 async function joinRoom(info, clase){
-  ROOM.on = true; ROOM.clase = clase; ROOM.rol = info.rol;
+  ROOM.on = true; ROOM.clase = clase; ROOM.rol = info.rol; ROOM.trim = Math.max(-200, Math.min(400, +LS.get('trim') || 0)); drawRef();
   tracks.forEach(t => t.url && URL.revokeObjectURL(t.url)); tracks.length = 0; curTrack = null; au.pause(); au.removeAttribute('src'); delete au.dataset.path;
   $('syncRow').hidden = false; $('trkUpTxt').textContent = 'Subir a la sala';
   $('callJoinTxt').textContent = 'Unirme a la llamada'; $('callNote').textContent = ROOM_NOTE; callUi();
@@ -963,6 +970,8 @@ $('trkSeek').onchange = e => {
 document.querySelectorAll('#refSeg button').forEach(b => b.onclick = () => {
   ROOM.ref = b.dataset.r; send({ t: 'mode', ref: ROOM.ref, delay: ROOM.delay }); drawRef(); metLocalAnchor(); applyTL(); b.blur();
 });
+$('trimRange').oninput = e => { ROOM.trim = +e.target.value; drawRef(); };
+$('trimRange').onchange = e => { LS.set('trim', String(ROOM.trim)); metLocalAnchor(); applyTL(); e.target.blur(); };
 $('delayRange').oninput = e => { ROOM.delay = +e.target.value; drawRef(); };
 $('delayRange').onchange = e => { send({ t: 'mode', ref: ROOM.ref, delay: ROOM.delay }); metLocalAnchor(); applyTL(); e.target.blur(); };
 au.addEventListener('timeupdate', () => {
@@ -1145,6 +1154,14 @@ function callRestart(){
 }
 
 /* ---- latencia medida: retraso de pista, metrónomo y notas ---- */
+// Lo que tarda MI voz en salir: latencia de entrada del micrófono + el grafo de audio + un paquete de 20 ms. El otro lo suma a su estimación.
+function myCap(){
+  try{
+    const tr = CALL.raw && CALL.raw.getAudioTracks()[0], inL = ((tr && tr.getSettings && tr.getSettings().latency) || 0) * 1000;
+    const gl = CALL.graph && CALL.graph.length > 2 ? (getCtx().baseLatency || 0) * 1000 : 0;
+    return Math.round(Math.min(300, inL + gl + 20));
+  }catch(e){ return 40; }
+}
 function startStats(){
   clearInterval(CALL.statT);
   CALL.statT = setInterval(async () => {
@@ -1157,10 +1174,11 @@ function startStats(){
       });
     }catch(e){ return; }
     if(rtt == null) return;
-    const L = rtt * 500 + (jb || 0) * 1000 + 20;                      // ida (mitad del viaje) + buffer + captura y salida
-    CALL.lat = CALL.lat ? CALL.lat * 0.7 + L * 0.3 : L;
-    const d = Math.min(600, Math.max(0, Math.round(CALL.lat / 5) * 5));
-    if(Math.abs(d - ROOM.delay) >= 15){ ROOM.delay = d; drawRef(); metLocalAnchor(); applyTL(); }
+    send({ t: 'lat', cap: myCap() });
+    const L = rtt * 500 + (jb || 0) * 1000 + ROOM.peerCap;           // ida (mitad del viaje) + buffer + captura/codificación del otro
+    CALL.lat = CALL.lat ? CALL.lat * 0.5 + L * 0.5 : L;
+    const d = Math.min(1000, Math.max(0, Math.round(CALL.lat / 5) * 5));
+    if(Math.abs(d - ROOM.delay) >= 8){ ROOM.delay = d; drawRef(); metLocalAnchor(); applyTL(); }
     callSay('Conectados · voz ≈ ' + Math.round(CALL.lat) + ' ms · ida y vuelta ' + Math.round(rtt * 1000) + ' ms' + (rcv ? ' · pérdida ' + (100 * lost / (lost + rcv)).toFixed(1) + ' %' : ''), true);
   }, 1000);
 }
