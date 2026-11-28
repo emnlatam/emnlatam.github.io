@@ -58,7 +58,17 @@ body{ margin:0; background:#FBFBFC; }
 .cb-delay .cb-lbl b{ color:var(--ink); }
 .cb-hint{ flex:1; min-width:200px; font-size:12px; color:var(--g5); }
 
-/* ---- llamada ---- */
+/* ---- llamada: barra flotante horizontal abajo ---- */
+.cb-dock{ position:fixed; left:50%; transform:translateX(-50%); bottom:12px; width:min(1120px,calc(100% - 24px)); z-index:60; padding:9px 14px; border-radius:16px; background:#fff; border:1px solid var(--g2); box-shadow:0 10px 34px rgba(20,20,30,.22); }
+.cb-dock[hidden], .cb-dock [hidden]{ display:none; }
+.cb-dock-main{ display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+.cb-dock-main .cb-status{ flex:1; min-width:140px; align-self:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cb-dock-more{ display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap; margin-top:8px; padding-top:8px; border-top:1px solid var(--g2); }
+.cb-dock-more .cb-note{ flex:1; min-width:200px; margin:0; }
+.cb-dock #callJoin{ background:#C8102E; color:#fff; border:0; min-width:170px; font-weight:700; }
+.cb-dock #callJoin:hover{ background:#9C0C24; }
+.cb-dock .cb-fld .cb-sel{ max-width:220px; }
+body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 .cb-call-row{ display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap; margin-top:10px; }
 .cb-call-row.first{ margin-top:0; }
 .cb-fld{ display:flex; flex-direction:column; gap:2px; }
@@ -193,19 +203,10 @@ body{ margin:0; background:#FBFBFC; }
 
   <div class="cb-room" id="room" aria-live="polite"><i></i><div><b id="roomT">Espacio personal</b><span id="roomD"></span></div></div>
 
-  <!-- ===== Llamada ===== -->
-  <section class="cb-card" id="callCard">
-    <div class="cb-card-h"><h2>Llamada</h2><div class="cb-status" id="callStatus">Sin conexión</div></div>
-    <div class="cb-call-row first">
-      <button class="cb-btn primary" id="callJoin" type="button" style="min-width:170px"><span id="callJoinTxt">Probar micrófono</span></button>
-      <button class="cb-btn" id="callMute" type="button" hidden>Silenciar mi micrófono</button>
-      <button class="cb-btn" id="callLeave" type="button" hidden>Salir</button>
-      <div class="cb-vol">
-        <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l5 4v-13l-5 4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6"/></svg>
-        <input class="cb-range" id="callVol" type="range" min="0" max="100" value="100" aria-label="Volumen de la voz del otro">
-      </div>
-    </div>
-    <div class="cb-call-row">
+  <!-- ===== Llamada: barra flotante abajo; al entrar se abren las demás opciones ===== -->
+  <section class="cb-dock" id="callCard" hidden aria-label="Llamada">
+    <div class="cb-dock-main">
+      <button class="cb-btn primary" id="callJoin" type="button"><span id="callJoinTxt">Entrar a la llamada</span></button>
       <label class="cb-fld"><span class="cb-lbl">Micrófono o interfaz</span><select class="cb-sel" id="micSel"><option value="">Predeterminado del sistema</option></select></label>
       <label class="cb-fld"><span class="cb-lbl">Entrada</span>
         <select class="cb-sel" id="micCh">
@@ -215,12 +216,21 @@ body{ margin:0; background:#FBFBFC; }
           <option value="r">Canal 2 (derecho) en mono</option>
           <option value="sum">Suma de canales en mono</option>
         </select></label>
+      <button class="cb-btn" id="callMute" type="button" hidden>Silenciar mi micrófono</button>
+      <button class="cb-btn" id="callLeave" type="button" hidden>Salir</button>
+      <div class="cb-vol" id="callVolBox" hidden>
+        <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l5 4v-13l-5 4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6"/></svg>
+        <input class="cb-range" id="callVol" type="range" min="0" max="100" value="100" aria-label="Volumen de la voz del otro">
+      </div>
+      <div class="cb-status" id="callStatus">Sin conexión</div>
+    </div>
+    <div class="cb-dock-more" id="dockMore" hidden>
       <label class="cb-fld"><span class="cb-lbl">Latencia</span>
         <select class="cb-sel" id="callJb"><option value="0">Mínima</option><option value="40">Equilibrada</option><option value="120">Más estable</option></select></label>
       <div class="cb-meter-l"><span class="cb-lbl">Tu voz</span><div class="cb-meter"><i id="micLvl"></i></div></div>
       <div class="cb-meter-l"><span class="cb-lbl">El otro</span><div class="cb-meter rmt"><i id="rmtLvl"></i></div></div>
+      <div class="cb-note" id="callNote">Prueba tu micrófono aquí. Para hablar con tu profesor o alumno, entra a la sala de la clase desde Mi Aula.</div>
     </div>
-    <div class="cb-note" id="callNote">Prueba tu micrófono aquí. Para hablar con tu profesor o alumno, entra a la sala de la clase desde Mi Aula.</div>
   </section>
 
   <!-- ===== Pistas ===== -->
@@ -939,7 +949,7 @@ async function joinRoom(info, clase){
   ROOM.on = true; ROOM.clase = clase; ROOM.rol = info.rol; ROOM.trim = Math.max(-200, Math.min(400, +LS.get('trim') || 0)); drawRef();
   tracks.forEach(t => t.url && URL.revokeObjectURL(t.url)); tracks.length = 0; curTrack = null; au.pause(); au.removeAttribute('src'); delete au.dataset.path;
   $('syncRow').hidden = false; $('trkUpTxt').textContent = 'Subir a la sala';
-  $('callJoinTxt').textContent = 'Unirme a la llamada'; $('callNote').textContent = ROOM_NOTE; callUi();
+  $('callJoinTxt').textContent = 'Entrar a la llamada'; $('callNote').textContent = ROOM_NOTE; callUi();
   $('trkNote').textContent = 'Máx. ' + MAX_PISTAS + ' pistas por clase, ' + MAX_MB + ' MB cada una. Se borran solas cuando la sala se cierra, o al quitarlas con la ×.';
   drawRef(); drawTracks(); drawTransport();
   await refreshList();
@@ -1018,7 +1028,7 @@ function tuneSdp(sdp){
 function callSay(t, ok){ const e = $('callStatus'); e.className = 'cb-status' + (ok ? ' ok' : ''); e.textContent = t; }
 function callUi(){
   const open = !!CALL.raw;
-  $('callJoin').hidden = open;
+  $('callJoin').hidden = open; $('callVolBox').hidden = !open; $('dockMore').hidden = !open;
   $('callMute').hidden = !open; $('callLeave').hidden = !open;
   $('callMute').classList.toggle('on', CALL.muted);
   $('callMute').textContent = CALL.muted ? 'Activar mi micrófono' : 'Silenciar mi micrófono';
@@ -1292,8 +1302,8 @@ const PERSONAL = 'Sigues en tu espacio personal: todo funciona igual.';
 drawBpm(); drawMeters(); drawBeats(); renderKeys(); drawTracks(); drawTransport();
 // aviso de audífonos al entrar; al cerrarlo (un clic del usuario) también se activa el audio
 $('phonesOk').onclick = () => $('phones').close();
-$('phones').addEventListener('close', () => { getCtx(); preload(); });
-try{ $('phones').showModal(); }catch(e){}
+$('phones').addEventListener('close', () => { getCtx(); preload(); $('callCard').hidden = false; });   // la barra de la llamada aparece al aceptar el aviso
+try{ $('phones').showModal(); }catch(e){ $('callCard').hidden = false; }
 getCtx(); preload();   // empieza a bajar y decodificar el piano desde que abre la página, no desde la primera tecla
 // the first interaction anywhere unlocks audio and starts loading the piano
 ['pointerdown','keydown'].forEach(t => document.addEventListener(t, function once(){
