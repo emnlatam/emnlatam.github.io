@@ -116,7 +116,8 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 .cb-btn.primary.on{ background:var(--ink); border-color:var(--ink); }
 .cb-vol{ display:flex; align-items:center; gap:8px; color:var(--g5); }
 .cb-vol svg{ width:16px; height:16px; stroke:var(--g4); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
-.cb-vol .cb-range{ width:90px; }
+.cb-vol .cb-range{ width:90px; background:#9A9AA6; }   /* línea del volumen más marcada */
+.cb-dock .cb-vol{ height:34px; align-items:center; align-self:flex-end; }   /* centrado con el resto de controles */
 .cb-sel{ height:34px; border-radius:9px; border:1px solid var(--g2); background:#fff; color:var(--ink); font-weight:600; font-size:13px; padding:0 8px; }
 
 /* ---- pistas ---- */
@@ -220,7 +221,7 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
       <span></span>
       <div class="cb-dock-c">
         <div id="refBox" hidden>
-          <div class="cb-lbl" style="margin-bottom:2px">Quién toca o canta · Tab</div>
+          <div class="cb-lbl" style="margin-bottom:2px">Quién toca o canta</div>
           <div class="cb-seg" id="refSeg"><button type="button" data-r="alumno" class="on">Profesor</button><button type="button" data-r="profesor">Alumno</button></div>
         </div>
         <button class="cb-btn primary" id="callJoin" type="button"><span id="callJoinTxt">Entrar a la llamada</span></button>
