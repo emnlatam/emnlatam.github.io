@@ -255,7 +255,7 @@ body{ margin:0; background:#FBFBFC; }
     <!-- Solo en la sala de una clase: quién toca o canta + retraso de Meet -->
     <div class="cb-sync" id="syncRow" hidden>
       <div>
-        <div class="cb-lbl">Oír sin retraso a (solo tú)</div>
+        <div class="cb-lbl">Quién toca o canta</div>
         <div class="cb-seg" id="refSeg"><button type="button" data-r="alumno" class="on">Alumno</button><button type="button" data-r="profesor">Profesor</button></div>
       </div>
       <div class="cb-delay">
@@ -723,8 +723,8 @@ function drawRef(){
   $('delayRange').value = ROOM.delay; $('delayVal').textContent = ROOM.delay;
   $('delayRange').disabled = CALL.live;
   $('refHint').textContent = (CALL.live ? 'Medido en la llamada. ' : '') + (iListen()
-    ? 'Oyes al ' + ROOM.ref + ' alineado: tu pista, tu metrónomo y tus notas se atrasan ' + ROOM.delay + ' ms para llegar junto con su voz. Esta opción es solo tuya.'
-    : 'Tú eres el ' + ROOM.ref + ': lo tuyo suena sin retraso. Esta opción es solo tuya.');
+    ? 'Tu pista, el metrónomo y las notas se atrasan ' + ROOM.delay + ' ms para que lleguen junto con la voz.'
+    : 'Tú eres la referencia: lo tuyo suena sin retraso y lo del otro se atrasa.');
 }
 
 /* ---- personal: archivos de esta computadora ---- */
@@ -894,12 +894,12 @@ function onMsg(m){
     ROOM.offset = ROOM.samples.reduce((b, s) => s.rtt < b.rtt ? s : b).off;   // la muestra más rápida es la más fiable
   }
   else if(m.t === 'hello'){ send({ t: 'state', ref: ROOM.ref, delay: ROOM.delay, path: TL.path, playing: TL.playing, pos: TL.pos, at: atLocal(), rate: TL.rate, pitch: TL.pitch, met: { run: met.running, bpm: met.bpm, meter: met.meter, sub: met.sub, at: met.own ? met.at : met.at - ROOM.offset, k0: met.k0 } }); pingNow(); }
-  else if(m.t === 'state'){ ROOM.delay = +m.delay || 0; drawRef(); metLocalAnchor(); if(m.met && m.met.run) onMet(m.met); refreshList().then(() => { if(m.path) onTL(m); }); }
+  else if(m.t === 'state'){ ROOM.ref = m.ref === 'profesor' ? 'profesor' : 'alumno'; ROOM.delay = +m.delay || 0; drawRef(); metLocalAnchor(); if(m.met && m.met.run) onMet(m.met); refreshList().then(() => { if(m.path) onTL(m); }); }
   else if(m.t === 'tl') onTL(m);
   else if(m.t === 'met') onMet(m);
   else if(m.t === 'rtc') rtcSignal(m);
   else if(m.t === 'n') remoteNote(m);
-  else if(m.t === 'mode'){ ROOM.delay = Math.min(600, Math.max(0, +m.delay || 0)); drawRef(); metLocalAnchor(); applyTL(); }
+  else if(m.t === 'mode'){ ROOM.ref = m.ref === 'profesor' ? 'profesor' : 'alumno'; ROOM.delay = Math.min(600, Math.max(0, +m.delay || 0)); drawRef(); metLocalAnchor(); applyTL(); }
   else if(m.t === 'tracks') refreshList();
   drawTransport();
 }
@@ -922,7 +922,7 @@ function driftFix(){
   if(want >= 0 && want < au.duration && Math.abs(au.currentTime - want) > 0.3) au.currentTime = want;
 }
 async function joinRoom(info, clase){
-  ROOM.on = true; ROOM.clase = clase; ROOM.rol = info.rol; ROOM.ref = LS.get('ref') === 'profesor' ? 'profesor' : 'alumno'; drawRef();
+  ROOM.on = true; ROOM.clase = clase; ROOM.rol = info.rol;
   tracks.forEach(t => t.url && URL.revokeObjectURL(t.url)); tracks.length = 0; curTrack = null; au.pause(); au.removeAttribute('src'); delete au.dataset.path;
   $('syncRow').hidden = false; $('trkUpTxt').textContent = 'Subir a la sala';
   $('callJoinTxt').textContent = 'Unirme a la llamada'; $('callNote').textContent = ROOM_NOTE; callUi();
@@ -961,7 +961,7 @@ $('trkSeek').onchange = e => {
   if(ROOM.on && TL.path) setTL({ pos: x + dSec() }); else if(au.duration) au.currentTime = x;
 };
 document.querySelectorAll('#refSeg button').forEach(b => b.onclick = () => {
-  ROOM.ref = b.dataset.r; LS.set('ref', ROOM.ref); drawRef(); metLocalAnchor(); applyTL(); b.blur();
+  ROOM.ref = b.dataset.r; send({ t: 'mode', ref: ROOM.ref, delay: ROOM.delay }); drawRef(); metLocalAnchor(); applyTL(); b.blur();
 });
 $('delayRange').oninput = e => { ROOM.delay = +e.target.value; drawRef(); };
 $('delayRange').onchange = e => { send({ t: 'mode', ref: ROOM.ref, delay: ROOM.delay }); metLocalAnchor(); applyTL(); e.target.blur(); };
