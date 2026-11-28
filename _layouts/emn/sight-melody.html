@@ -51,11 +51,19 @@
 <div class="main" id="mainStage">
   <div class="stage-header">
     <div class="mode-toggle-row">
-      <select class="mode-select" id="modeSelect" aria-label="Modo">
-        <option value="melody" selected>Melody</option>
-        <option value="rhythm">Rhythm</option>
-        <option value="harmony">Harmony</option>
-      </select>
+      <div class="mode-dd" id="modeDd">
+        <select class="mode-select" id="modeSelect" aria-label="Modo" hidden>
+          <option value="melody" selected>Melody</option>
+          <option value="rhythm">Rhythm</option>
+          <option value="harmony">Harmony</option>
+        </select>
+        <button type="button" class="mode-select mode-dd-btn" id="modeDdBtn" aria-haspopup="listbox" aria-expanded="false">Melody</button>
+        <ul class="mode-dd-list" id="modeDdList" role="listbox" hidden>
+          <li role="option" data-v="melody">Melody</li>
+          <li role="option" data-v="rhythm">Rhythm</li>
+          <li role="option" data-v="harmony">Harmony</li>
+        </ul>
+      </div>
       <button type="button" class="dictation-btn" id="btnDictation">Dictation Mode</button>
       <button type="button" class="play-btn" id="btnPlay">▶ Play</button>
     </div>
@@ -1008,6 +1016,30 @@ document.querySelectorAll('#populationRow .chip').forEach(c=>{
 // - Harmony still needs the Key/Scale quality (chords are built from that
 //   scale), but the melody-pool settings (Degrees, Absolute pitch limits,
 //   Register) don't apply -- there's no melody being picked note-by-note.
+// Custom mode dropdown (the native list can't be styled): mirrors #modeSelect.
+const modeSelEl = document.getElementById('modeSelect');
+const modeDdBtn = document.getElementById('modeDdBtn');
+const modeDdList = document.getElementById('modeDdList');
+function syncModeDd(){
+  const v = modeSelEl.value;
+  modeDdBtn.textContent = modeSelEl.options[modeSelEl.selectedIndex].text;
+  modeDdList.querySelectorAll('li').forEach(li => { const on = li.dataset.v === v; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); });
+}
+function closeModeDd(){ modeDdList.hidden = true; modeDdBtn.setAttribute('aria-expanded', 'false'); }
+modeDdBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const open = modeDdList.hidden;
+  modeDdList.hidden = !open; modeDdBtn.setAttribute('aria-expanded', String(open));
+});
+modeDdList.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const li = e.target.closest('li[data-v]'); if(!li) return;
+  closeModeDd();
+  if(modeSelEl.value !== li.dataset.v){ modeSelEl.value = li.dataset.v; modeSelEl.dispatchEvent(new Event('change')); }
+  syncModeDd();
+});
+document.addEventListener('click', closeModeDd);
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeModeDd(); });
 document.querySelectorAll('#modeSelect').forEach(sel => {
   sel.addEventListener('change', () => {
     state.mode = sel.value;
@@ -2216,7 +2248,7 @@ function syncAllSettingsUI(){
   document.querySelectorAll('#meterSimple .chip,#meterCompound .chip').forEach(c => c.classList.toggle('active', c.dataset.meter === state.meter));
   document.querySelectorAll('#diffRow .chip').forEach(c => c.classList.toggle('active', c.dataset.diff === state.diff));
   document.querySelectorAll('#populationRow .chip').forEach(c => c.classList.toggle('active', c.dataset.population === state.population));
-  document.querySelectorAll('#modeSelect').forEach(sel => { sel.value = state.mode; });
+  document.querySelectorAll('#modeSelect').forEach(sel => { sel.value = state.mode; }); syncModeDd();
   document.querySelectorAll('.pitch-section').forEach(s => s.classList.toggle('locked', state.mode === 'rhythm'));
   document.querySelectorAll('.melody-pool-section').forEach(s => s.classList.toggle('locked', state.mode !== 'melody'));
   document.querySelectorAll('.clef-section').forEach(s => s.classList.toggle('locked', state.mode !== 'melody'));

@@ -3704,3 +3704,21 @@
   .emn-tool .lc-btns { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .emn-tool .lc-btn { padding: 10px 2px; font-size: 13px; }
 }
+
+/* Sight Melody mode dropdown: custom panel in the site's red / white / black look */
+.emn-tool .mode-dd { position: relative; display: inline-block; }
+.emn-tool .mode-dd .mode-select[hidden] { display: none; }
+.emn-tool .mode-dd-btn { text-align: left; min-width: 112px; }
+.emn-tool .mode-dd-list {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 100%;
+  margin: 0; padding: 6px; list-style: none;
+  background: #fff; border: 2px solid var(--red); border-radius: 14px;
+  box-shadow: 0 8px 22px rgba(200,16,46,.18);
+}
+.emn-tool .mode-dd-list[hidden] { display: none; }
+.emn-tool .mode-dd-list li {
+  padding: 10px 14px; border-radius: 9px; cursor: pointer;
+  font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #111; white-space: nowrap;
+}
+.emn-tool .mode-dd-list li:hover { background: #fdecef; }
+.emn-tool .mode-dd-list li.on { background: var(--red); color: #fff; }
