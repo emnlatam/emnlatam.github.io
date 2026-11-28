@@ -335,9 +335,9 @@ body{ margin:0; background:#FBFBFC; }
   <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.5"/></svg></div>
   <h3 id="phonesT">Antes de entrar, prepara tu computadora</h3>
   <ul class="tips">
-    <li><b>Usa audífonos</b> para que nadie oiga eco.</li>
-    <li><b>Cierra las demás pestañas</b> del navegador, sobre todo las de video o música.</li>
-    <li><b>Cierra los programas</b> que no necesites: Zoom, Meet, Teams, Discord, juegos y descargas.</li>
+    <li><b>Usa audífonos, idealmente con cable.</b> Evitan el eco, y los inalámbricos (Bluetooth) añaden retraso al sonido.</li>
+    <li><b>Cierra todas las pestañas</b> del navegador que no necesites, sobre todo las de video o música, para que la app funcione mejor.</li>
+    <li><b>Cierra los programas</b> que no uses: Zoom, Meet, Teams, Discord, juegos y descargas.</li>
     <li>Si usas una interfaz de audio, conéctala <b>antes</b> de entrar y elígela en Llamada.</li>
   </ul>
   <button type="button" id="phonesOk">Entendido</button>
@@ -818,6 +818,7 @@ function psStop(){
   if(PS.sh && PS.conn){ try{ PS.sh.disconnect(); }catch(e){} }
   PS.conn = false; au.muted = false;
 }
+const PS_BUF = 8192;   // buffer del cambio de tono: más grande = menos tirones (el procesador de audio corre en la página)
 async function syncPitch(){
   const s = TL.pitch | 0, tok = ++PS.token;
   const t = curTrack !== null ? tracks[curTrack] : null;
@@ -833,7 +834,7 @@ async function syncPitch(){
         PS.build = (async () => {
           const mod = PS.mod || (PS.mod = await import(ST_URL));
           const buf = await getCtx().decodeAudioData(await (await fetch(t.url)).arrayBuffer());
-          return new mod.PitchShifter(ctx, buf, 4096);
+          return new mod.PitchShifter(ctx, buf, PS_BUF);
         })();
         PS.build.catch(() => { PS.build = null; });
       }
@@ -846,7 +847,11 @@ async function syncPitch(){
   const sh = PS.sh;
   sh.pitchSemitones = s; sh.tempo = au.playbackRate || 1; sh.rate = 1;
   const dur = au.duration || sh.duration;
-  if(dur){ const want = au.currentTime / dur; if(!PS.conn || Math.abs(sh.percentagePlayed / 100 - want) * dur > 0.12) sh.percentagePlayed = Math.min(0.9999, want); }
+  if(dur){
+    // el procesador lee un poco por delante de lo que suena; se compensa para que el tono no se desalinee, y solo se reposiciona si se aleja de verdad (antes saltaba a cada rato y se atropellaba)
+    const lead = PS_BUF / ctx.sampleRate + 0.03, want = Math.min(0.9999, (au.currentTime + lead) / dur);
+    if(!PS.conn || Math.abs(sh.percentagePlayed / 100 - want) * dur > 0.5) sh.percentagePlayed = want;
+  }
   if(!au.paused && !PS.conn){ sh.connect(trkBus); PS.conn = true; }
   else if(au.paused && PS.conn){ sh.disconnect(); PS.conn = false; }
   drawTransport();
