@@ -63,16 +63,24 @@ body{ margin:0; background:#FBFBFC; }
 .cb-hint{ flex:1; min-width:200px; font-size:12px; color:var(--g5); }
 
 /* ---- llamada: barra flotante horizontal abajo ---- */
-.cb-dock{ position:fixed; left:50%; transform:translateX(-50%); bottom:12px; width:min(1120px,calc(100% - 24px)); z-index:60; padding:9px 14px; border-radius:16px; background:#fff; border:1px solid var(--g2); box-shadow:0 10px 34px rgba(20,20,30,.22); }
+.cb-dock{ position:fixed; left:50%; transform:translateX(-50%); bottom:12px; width:min(1480px,calc(100% - 24px)); z-index:60; padding:9px 14px; border-radius:16px; background:#fff; border:1px solid var(--g2); box-shadow:0 10px 34px rgba(20,20,30,.22); }
 .cb-dock[hidden], .cb-dock [hidden]{ display:none; }
-.cb-dock-main{ display:flex; gap:12px; align-items:flex-end; justify-content:center; flex-wrap:wrap; }
+.cb-dock-main{ display:grid; grid-template-columns:1fr auto 1fr; align-items:end; gap:12px; }
+.cb-dock-c{ display:flex; gap:14px; align-items:flex-end; justify-content:center; flex-wrap:nowrap; }
+.cb-dock-r{ justify-self:end; }
+.cb-dock-more{ display:flex; gap:14px; align-items:flex-end; margin:0; padding:0; border:0; }
+.cb-dock .cb-lbl{ white-space:nowrap; }
+.cb-ico{ width:36px; padding:0; min-width:36px; }
+.cb-ico svg{ width:18px; height:18px; }
+.cb-ico.on{ background:#FCE9EB; color:var(--red); border-color:var(--red); }
 #refBox{ padding-right:22px; margin-right:10px; border-right:1px solid var(--g2); }   /* separa el toggle de la llamada */
-.cb-dock-main .cb-status{ flex:0 1 auto; min-width:0; max-width:260px; align-self:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.cb-dock-more{ display:flex; gap:14px; align-items:flex-end; justify-content:center; flex-wrap:wrap; margin-top:8px; padding-top:8px; border-top:1px solid var(--g2); }
-.cb-dock-more .cb-note{ flex:1 1 100%; margin:0; text-align:center; }
+.cb-top .cb-status{ max-width:62%; text-align:right; }
+.cb-dock .cb-meter{ width:70px; }
+.cb-dock .cb-vol .cb-range{ width:80px; }
+@media (max-width:1000px){ .cb-dock-main{ display:flex; flex-wrap:wrap; justify-content:center; } .cb-dock-c{ flex-wrap:wrap; } }
 .cb-dock #callJoin{ background:#C8102E; color:#fff; border:0; min-width:170px; font-weight:700; }
 .cb-dock #callJoin:hover{ background:#9C0C24; }
-.cb-dock .cb-fld .cb-sel{ max-width:220px; }
+.cb-dock .cb-fld .cb-sel{ max-width:170px; }
 body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 .cb-call-row{ display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap; margin-top:10px; }
 .cb-call-row.first{ margin-top:0; }
@@ -200,6 +208,7 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 <div class="cb">
   <div class="cb-top">
     <h1><i><svg viewBox="0 0 24 24"><path d="M9 3v11.3A3.5 3.5 0 1 0 11 17.5V8.2l8-1.7v6.8a3.5 3.5 0 1 0 2 3.2V3.5z"/></svg></i>SingSync</h1>
+    <div class="cb-status" id="callStatus">Sin conexión</div>
   </div>
 
   <div class="cb-room" id="room" aria-live="polite"><i></i><div><b id="roomT">Espacio personal</b><span id="roomD"></span></div></div>
@@ -207,35 +216,37 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
   <!-- ===== Llamada: barra flotante abajo; al entrar se abren las demás opciones ===== -->
   <section class="cb-dock" id="callCard" hidden aria-label="Llamada">
     <div class="cb-dock-main">
-      <div id="refBox" hidden>
-        <div class="cb-lbl" style="margin-bottom:2px">Quién toca o canta · Tab</div>
-        <div class="cb-seg" id="refSeg"><button type="button" data-r="alumno" class="on">Profesor</button><button type="button" data-r="profesor">Alumno</button></div>
+      <span></span>
+      <div class="cb-dock-c">
+        <div id="refBox" hidden>
+          <div class="cb-lbl" style="margin-bottom:2px">Quién toca o canta · Tab</div>
+          <div class="cb-seg" id="refSeg"><button type="button" data-r="alumno" class="on">Profesor</button><button type="button" data-r="profesor">Alumno</button></div>
+        </div>
+        <button class="cb-btn primary" id="callJoin" type="button"><span id="callJoinTxt">Entrar a la llamada</span></button>
+        <button class="cb-btn cb-ico" id="callMute" type="button" hidden aria-label="Silenciar mi micrófono" title="Silenciar mi micrófono"></button>
+        <div class="cb-vol" id="callVolBox" hidden>
+          <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l5 4v-13l-5 4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6"/></svg>
+          <input class="cb-range" id="callVol" type="range" min="0" max="100" value="100" aria-label="Volumen de la voz del otro">
+        </div>
+        <label class="cb-fld"><span class="cb-lbl">Micrófono o interfaz</span><select class="cb-sel" id="micSel"><option value="">Predeterminado del sistema</option></select></label>
+        <label class="cb-fld"><span class="cb-lbl">Entrada</span>
+          <select class="cb-sel" id="micCh">
+            <option value="auto">Automática</option>
+            <option value="raw">Tal cual llega</option>
+            <option value="l">Canal 1 (izquierdo) en mono</option>
+            <option value="r">Canal 2 (derecho) en mono</option>
+            <option value="sum">Suma de canales en mono</option>
+          </select></label>
+        <div class="cb-dock-more" id="dockMore" hidden>
+          <label class="cb-fld"><span class="cb-lbl">Latencia</span>
+            <select class="cb-sel" id="callJb"><option value="0">Mínima</option><option value="40">Equilibrada</option><option value="120">Más estable</option></select></label>
+          <div class="cb-meter-l"><span class="cb-lbl">Tu voz</span><div class="cb-meter"><i id="micLvl"></i></div></div>
+          <div class="cb-meter-l"><span class="cb-lbl">El otro</span><div class="cb-meter rmt"><i id="rmtLvl"></i></div></div>
+        </div>
       </div>
-      <button class="cb-btn primary" id="callJoin" type="button"><span id="callJoinTxt">Entrar a la llamada</span></button>
-      <label class="cb-fld"><span class="cb-lbl">Micrófono o interfaz</span><select class="cb-sel" id="micSel"><option value="">Predeterminado del sistema</option></select></label>
-      <label class="cb-fld"><span class="cb-lbl">Entrada</span>
-        <select class="cb-sel" id="micCh">
-          <option value="auto">Automática</option>
-          <option value="raw">Tal cual llega</option>
-          <option value="l">Canal 1 (izquierdo) en mono</option>
-          <option value="r">Canal 2 (derecho) en mono</option>
-          <option value="sum">Suma de canales en mono</option>
-        </select></label>
-      <button class="cb-btn" id="callMute" type="button" hidden>Silenciar mi micrófono</button>
-      <button class="cb-btn" id="callLeave" type="button" hidden>Salir</button>
-      <div class="cb-vol" id="callVolBox" hidden>
-        <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l5 4v-13l-5 4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6"/></svg>
-        <input class="cb-range" id="callVol" type="range" min="0" max="100" value="100" aria-label="Volumen de la voz del otro">
-      </div>
-      <div class="cb-status" id="callStatus">Sin conexión</div>
+      <div class="cb-dock-r"><button class="cb-btn" id="callLeave" type="button" hidden>Salir</button></div>
     </div>
-    <div class="cb-dock-more" id="dockMore" hidden>
-      <label class="cb-fld"><span class="cb-lbl">Latencia</span>
-        <select class="cb-sel" id="callJb"><option value="0">Mínima</option><option value="40">Equilibrada</option><option value="120">Más estable</option></select></label>
-      <div class="cb-meter-l"><span class="cb-lbl">Tu voz</span><div class="cb-meter"><i id="micLvl"></i></div></div>
-      <div class="cb-meter-l"><span class="cb-lbl">El otro</span><div class="cb-meter rmt"><i id="rmtLvl"></i></div></div>
-      <div class="cb-note" id="callNote">Prueba tu micrófono aquí. Para hablar con tu profesor o alumno, entra a la sala de la clase desde Mi Aula.</div>
-    </div>
+    <div class="cb-note" id="callNote" hidden></div>
   </section>
 
   <!-- ===== Pistas ===== -->
@@ -1045,8 +1056,9 @@ function callUi(){
   $('callJoin').hidden = open; $('callVolBox').hidden = !open; $('dockMore').hidden = !open;
   $('callMute').hidden = !open; $('callLeave').hidden = !open;
   $('callMute').classList.toggle('on', CALL.muted);
-  $('callMute').textContent = CALL.muted ? 'Activar mi micrófono' : 'Silenciar mi micrófono';
-  $('callLeave').textContent = ROOM.on ? 'Salir de la llamada' : 'Cerrar prueba';
+  $('callMute').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>' + (CALL.muted ? '<path d="M4 4l16 16"/>' : '') + '</svg>';
+  $('callMute').title = $('callMute').ariaLabel = CALL.muted ? 'Activar mi micrófono' : 'Silenciar mi micrófono';
+  $('callLeave').textContent = 'Salir';
 }
 async function fillDevices(){
   if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
