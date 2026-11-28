@@ -2327,8 +2327,14 @@
   max-width: 96vw;
   overflow-x: auto;
 }
+.emn-tool .key-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; max-width: 96vw; padding: 0 36px; margin-bottom: 8px;
+}
+.emn-tool .key-row .meta-stats { display: flex; gap: 14px; font-size: 12px; color: var(--muted); letter-spacing: .03em; white-space: nowrap; }
+.emn-tool .key-row .meta-stats b { color: var(--red); font-weight: 600; }
 .emn-tool .bpm-row {
-  display: flex; justify-content: flex-start;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 8px;
   width: 100%; max-width: 96vw; padding: 0 36px; margin-top: 10px;
 }
 .emn-tool .bpm-control { display: flex; align-items: center; gap: 8px; }
@@ -2345,7 +2351,6 @@
   color: var(--muted); min-width: 56px; text-align: center;
 }
 .emn-tool .staff-key-label {
-  justify-self: center;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink);
@@ -2395,7 +2400,7 @@
   letter-spacing: .03em;
 }
 .emn-tool .meta-stats { grid-column: 2; justify-self: center; display: flex; gap: 18px; }
-.emn-tool .record-row { grid-column: 3; justify-self: end; }
+.emn-tool .record-row { display: flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap; }
 .emn-tool .meta-row span b { color: var(--red); font-weight: 600; }
 
 /* Settings panel */
@@ -3548,7 +3553,8 @@
   .emn-tool .bpm-row { padding: 0 6px; margin-top: 8px; max-width: 100%; }
   .emn-tool .bpm-btn { width: 32px; height: 32px; }
   .emn-tool .meta-row { padding: 0 6px; margin-top: 8px; max-width: 100%; gap: 8px; }
-  .emn-tool .meta-stats { gap: 12px; }
+  .emn-tool .key-row { padding: 0 6px; max-width: 100%; }
+  .emn-tool .key-row .meta-stats { gap: 10px; }
   .emn-tool .chord-picker { padding: 4px 6px; gap: 10px; max-width: 100%; }
   .emn-tool .cp-fams { gap: 8px 12px; }
   .emn-tool .cp-fam { padding: 6px 10px; }
@@ -3593,7 +3599,8 @@
   .emn-tool #staff-wrap { padding: 4px 0; max-width: 100%; }
   .emn-tool .main { padding: 8px 4px; }
   .emn-tool .bpm-row, .emn-tool .meta-row { margin-top: 6px; }
-  .emn-tool .meta-stats { gap: 10px; font-size: 12px; }
+  .emn-tool .key-row { padding: 0 4px; gap: 6px; flex-wrap: wrap; }
+  .emn-tool .key-row .meta-stats { gap: 8px; font-size: 11px; }
   .emn-tool .footer--edge { padding: 10px 12px; }
 }
 
@@ -3672,4 +3679,9 @@
   .emn-landing .al__acts { flex-wrap: wrap; width: 100%; flex-shrink: 1; }
   .emn-landing .act-layout { grid-template-columns: minmax(0, 1fr); }
   .emn-landing .usuarios-wrap table { display: block; overflow-x: auto; }
+}
+
+@media (max-width: 640px) {
+  .emn-tool .record-status audio { max-width: 150px; height: 30px; }
+  .emn-tool .bpm-row { padding: 0 4px; }
 }

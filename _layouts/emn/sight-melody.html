@@ -59,11 +59,18 @@
       <button type="button" class="dictation-btn" id="btnDictation">Dictation Mode</button>
       <button type="button" class="play-btn" id="btnPlay">▶ Play</button>
     </div>
-    <b class="staff-key-label" id="hintKey">C Major</b>
   </div>
   <div class="chord-picker" id="chordPicker" hidden></div>
   <div class="live-console" id="liveConsole" hidden></div>
   <div class="live-listen" id="liveListen" hidden></div>
+  <div class="key-row">
+    <b class="staff-key-label" id="hintKey">C Major</b>
+    <div class="meta-stats">
+      <span>Meter <b id="metaMeter">4/4</b></span>
+      <span>Measures <b id="metaMeasures">4</b></span>
+      <span>Difficulty <b id="metaDiff">Easy</b></span>
+    </div>
+  </div>
   <div id="staff-wrap">
     <div id="output"></div>
   </div>
@@ -72,13 +79,6 @@
       <button type="button" class="bpm-btn" id="bpmMinus">−5</button>
       <span class="bpm-value" id="bpmValue">92 BPM</span>
       <button type="button" class="bpm-btn" id="bpmPlus">+5</button>
-    </div>
-  </div>
-  <div class="meta-row">
-    <div class="meta-stats">
-      <span>Meter <b id="metaMeter">4/4</b></span>
-      <span>Measures <b id="metaMeasures">4</b></span>
-      <span>Difficulty <b id="metaDiff">Easy</b></span>
     </div>
     <div class="record-row" id="recordRow">
       <button type="button" class="record-btn" id="btnRecord">● Record</button>
