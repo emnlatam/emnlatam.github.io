@@ -604,45 +604,84 @@ async function emnInit(){
    pointer move, touch) within the last INACTIVITY_LIMIT — so time isn't
    still counting while they've tabbed away or stepped away from the
    keyboard. Ticks every HEARTBEAT_SECONDS and adds that many seconds to
-   today's row for this student+tool, creating it on the first tick of the
-   day (upsert with an additive read-then-write, not a raw insert). */
+   today's row with ONE atomic call: rpc practice_tick (insert ... on conflict
+   do update seconds = seconds + n), no read before write.
+
+   ONE SESSION PER APP: opening the app writes a random token to app_sessions
+   (student_id, tool); the newest session owns it. practice_tick only counts
+   when the token still matches, so an older tab/device stops counting, shows
+   a full-screen notice and offers "Usar aquí" to take the session back. */
 const HEARTBEAT_SECONDS = 30;
 const INACTIVITY_LIMIT_MS = 60000;
 
 function emnStartHeartbeat(tool){
   if(!emnSession || emnStudentProfile?._viewAs) return;   // an admin viewing as another role must not log practice time
+  const token = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
   let lastInteraction = Date.now();
+  let claimed = false;   // this session holds the token
+  let locked = false;    // another session took over
   ['click','keydown','pointermove','touchstart'].forEach(evt => {
     document.addEventListener(evt, () => { lastInteraction = Date.now(); }, { passive: true });
   });
 
+  async function claim(){
+    const { error } = await emnSupabase.from('app_sessions').upsert(
+      { student_id: emnSession.user.id, tool, token, updated_at: new Date().toISOString() },
+      { onConflict: 'student_id,tool' }
+    );
+    if(error){ console.error('emnStartHeartbeat: could not claim session', error); return false; }
+    claimed = true; locked = false;
+    return true;
+  }
+
+  function showLock(){
+    if(locked) return;
+    locked = true;
+    let ov = document.getElementById('emn-session-lock');
+    if(!ov){
+      ov = document.createElement('div');
+      ov.id = 'emn-session-lock';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(20,20,24,.82);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit';
+      ov.innerHTML = '<div style="background:#fff;color:#1a1a1a;max-width:420px;width:100%;border-radius:14px;padding:28px 24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)">'
+        + '<div style="font-size:20px;font-weight:700;margin-bottom:10px">Abriste esta app en otro dispositivo o pesta\u00f1a</div>'
+        + '<div style="font-size:15px;line-height:1.5;color:#555;margin-bottom:20px">Esta sesi\u00f3n se cerr\u00f3 y ya no cuenta tiempo de pr\u00e1ctica. Solo una sesi\u00f3n por app puede estar activa.</div>'
+        + '<button type="button" id="emn-session-lock-btn" style="background:#C8102E;color:#fff;border:0;border-radius:10px;padding:12px 26px;font-size:16px;font-weight:600;cursor:pointer">Usar aqu\u00ed</button>'
+        + '</div>';
+      document.body.appendChild(ov);
+      ov.querySelector('#emn-session-lock-btn').addEventListener('click', async () => {
+        if(await claim()) ov.remove();
+      });
+    }
+  }
+
+  // Is this session still the newest? (cheap check when the tab comes back)
+  async function stillMine(){
+    const { data, error } = await emnSupabase.from('app_sessions').select('token').eq('student_id', emnSession.user.id).eq('tool', tool).maybeSingle();
+    if(error){ console.error('emnStartHeartbeat: could not read session', error); return true; }
+    return !data || data.token === token;
+  }
+  async function recheck(){
+    if(!claimed || locked || document.visibilityState !== 'visible') return;
+    if(!(await stillMine())) showLock();
+  }
+  document.addEventListener('visibilitychange', recheck);
+  window.addEventListener('focus', recheck);
+
+  claim();
+
   setInterval(async () => {
+    if(locked) return;
     if(document.visibilityState !== 'visible') return;
     if(Date.now() - lastInteraction > INACTIVITY_LIMIT_MS) return;
+    if(!claimed && !(await claim())) return;
 
     const today = new Date();
     const activityDate = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
 
-    const { data: existing, error: selectErr } = await emnSupabase
-      .from('practice_activity')
-      .select('id, seconds')
-      .eq('student_id', emnSession.user.id)
-      .eq('tool', tool)
-      .eq('activity_date', activityDate)
-      .maybeSingle();
-    if(selectErr){ console.error('emnStartHeartbeat: could not read practice_activity', selectErr); return; }
-
-    if(existing){
-      const { error: updateErr } = await emnSupabase.from('practice_activity').update({
-        seconds: existing.seconds + HEARTBEAT_SECONDS,
-        updated_at: new Date().toISOString()
-      }).eq('id', existing.id);
-      if(updateErr) console.error('emnStartHeartbeat: could not update practice_activity', updateErr);
-    } else {
-      const { error: insertErr } = await emnSupabase.from('practice_activity').insert({
-        student_id: emnSession.user.id, tool, activity_date: activityDate, seconds: HEARTBEAT_SECONDS
-      });
-      if(insertErr) console.error('emnStartHeartbeat: could not insert practice_activity', insertErr);
-    }
+    const { data: counted, error } = await emnSupabase.rpc('practice_tick', {
+      p_tool: tool, p_date: activityDate, p_secs: HEARTBEAT_SECONDS, p_token: token
+    });
+    if(error){ console.error('emnStartHeartbeat: practice_tick failed', error); return; }
+    if(counted === false) showLock();
   }, HEARTBEAT_SECONDS * 1000);
 }
