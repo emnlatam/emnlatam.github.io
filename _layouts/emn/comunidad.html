@@ -241,6 +241,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
 
+let profEmails = new Set();   // correos de cuentas con rol professor
 let alumnos = [], profesores = [], postulaciones = [], poFilter = '', editing = null, editingP = null, airtableOk = null, tab = 'al';
 
 /* ---------- Airtable (a través de la Edge Function) ---------- */
@@ -433,7 +434,8 @@ function fieldHTML(c, v, name){
 // Un curso por fila: casilla + desplegable con los profesores (se puede repetir profesor entre cursos).
 function courseRows(a){
   const names = [...CURSOS, ...(a?.cursos || []).filter(c => !CURSOS.includes(c))];
-  const profs = [...profesores.map(p => p.nombre)];
+  // Solo se pueden asignar profesores con cuenta y rol "professor" (su correo coincide con el de una cuenta profesor).
+  const profs = profesores.filter(p => p.correo && profEmails.has(p.correo.trim().toLowerCase())).map(p => p.nombre);
   // Tutoring lo tienen todos los alumnos (no es un curso que se marque): solo se elige su profesor y las clases por mes.
   const tCur = a?.profes_curso?.[TUTORING] || '', tOpts = [...profs, ...(tCur && !profs.includes(tCur) ? [tCur] : [])];
   const tutoringRow = `<div class="course-row"><span class="ck">${TUTORING} <small style="color:#8a8a90;font-weight:400">(para todos)</small></span>
@@ -620,11 +622,13 @@ async function boot(){
     gate.innerHTML = emnSession ? 'Esta página es solo para administradores.' : 'Inicia sesión para continuar. <a href="/emn-login">Inicia sesión</a>';
     gate.style.display = 'block'; return;
   }
-  const [a, p, po] = await Promise.all([
+  const [a, p, po, pc] = await Promise.all([
     emnSupabase.from('alumnos').select('*').order('created_at'),
     emnSupabase.from('profesores').select('*').order('nombre'),
     emnSupabase.from('postulaciones').select('*').order('created_at', { ascending: false }),
+    emnSupabase.from('students').select('email').eq('role', 'professor'),
   ]);
+  profEmails = new Set((pc.data || []).map(s => (s.email || '').trim().toLowerCase()).filter(Boolean));
   if(a.error || p.error){ console.error(a.error || p.error); gate.textContent = 'No se pudieron cargar los datos.'; gate.style.display = 'block'; return; }
   alumnos = a.data || []; profesores = p.data || []; postulaciones = po.data || [];
   $('#body-a').style.display = 'block';
