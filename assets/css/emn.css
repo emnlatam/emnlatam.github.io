@@ -3685,3 +3685,22 @@
   .emn-tool .record-status audio { max-width: 150px; height: 30px; }
   .emn-tool .bpm-row { padding: 0 4px; }
 }
+
+/* Sight Melody · Harmony dictation on a phone: tidy, thumb-sized layout */
+@media (max-width: 640px) {
+  .emn-tool .chord-picker { padding: 4px 8px 8px; gap: 12px; }
+  .emn-tool .cp-allrow .cp-all { width: 100%; text-align: center; padding: 9px 10px; }
+  .emn-tool .cp-fams { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .emn-tool .cp-row { gap: 6px; }
+  .emn-tool .cp-fam { text-align: center; padding: 9px 8px; font-size: 12.5px; }
+  .emn-tool .cp-items { flex-wrap: nowrap; gap: 6px; }
+  .emn-tool .cp-items .chip { flex: 1 1 0; min-width: 0; text-align: center; justify-content: center; padding: 8px 4px; font-size: 12.5px; }
+  .emn-tool .cp-answer { padding-top: 12px; }
+  .emn-tool .cp-answer-head { justify-content: space-between; margin-bottom: 8px; }
+  .emn-tool .cp-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .emn-tool .ans-btn { min-width: 0; padding: 13px 4px; font-size: 15px; }
+  .emn-tool .lc-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .emn-tool .lc-row { gap: 4px; }
+  .emn-tool .lc-btns { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .emn-tool .lc-btn { padding: 10px 2px; font-size: 13px; }
+}
