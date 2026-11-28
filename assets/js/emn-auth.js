@@ -440,7 +440,7 @@ function emnInjectAdminBack(){
   if(emnStudentProfile?.role !== 'admin' || document.getElementById('emn-admin-back')) return;
   const bar = document.createElement('a');
   bar.id = 'emn-admin-back'; bar.href = '/administrar'; bar.textContent = '‹ Administrar';
-  bar.style.cssText = 'position:sticky;top:0;z-index:50;display:block;padding:12px 16px;background:#fff;border-bottom:2px solid var(--red,#C8102E);color:var(--red,#C8102E);font:700 16px var(--font-body,system-ui,sans-serif);text-decoration:none';
+  bar.style.cssText = 'position:sticky;top:64px;z-index:10;display:block;padding:12px 16px;background:#fff;border-bottom:2px solid var(--red,#C8102E);color:var(--red,#C8102E);font:700 16px var(--font-body,system-ui,sans-serif);text-decoration:none';
   const h = document.querySelector('.emn-header');
   if(h) h.after(bar); else document.body.prepend(bar);
 }
