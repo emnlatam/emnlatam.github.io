@@ -379,8 +379,7 @@ async function loadTarget(){
     S.resumen = data;
   }catch(e){ console.error('mi_aula_resumen', e); }
   // Todo el historial: la racha se calcula semana por semana desde la primera práctica.
-  const pa = await sb.from('practice_activity').select('activity_date,seconds').eq('student_id', tid).limit(20000);
-  S.practice = pa.data || [];
+  S.practice = await emnPracticeRange([tid], '2000-01-01', '2100-01-01');
   const ow = await sb.from('practice_off_weeks').select('week_start,usada').eq('student_id', tid);
   (ow.data || []).forEach(r => { S.offs[r.week_start] = r.usada; });
   const cp = await sb.from('career_progress').select('data').eq('student_id', tid).maybeSingle();
@@ -442,12 +441,12 @@ async function loadProfData(){
   }));
   if(ids.length){
     const since = ymd(new Date(Date.now() - 7 * 86400000));
-    const [pa, ow] = await Promise.all([
-      sb.from('practice_activity').select('student_id,activity_date,seconds').in('student_id', ids).limit(50000),
+    const [paRows, ow] = await Promise.all([
+      emnPracticeRange(ids, '2000-01-01', '2100-01-01'),
       sb.from('practice_off_weeks').select('student_id,week_start,usada').in('student_id', ids)
     ]);
     const secs = {}, offs = {};
-    (pa.data || []).forEach(r => {
+    paRows.forEach(r => {
       const m = secs[r.student_id] = secs[r.student_id] || {};
       m[r.activity_date] = (m[r.activity_date] || 0) + (r.seconds || 0);
       if(r.activity_date >= since && r.seconds > 0) S.recent.add(r.student_id);
@@ -459,7 +458,7 @@ async function loadProfData(){
 async function loadAct(){
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - start.getDay() + 7 * S.actOff);
   const end = new Date(start); end.setDate(end.getDate() + 6);
-  const { data } = await emnSupabase.from('practice_activity').select('tool,activity_date,seconds').eq('student_id', S.target).gte('activity_date', ymd(start)).lte('activity_date', ymd(end));
+  const data = await emnPracticeRange([S.target], ymd(start), ymd(end));
   S.act = { start, rows: data || [] };
 }
 // Botón "Mi Drive": el link es del alumno que se está viendo (lo pone el admin en Comunidad > Editar alumno).

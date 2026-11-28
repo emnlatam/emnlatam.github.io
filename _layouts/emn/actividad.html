@@ -167,12 +167,7 @@ async function renderWeek(){
     return;
   }
 
-  const { data: rows } = await emnSupabase
-    .from('practice_activity')
-    .select('*')
-    .eq('student_id', selectedStudentId)
-    .gte('activity_date', toDateStr(days[0]))
-    .lte('activity_date', toDateStr(days[6]));
+  const rows = await emnPracticeRange([selectedStudentId], toDateStr(days[0]), toDateStr(days[6]));
 
   let weekTotalSeconds = 0;
   document.getElementById('week-grid').innerHTML = days.map(d => {

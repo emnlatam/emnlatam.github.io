@@ -611,6 +611,16 @@ async function emnInit(){
    (student_id, tool); the newest session owns it. practice_tick only counts
    when the token still matches, so an older tab/device stops counting, shows
    a full-screen notice and offers "Usar aquí" to take the session back. */
+/* Practice time for one or more students between two dates (YYYY-MM-DD, inclusive), merging the
+   compacted months (practice_monthly) with the daily rows (practice_activity) in the database.
+   Returns [{student_id, tool, activity_date, seconds}] — same shape the pages used to read from the table.
+   One rpc call, so the 1000-row response cap no longer applies. */
+async function emnPracticeRange(studentIds, from, to){
+  const { data, error } = await emnSupabase.rpc('practice_range', { p_students: studentIds, p_from: from, p_to: to });
+  if(error){ console.error('practice_range', error); return []; }
+  return (data || []).map(r => ({ student_id: r.s, tool: r.t, activity_date: r.d, seconds: r.n }));
+}
+
 const HEARTBEAT_SECONDS = 30;
 const INACTIVITY_LIMIT_MS = 60000;
 
