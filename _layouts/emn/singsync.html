@@ -138,6 +138,7 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 .cb-seg{ display:inline-flex; background:var(--g1); border-radius:9px; padding:3px; gap:2px; }
 .cb-seg button{ border:0; background:none; padding:6px 14px; border-radius:7px; font-weight:600; color:var(--g5); font-size:12.5px; }
 .cb-seg button.on{ background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.1); }
+#refSeg button.on{ background:#C8102E; color:#fff; box-shadow:none; }
 .cb-chipsrow{ display:flex; gap:6px; }
 .cb-pill{ min-width:46px; height:30px; padding:0 10px; border-radius:8px; border:1px solid var(--g2); background:#fff; font-weight:600; font-size:13px; color:var(--g5); }
 .cb-pill:hover{ border-color:var(--g3); }
@@ -206,6 +207,10 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
   <!-- ===== Llamada: barra flotante abajo; al entrar se abren las demás opciones ===== -->
   <section class="cb-dock" id="callCard" hidden aria-label="Llamada">
     <div class="cb-dock-main">
+      <div id="refBox" hidden>
+        <div class="cb-lbl" style="margin-bottom:2px">Quién toca o canta</div>
+        <div class="cb-seg" id="refSeg"><button type="button" data-r="alumno" class="on">Profesor</button><button type="button" data-r="profesor">Alumno</button></div>
+      </div>
       <button class="cb-btn primary" id="callJoin" type="button"><span id="callJoinTxt">Entrar a la llamada</span></button>
       <label class="cb-fld"><span class="cb-lbl">Micrófono o interfaz</span><select class="cb-sel" id="micSel"><option value="">Predeterminado del sistema</option></select></label>
       <label class="cb-fld"><span class="cb-lbl">Entrada</span>
@@ -236,6 +241,7 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
   <!-- ===== Pistas ===== -->
   <section class="cb-card" id="trkCard">
     <div class="cb-card-h"><h2>Pistas</h2><div class="cb-status" id="trkStatus">Sin pista cargada</div></div>
+    <div class="cb-note" id="trkMax" hidden style="margin:-6px 0 8px">Máximo 5 por clase</div>
     <div class="cb-trk-row">
       <label class="cb-btn primary" for="trkFile" style="cursor:pointer">
         <svg viewBox="0 0 24 24"><path d="M11 4h2v8h3l-4 5-4-5h3zM5 18h14v2H5z" transform="rotate(180 12 12)"/></svg><span id="trkUpTxt">Subir pista</span>
@@ -266,10 +272,6 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
     </div>
     <!-- Solo en la sala de una clase: quién toca o canta + retraso de Meet -->
     <div class="cb-sync" id="syncRow" hidden>
-      <div>
-        <div class="cb-lbl">Quién toca o canta</div>
-        <div class="cb-seg" id="refSeg"><button type="button" data-r="alumno" class="on">Profesor</button><button type="button" data-r="profesor">Alumno</button></div>
-      </div>
       <div class="cb-delay">
         <div class="cb-lbl">Retraso de la voz: <b id="delayVal">150</b> ms</div>
         <input class="cb-range" id="delayRange" type="range" min="0" max="1000" step="10" value="150" aria-label="Retraso de la voz en milisegundos">
@@ -742,9 +744,9 @@ function drawRef(){
   $('delayRange').value = ROOM.delay; $('delayVal').textContent = ROOM.delay;
   $('trimRange').value = ROOM.trim; $('trimVal').textContent = (ROOM.trim > 0 ? '+' : '') + ROOM.trim;
   $('delayRange').disabled = CALL.live;
-  $('refHint').textContent = (CALL.live ? 'Medido en la llamada. ' : '') + (iListen()
+  $('refHint').textContent = (iListen()
     ? 'Tu pista, el metrónomo y las notas se atrasan ' + dTot() + ' ms para que lleguen junto con la voz.'
-    : 'Tú eres la referencia: lo tuyo suena sin retraso y lo del otro se atrasa.');
+    : '');
 }
 
 /* ---- personal: archivos de esta computadora ---- */
@@ -950,9 +952,9 @@ function driftFix(){
 async function joinRoom(info, clase){
   ROOM.on = true; ROOM.clase = clase; ROOM.rol = info.rol; ROOM.trim = Math.max(-200, Math.min(400, +LS.get('trim') || 0)); drawRef();
   tracks.forEach(t => t.url && URL.revokeObjectURL(t.url)); tracks.length = 0; curTrack = null; au.pause(); au.removeAttribute('src'); delete au.dataset.path;
-  $('syncRow').hidden = false; $('trkUpTxt').textContent = 'Subir pista';
+  $('syncRow').hidden = false; $('refBox').hidden = false; $('trkMax').hidden = false; $('trkUpTxt').textContent = 'Subir pista';
   $('callJoinTxt').textContent = 'Entrar a la llamada'; $('callNote').textContent = ROOM_NOTE; callUi();
-  $('trkNote').textContent = 'Máx. ' + MAX_PISTAS + ' pistas por clase, ' + MAX_MB + ' MB cada una. Se borran solas cuando la sala se cierra, o al quitarlas con la ×.';
+  $('trkNote').textContent = '';
   drawRef(); drawTracks(); drawTransport();
   await refreshList();
   try{ await emnSupabase.realtime.setAuth(); }catch(e){}
