@@ -722,7 +722,7 @@ function drawRef(){
   document.querySelectorAll('#refSeg button').forEach(b => b.classList.toggle('on', b.dataset.r === ROOM.ref));
   $('delayRange').value = ROOM.delay; $('delayVal').textContent = ROOM.delay;
   $('delayRange').disabled = CALL.live;
-  $('refHint').textContent = (CALL.live ? 'Medido en la llamada. ' : '') + (iListen()
+  $('refHint').textContent = (ROOM.rol ? 'Entraste como ' + ROOM.rol + '. ' : '') + (CALL.live ? 'Medido en la llamada. ' : '') + (iListen()
     ? 'Tu pista, el metrónomo y las notas se atrasan ' + ROOM.delay + ' ms para que lleguen junto con la voz.'
     : 'Tú eres la referencia: lo tuyo suena sin retraso y lo del otro se atrasa.');
 }
