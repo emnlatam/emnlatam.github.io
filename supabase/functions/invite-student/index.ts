@@ -67,8 +67,22 @@ Deno.serve(async (req) => {
     return json({ error: 'Invalid JSON body' }, 400);
   }
 
-  const { email, full_name, role } = body;
+  const { email, full_name, role, resend } = body;
   if (!email || typeof email !== 'string') return json({ error: 'email is required' }, 400);
+
+  // Resend: the person already has a row (e.g. created by hand, no email ever
+  // sent). Try a fresh invite; if the auth account already exists, send the
+  // set-your-password link instead. Nothing else is changed.
+  if (resend) {
+    const { data: row } = await adminClient.from('students').select('id').eq('email', email).maybeSingle();
+    if (!row) return json({ error: 'Esa persona no está registrada.' }, 404);
+    const redirectTo = 'https://emnlatam.github.io/emn-login';
+    const { error: invErr } = await adminClient.auth.admin.inviteUserByEmail(email, { redirectTo });
+    if (!invErr) return json({ ok: true, sent: 'invite' });
+    const { error: resetErr } = await adminClient.auth.resetPasswordForEmail(email, { redirectTo });
+    if (resetErr) return json({ error: `No se pudo enviar: ${resetErr.message}` }, 400);
+    return json({ ok: true, sent: 'reset' });
+  }
   if (!ALLOWED_ROLES.includes(role)) return json({ error: `role must be one of: ${ALLOWED_ROLES.join(', ')}` }, 400);
 
   // Reuse the existing account if this email already has one (e.g. just

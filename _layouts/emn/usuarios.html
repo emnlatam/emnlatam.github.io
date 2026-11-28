@@ -123,13 +123,16 @@ function renderUsersTable(){
              <option value="admin" ${u.role==='admin'?'selected':''}>Admin</option>
            </select>`
         : `<span class="role-pill ${u.role}">${ROLE_LABELS[u.role] || u.role}</span>`}</td>
-      <td><span class="status-pill ${u.status}">${u.status === 'active' ? 'Activo' : 'Pendiente'}</span></td>
+      <td><span class="status-pill ${u.status}">${u.status === 'active' ? 'Activo' : 'Pendiente'}</span>${isAdmin && u.status !== 'active' ? ` <button type="button" class="btn-ghost" style="padding:3px 10px;font-size:12px" data-resend="${u.id}">Enviar invitación</button>` : ''}</td>
     </tr>
   `).join('') || '<tr><td colspan="4" style="color:var(--gray-500)">Nadie agregado todavía.</td></tr>';
 
   if(isAdmin){
     document.querySelectorAll('[data-del]').forEach(btn => {
       btn.addEventListener('click', () => deleteUser(btn.dataset.del));
+    });
+    document.querySelectorAll('[data-resend]').forEach(btn => {
+      btn.addEventListener('click', () => resendInvite(btn.dataset.resend, btn));
     });
     document.querySelectorAll('[data-role-for]').forEach(sel => {
       sel.addEventListener('change', async (e) => {
@@ -139,6 +142,27 @@ function renderUsersTable(){
         if(u) u.role = e.target.value;
       });
     });
+  }
+}
+
+// Enviar invitación: manda (o reenvía) el correo para entrar y crear su contraseña.
+async function resendInvite(id, btn){
+  const u = ALL_USERS.find(x => x.id === id);
+  if(!u) return;
+  const ok = await emnConfirm(`¿Enviar el correo de invitación a ${u.full_name || u.email} (${u.email})?`, { yesLabel: 'Enviar' });
+  if(!ok) return;
+  btn.disabled = true; const t = btn.textContent; btn.textContent = 'Enviando…';
+  try {
+    const res = await fetch(`${EMN_SUPABASE_URL}/functions/v1/invite-student`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${emnSession.access_token}`, 'apikey': EMN_SUPABASE_ANON_KEY },
+      body: JSON.stringify({ email: u.email, resend: true })
+    });
+    const result = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error(result.error || 'No se pudo enviar.');
+    btn.textContent = 'Enviado ✓';
+  } catch(err){
+    emnAlert(err.message); btn.textContent = t; btn.disabled = false;
   }
 }
 

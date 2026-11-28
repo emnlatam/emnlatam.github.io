@@ -63,6 +63,8 @@ const EMN_VIEWAS_KEY = 'emn.viewas';
 const EMN_VIEWAS_IDS = { professor: 'c0309222-09a8-4b17-8a4f-5fb8b9899b85', student: 'c50b70ac-e10c-45ed-9f1b-228a5d513be6' };
 let emnViewTarget = null;   // the account being viewed (set only while an admin is in a test view)
 function emnViewSession(sess){ return (sess && emnViewTarget) ? { ...sess, user: { ...sess.user, id: emnViewTarget.id, email: emnViewTarget.email, user_metadata: { ...(sess.user.user_metadata || {}) } } } : sess; }
+const EMN_VIEWAS_ID_KEY = 'emn.viewas.id';
+function emnViewAsIdGet(){ try{ return localStorage.getItem(EMN_VIEWAS_ID_KEY) || null; }catch(e){ return null; } }
 function emnViewAsGet(){ try{ const v = localStorage.getItem(EMN_VIEWAS_KEY); return v === 'professor' || v === 'student' ? v : null; }catch(e){ return null; } }
 
 async function emnLoadSession(){
@@ -75,7 +77,9 @@ async function emnLoadSession(){
     emnStudentProfile = profile || null;
     const va = emnViewAsGet();
     if(profile && profile.role === 'admin' && va){
-      const { data: tgt } = await emnSupabase.from('students').select('*').eq('id', EMN_VIEWAS_IDS[va]).maybeSingle();
+      const wantId = emnViewAsIdGet();
+      let { data: tgt } = await emnSupabase.from('students').select('*').eq('id', wantId || EMN_VIEWAS_IDS[va]).maybeSingle();
+      if(!tgt || tgt.role !== va) ({ data: tgt } = await emnSupabase.from('students').select('*').eq('id', EMN_VIEWAS_IDS[va]).maybeSingle());
       if(tgt){ emnViewTarget = tgt; emnStudentProfile = { ...tgt, _viewAs: va }; emnSession = emnViewSession(emnSession); }
     } else if(va){ try{ localStorage.removeItem(EMN_VIEWAS_KEY); }catch(e){} }   // only admins can view as another role
   }
@@ -402,10 +406,22 @@ function emnInjectViewAs(st){
   w.innerHTML = '<span>Ver como</span><select aria-label="Ver la web como otro rol">' +
     [['admin', 'Admin'], ['professor', 'Profesor'], ['student', 'Estudiante']].map(([v, l]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
   w.querySelector('select').addEventListener('change', (e) => {
-    try{ if(e.target.value === 'admin') localStorage.removeItem(EMN_VIEWAS_KEY); else localStorage.setItem(EMN_VIEWAS_KEY, e.target.value); }catch(err){}
+    try{ localStorage.removeItem(EMN_VIEWAS_ID_KEY); if(e.target.value === 'admin') localStorage.removeItem(EMN_VIEWAS_KEY); else localStorage.setItem(EMN_VIEWAS_KEY, e.target.value); }catch(err){}
     location.reload();
   });
   nav.appendChild(w);
+  // Second dropdown: which person of that role to view as (e.g. Nicole La Rosa).
+  if(cur !== 'admin'){
+    emnSupabase.from('students').select('id,full_name,email').eq('role', cur).order('full_name').then(({ data }) => {
+      if(!data || !data.length) return;
+      const sel = document.createElement('select');
+      sel.setAttribute('aria-label', 'Ver como esta persona');
+      const curId = emnViewTarget?.id;
+      sel.innerHTML = data.map(u => '<option value="' + u.id + '"' + (u.id === curId ? ' selected' : '') + '>' + (u.full_name || u.email).replace(/</g, '&lt;') + '</option>').join('');
+      sel.addEventListener('change', () => { try{ localStorage.setItem(EMN_VIEWAS_ID_KEY, sel.value); }catch(err){} location.reload(); });
+      w.appendChild(sel);
+    });
+  }
 }
 
 // Phones: the Administrar sections open as their own pages; this puts a bar at the top to go back to the Administrar menu.
