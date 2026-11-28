@@ -208,7 +208,7 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
   <section class="cb-dock" id="callCard" hidden aria-label="Llamada">
     <div class="cb-dock-main">
       <div id="refBox" hidden>
-        <div class="cb-lbl" style="margin-bottom:2px">Quién toca o canta</div>
+        <div class="cb-lbl" style="margin-bottom:2px">Quién toca o canta · Tab</div>
         <div class="cb-seg" id="refSeg"><button type="button" data-r="alumno" class="on">Profesor</button><button type="button" data-r="profesor">Alumno</button></div>
       </div>
       <button class="cb-btn primary" id="callJoin" type="button"><span id="callJoinTxt">Entrar a la llamada</span></button>
@@ -1256,6 +1256,7 @@ document.addEventListener('keydown', e => {
     getCtx(); press(e.code, baseMidi() + KEYMAP[e.code]); return;
   }
   if(e.repeat) return;
+  if(e.code === 'Tab' && !e.shiftKey && ROOM.on){ e.preventDefault(); const o = document.querySelector('#refSeg button:not(.on)'); if(o) o.click(); return; }   // Tab alterna Profesor / Alumno (solo en la sala)
   if(e.code === 'KeyZ'){ setOctave(octave - 1); return; }
   if(e.code === 'KeyX'){ setOctave(octave + 1); return; }
   if(e.code === 'Space'){ e.preventDefault(); toggleMet(); return; }
