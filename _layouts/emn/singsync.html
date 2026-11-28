@@ -353,7 +353,7 @@ const $ = id => document.getElementById(id);
 let ctx = null, pianoBus = null, metBus = null, trkBus = null;
 function getCtx(){
   if(!ctx){
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });   // la salida más corta que permite el equipo
     pianoBus = ctx.createGain(); pianoBus.gain.value = $('pianoVol').value / 100; pianoBus.connect(ctx.destination);
     metBus   = ctx.createGain(); metBus.gain.value   = $('metVol').value / 100;   metBus.connect(ctx.destination);
     trkBus   = ctx.createGain(); trkBus.gain.value   = $('trkVol').value / 100;   trkBus.connect(ctx.destination);
@@ -361,11 +361,11 @@ function getCtx(){
   if(ctx.state === 'suspended') ctx.resume();
   return ctx;
 }
-const bufferCache = {};
+const bufferCache = {}, bufReady = {};   // bufReady: buffers ya decodificados, para sonar al instante sin esperar ninguna promesa
 function loadBuffer(url){
   if(bufferCache[url]) return bufferCache[url];
   const c = getCtx();
-  const p = fetch(url).then(r => { if(!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(b => c.decodeAudioData(b));
+  const p = fetch(url).then(r => { if(!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(b => c.decodeAudioData(b)).then(buf => (bufReady[url] = buf));
   p.catch(() => { delete bufferCache[url]; });
   bufferCache[url] = p; return p;
 }
@@ -448,9 +448,11 @@ async function noteOn(midi, key){
   const v = { released: false, gain: null, src: null };
   voices.set(key, v);
   const s = midiToSample(midi);
-  let buf;
-  try { buf = await loadBuffer(s.url); } catch(e){ voices.delete(key); return; }
-  if(voices.get(key) !== v) return;
+  let buf = bufReady[s.url];
+  if(!buf){   // solo la primera vez que suena esa nota: hay que bajarla y decodificarla
+    try { buf = await loadBuffer(s.url); } catch(e){ voices.delete(key); return; }
+    if(voices.get(key) !== v) return;
+  }
   const src = c.createBufferSource(); src.buffer = buf; src.playbackRate.value = s.rate;
   const g = c.createGain(); g.gain.value = 0.9;
   src.connect(g); g.connect(pianoBus);
@@ -1287,6 +1289,7 @@ drawBpm(); drawMeters(); drawBeats(); renderKeys(); drawTracks(); drawTransport(
 $('phonesOk').onclick = () => $('phones').close();
 $('phones').addEventListener('close', () => { getCtx(); preload(); });
 try{ $('phones').showModal(); }catch(e){}
+getCtx(); preload();   // empieza a bajar y decodificar el piano desde que abre la página, no desde la primera tecla
 // the first interaction anywhere unlocks audio and starts loading the piano
 ['pointerdown','keydown'].forEach(t => document.addEventListener(t, function once(){
   document.removeEventListener(t, once, true); getCtx(); preload();
