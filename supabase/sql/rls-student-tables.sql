@@ -20,10 +20,8 @@ create policy "students_editar_propio" on public.students
   with check (id = auth.uid() and role = (select s.role from public.students s where s.id = auth.uid()));
 
 -- per-student tables
-create policy "practice_activity_propio" on public.practice_activity
-  for all to authenticated
-  using (student_id = auth.uid() or public.emn_is_staff())
-  with check (student_id = auth.uid() or public.emn_is_staff());
+-- practice_activity (changed 2026-11-28): a professor reads only THEIR students (public.emn_mis_alumnos_ids()),
+-- never writes other people's rows. See supabase/sql/practice-activity-scope.sql.
 
 create policy "career_todos_propio" on public.career_todos
   for all to authenticated

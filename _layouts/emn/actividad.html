@@ -106,6 +106,25 @@ function fmtHours(seconds){
 }
 
 async function loadStudents(){
+  if(emnStudentProfile && emnStudentProfile.role === 'professor'){
+    // El profesor solo ve a SUS alumnos (los que lo tienen asignado en algún curso).
+    let mis;
+    if(emnStudentProfile._viewAs){
+      // Un admin viendo como este profesor: la función de la base corre con la cuenta del admin, así que se hace la misma cuenta aquí (igual que Mi Aula).
+      const [pr, al] = await Promise.all([
+        emnSupabase.from('profesores').select('nombre,correo'),
+        emnSupabase.from('alumnos').select('student_id,nombre,profes_curso,activo')
+      ]);
+      const norm = x => String(x || '').trim().replace(/:+$/, '').trim().toLowerCase();
+      const em = String(emnStudentProfile.email || '').trim().toLowerCase();
+      const pn = norm((pr.data || []).find(p => String(p.correo || '').trim().toLowerCase() === em)?.nombre);
+      mis = pn ? (al.data || []).filter(x => x.student_id && x.activo && Object.values(x.profes_curso || {}).some(v => norm(v) === pn)).map(x => ({ id: x.student_id, nombre: x.nombre })).sort((p, q) => p.nombre.localeCompare(q.nombre)) : [];
+    } else {
+      mis = (await emnSupabase.rpc('mi_aula_mis_alumnos')).data || [];
+    }
+    STUDENTS = mis.map(x => ({ id: x.id, full_name: x.nombre }));
+    return;
+  }
   const { data } = await emnSupabase.from('students').select('*').eq('role', 'student').order('full_name', { ascending: true });
   STUDENTS = data || [];
 }
@@ -113,7 +132,9 @@ async function loadStudents(){
 function renderStudentsList(){
   const wrap = document.getElementById('students-list');
   if(!STUDENTS.length){
-    wrap.innerHTML = '<p class="no-students">Todavía no hay nadie con rol Estudiante.</p>';
+    wrap.innerHTML = (emnStudentProfile && emnStudentProfile.role === 'professor')
+      ? '<p class="no-students">Todavía no tienes alumnos asignados con cuenta en la app.</p>'
+      : '<p class="no-students">Todavía no hay nadie con rol Estudiante.</p>';
     return;
   }
   wrap.innerHTML = STUDENTS.map(s => `
