@@ -31,6 +31,10 @@ body{ margin:0; background:#FBFBFC; }
 .cb-chip span{ font-size:10px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--g4); }
 .cb-chip b{ font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
 .cb-chip.red b{ color:var(--red); }
+.cb-card-t{ display:flex; align-items:center; gap:8px 18px; flex-wrap:wrap; }
+.cb-chips-in{ gap:6px; }
+.cb-chips-in .cb-chip{ background:var(--g1); border-color:transparent; border-radius:999px; padding:3px 11px; gap:6px; }
+.cb-chips-in .cb-chip b{ font-size:13px; }
 .cb-room{ display:flex; gap:12px; align-items:flex-start; background:#fff; border:1px solid var(--g2); border-radius:12px; padding:9px 16px; }
 .cb-room i{ width:9px; height:9px; border-radius:50%; background:var(--g3); margin-top:5px; flex:none; }
 .cb-room.ok i{ background:#2BA24C; box-shadow:0 0 0 4px #E3F4E8; }
@@ -195,11 +199,6 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 <div class="cb">
   <div class="cb-top">
     <h1><i><svg viewBox="0 0 24 24"><path d="M9 3v11.3A3.5 3.5 0 1 0 11 17.5V8.2l8-1.7v6.8a3.5 3.5 0 1 0 2 3.2V3.5z"/></svg></i>SingSync</h1>
-    <div class="cb-chips">
-      <div class="cb-chip red"><span>Tempo</span><b id="chBpm">100 BPM</b></div>
-      <div class="cb-chip"><span>Compás</span><b id="chMeter">4/4</b></div>
-      <div class="cb-chip"><span>Octava</span><b id="chOct">C4</b></div>
-    </div>
   </div>
 
   <div class="cb-room" id="room" aria-live="polite"><i></i><div><b id="roomT">Espacio personal</b><span id="roomD"></span></div></div>
@@ -287,7 +286,17 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 
   <!-- ===== Metrónomo ===== -->
   <section class="cb-card">
-    <div class="cb-card-h"><h2>Metrónomo</h2><div class="cb-status" id="metStatus">Detenido</div></div>
+    <div class="cb-card-h">
+      <div class="cb-card-t">
+        <h2>Metrónomo</h2>
+        <div class="cb-chips cb-chips-in">
+          <div class="cb-chip red"><span>Tempo</span><b id="chBpm">100 BPM</b></div>
+          <div class="cb-chip"><span>Compás</span><b id="chMeter">4/4</b></div>
+          <div class="cb-chip"><span>Octava</span><b id="chOct">C4</b></div>
+        </div>
+      </div>
+      <div class="cb-status" id="metStatus">Detenido</div>
+    </div>
     <div class="cb-met">
       <div class="cb-met-row">
         <div class="cb-bpm">
