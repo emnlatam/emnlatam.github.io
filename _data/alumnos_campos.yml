@@ -34,6 +34,7 @@ campos:
   - { key: nombre,        label: Nombre,                       airtable: Name,                       required: true, wide: true }
   - { key: correo,        label: Correo del alumno,            airtable: Students Email,             type: email }
   - { key: whatsapp,      label: Celular / WhatsApp,           airtable: Cell number,                type: tel }
+  - { key: postulo,       label: Fecha de postulación (hora Perú), airtable: Applied At,          type: datetime, readonly: true }
   - { key: instrumento,   label: Instrumento,                  airtable: Instrument }
   - { key: edad,          label: Edad,                         airtable: Age }
   - { key: pais,          label: País,                         airtable: Country }

@@ -266,7 +266,7 @@ const asText = v => Array.isArray(v) ? v.join(', ') : String(v);
 const toAirtable = a => {
   const f = {};
   for(const c of CAMPOS){
-    if(c.local) continue;   // campos solo de la página
+    if(c.local || c.readonly) continue;   // campos solo de la página / que Airtable llena solo
     const v = CORE.includes(c.key) ? a[c.key] : a.datos?.[c.key];
     if(v === undefined || v === null || v === '') continue;
     f[c.airtable] = c.type === 'number' ? Number(v) : c.multi ? String(v).split(',').map(x => x.trim()).filter(Boolean) : v;
@@ -419,6 +419,12 @@ $('#add').addEventListener('click', () => tab === 'al' ? openForm(null) : openPF
 
 /* ---------- formulario de alumno ---------- */
 function fieldHTML(c, v, name){
+  if(c.type === 'datetime'){
+    // Solo lectura: Airtable lo llena solo (Applied At = cuando el alumno envió el formulario). Se muestra en hora de Perú.
+    const d = v ? new Date(v) : null;
+    const txt = d && !isNaN(d) ? d.toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' }) : '—';
+    return `<div class="f"><label>${esc(c.label)}</label><input type="text" value="${esc(txt)}" readonly disabled></div>`;
+  }
   const attrs = `name="${esc(name)}" ${c.required ? 'required' : ''}`;
   const wide = c.wide || c.type === 'textarea' ? ' wide' : '';
   if(c.options){
@@ -475,7 +481,10 @@ $('#form').addEventListener('submit', async e => {
   const v = {}; CAMPOS.forEach(c => v[c.key] = (fd.get(c.key) || '').toString().trim());
   const cursos = fd.getAll('curso');
   if(v.nombre.length < 2){ msg.textContent = 'Escribe el nombre del alumno.'; msg.hidden = false; return; }
-  const datos = {}; CAMPOS.filter(c => !CORE.includes(c.key)).forEach(c => { if(v[c.key] !== '') datos[c.key] = v[c.key]; });
+  const datos = {}; CAMPOS.filter(c => !CORE.includes(c.key)).forEach(c => {
+    if(c.readonly){ if(editing?.datos?.[c.key]) datos[c.key] = editing.datos[c.key]; return; }   // no está en el form: se conserva
+    if(v[c.key] !== '') datos[c.key] = v[c.key];
+  });
   if(editing?.datos?._propuestas) datos._propuestas = editing.datos._propuestas;
   if(editing?.datos?._tareas) datos._tareas = editing.datos._tareas;   // tareas para la próxima clase (Calendario)
   if(editing?.datos?._extras) datos._extras = editing.datos._extras;   // lo automático que ya tenía en Airtable
