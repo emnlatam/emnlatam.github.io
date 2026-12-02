@@ -6,9 +6,11 @@
 //
 // Auth: header `x-nava-secret` must equal the secret NAVA_NUEVOS_SECRET (no user session: verify_jwt = false).
 // Uses the same Airtable secrets as airtable-sync (AIRTABLE_TOKEN, AIRTABLE_BASE_ID, AIRTABLE_TABLE).
-// Response: { nuevos: [{ id: "recXXXX", nombre: "...", creado: "ISO date" }] }
+// Response: { nuevos: [{ id: "recXXXX", nombre: "...", creado: "ISO date", cellValuesByFieldId: {...all fields...} }] }
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const NAME_FIELD = 'fldYPJ5judg2cESP3';  // Students Info > Name
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -24,16 +26,16 @@ Deno.serve(async (req) => {
   const table = Deno.env.get('AIRTABLE_TABLE') || 'Students Info';
   const api = `https://api.airtable.com/v0/${base}/${encodeURIComponent(table)}`;
 
-  const records: { id: string; nombre: string; creado: string }[] = [];
+  const records: { id: string; nombre: string; creado: string; cellValuesByFieldId: Record<string, unknown> }[] = [];
   let offset = '';
   do {
-    const r = await fetch(`${api}?pageSize=100&fields%5B%5D=Name${offset ? `&offset=${offset}` : ''}`,
+    const r = await fetch(`${api}?pageSize=100&returnFieldsByFieldId=true${offset ? `&offset=${offset}` : ''}`,
       { headers: { Authorization: `Bearer ${token}` } });
     if (!r.ok) return json({ error: `Airtable ${r.status}: ${(await r.text()).slice(0, 200)}` }, 502);
     const page = await r.json();
     for (const rec of page.records) {
-      const nombre = String(rec.fields?.Name ?? '').trim();
-      if (nombre) records.push({ id: rec.id, nombre, creado: rec.createdTime });
+      const nombre = String(rec.fields?.[NAME_FIELD] ?? '').trim();
+      if (nombre) records.push({ id: rec.id, nombre, creado: rec.createdTime, cellValuesByFieldId: rec.fields || {} });
     }
     offset = page.offset || '';
   } while (offset);
