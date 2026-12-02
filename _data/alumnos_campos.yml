@@ -44,6 +44,7 @@ campos:
   - { key: improvisacion, label: Nivel de improvisación,       airtable: Improvisation Level }
   - { key: ingles,        label: Nivel de inglés,              airtable: English Level }
   - { key: fecha_aplicacion, label: Fecha de aplicación a Berklee, airtable: Berklee Application Date, type: textarea, wide: true }
+  - { key: modalidad,     label: Modalidad de aplicación,      airtable: Application Modality,       options: [Virtual, Presencial, Ninguna] }
   - { key: comodidad_costo,  label: Comodidad con el costo de Berklee, airtable: Comfortability with Berklee Tuition, type: textarea, wide: true }
   - { key: bgp,           label: BGP,                          airtable: BGP }
   - { key: video,         label: Video de performance,         airtable: Video Performance,          wide: true }
