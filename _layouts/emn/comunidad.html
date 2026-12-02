@@ -337,7 +337,7 @@ async function syncAlumnos(){
       const { error } = await emnSupabase.from('alumnos').update(upd).eq('id', local.id);
       if(error) throw error; Object.assign(local, upd);
     } else {
-      const row = { nombre: inc.nombre, correo: inc.correo || null, whatsapp: inc.whatsapp || null, datos: { ...inc.datos, ...(inc.extras?.length ? { _extras: inc.extras } : {}) }, cursos: inc.cursos || [], airtable_id: rec.id, color: nextColor() };
+      const row = { nombre: inc.nombre, correo: inc.correo || null, whatsapp: inc.whatsapp || null, datos: { ...inc.datos, ...(inc.extras?.length ? { _extras: inc.extras } : {}) }, cursos: inc.cursos || [], airtable_id: rec.id, color: nextColor(), activo: false };  // nuevo desde Airtable = inactivo hasta que Daniel lo active (regla 2026-12-02)
       const { data, error } = await emnSupabase.from('alumnos').insert(row).select().single();
       if(error) throw error; alumnos.push(data);
     }
