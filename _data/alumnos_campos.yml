@@ -29,20 +29,22 @@ cursos:
   - Interview Preparation
 
 campos:
+  # 2026-12-02: the form answers are free text ("Más de 5 años", "Summer 2027"): no number/date inputs here,
+  # they showed blank and saved NaN to Airtable.
   - { key: nombre,        label: Nombre,                       airtable: Name,                       required: true, wide: true }
   - { key: correo,        label: Correo del alumno,            airtable: Students Email,             type: email }
   - { key: whatsapp,      label: Celular / WhatsApp,           airtable: Cell number,                type: tel }
   - { key: instrumento,   label: Instrumento,                  airtable: Instrument }
-  - { key: edad,          label: Edad,                         airtable: Age,                        type: number }
+  - { key: edad,          label: Edad,                         airtable: Age }
   - { key: pais,          label: País,                         airtable: Country }
-  - { key: anos_musica,   label: Años tocando música,          airtable: Number of years playing music, type: number }
-  - { key: academia,      label: Academia de educación musical, airtable: Music Education Academy }
+  - { key: anos_musica,   label: Años tocando música,          airtable: Number of years playing music }
+  - { key: academia,      label: Academia de educación musical, airtable: Music Education Academy, type: textarea, wide: true }
   - { key: teoria,        label: Nivel de teoría musical,      airtable: Music Theory Level }
   - { key: lectura,       label: Nivel de lectura a primera vista, airtable: Sigh-Reading Level }
   - { key: improvisacion, label: Nivel de improvisación,       airtable: Improvisation Level }
   - { key: ingles,        label: Nivel de inglés,              airtable: English Level }
-  - { key: fecha_aplicacion, label: Fecha de aplicación a Berklee, airtable: Berklee Application Date, type: date }
-  - { key: comodidad_costo,  label: Comodidad con el costo de Berklee, airtable: Comfortability with Berklee Tuition }
+  - { key: fecha_aplicacion, label: Fecha de aplicación a Berklee, airtable: Berklee Application Date, type: textarea, wide: true }
+  - { key: comodidad_costo,  label: Comodidad con el costo de Berklee, airtable: Comfortability with Berklee Tuition, type: textarea, wide: true }
   - { key: bgp,           label: BGP,                          airtable: BGP }
   - { key: video,         label: Video de performance,         airtable: Video Performance,          wide: true }
   - { key: inicio,        label: Fecha de inicio,              airtable: Start Date,                 type: date }
