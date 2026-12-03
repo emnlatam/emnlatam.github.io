@@ -61,7 +61,8 @@
   .turn strong{ display:block; font-size:14.5px; }
   .turn span{ display:block; font-size:11.5px; color:var(--gray-500); }
   .mine{ background:var(--red-tint); border-radius:10px; padding:16px 18px; }
-  .mine strong{ font-size:18px; }
+  .mine strong{ font-size:18px; display:inline-block; }
+  .mine strong::first-letter{ text-transform:uppercase; }
   .mine button{ margin-top:12px; border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:7px 14px; font-weight:600; cursor:pointer; font-family:inherit; }
   .mine button:hover{ border-color:var(--red); color:var(--red); }
   .bmsg{ color:var(--gray-700); }
@@ -187,7 +188,7 @@
   const longDate = k => { const [y, m, d] = k.split('-').map(Number); return `${DIAS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} de ${MESES[m - 1]}`; };
   const instant = (k, h, mi) => { const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, h + PE, mi)); };
   const tFmt = (dt, tz) => dt.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit', timeZone: tz });
-  const sameAsPeru = dt => tFmt(dt) === tFmt(dt, 'America/Lima') && dt.toLocaleDateString() === dt.toLocaleDateString('es', { timeZone: 'America/Lima' });
+  const sameAsPeru = dt => tFmt(dt) === tFmt(dt, 'America/Lima') && dt.toLocaleDateString('es') === dt.toLocaleDateString('es', { timeZone: 'America/Lima' });
   const box = $('#book'); box.hidden = false;
   const errMsg = e => String(e?.message || e || 'No se pudo completar.');
   let st = null;
@@ -202,7 +203,7 @@
     const first = esc(String(st.nombre || '').split(' ')[0]);
     if(st.mi){
       const a = instant(st.mi.fecha, st.mi.hora, st.mi.minuto), b = new Date(a.getTime() + (st.mi.duracion || DUR) * 60e3);
-      box.innerHTML = `<h2>¡Listo, ${first}!</h2><p class="sub">Tu audición está reservada. Te enviamos la confirmación y el link de la llamada por correo.</p>
+      box.innerHTML = `<h2>¡Listo, ${first}!</h2><p class="sub">Tu audición está reservada. La confirmación con el link de la llamada te llega por correo.</p>
         <div class="mine"><strong>${esc(longDate(st.mi.fecha))}</strong><br>${tFmt(a, 'America/Lima')} – ${tFmt(b, 'America/Lima')} hora Perú${sameAsPeru(a) ? '' : ` · tu hora: ${tFmt(a)} – ${tFmt(b)}`}
         <br><button type="button" id="b-cancel">Cancelar y elegir otro horario</button></div>`;
       return;
