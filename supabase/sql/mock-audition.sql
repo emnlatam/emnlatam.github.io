@@ -156,3 +156,8 @@ alter table public.mock_slots add column if not exists duracion smallint not nul
 alter table public.mock_slots drop constraint if exists mock_slots_fecha_hora_key;
 alter table public.mock_slots drop constraint if exists mock_slots_fecha_hora_minuto_key;
 alter table public.mock_slots add constraint mock_slots_fecha_hora_minuto_key unique (fecha, hora, minuto);
+
+-- 2026-12-03: horario general para postulantes (mock_config), link personal (alumnos.reserva_token,
+-- invitado_at) y funciones postulante_turnos / postulante_reservar / postulante_cancelar (anon) sobre
+-- mock_turnos_libres(desde, hasta). Ventana: 10 días desde la invitación. Aplicado como migración
+-- "mock_postulantes_reserva" en el proyecto EMN.

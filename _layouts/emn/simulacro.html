@@ -47,6 +47,24 @@
   details.faq > div{ padding:0 0 16px; color:var(--gray-700); max-width:64ch; line-height:1.6; }
   details.faq a{ color:var(--red); font-weight:600; }
   @media (prefers-reduced-motion:reduce){ details.faq summary::after{ transition:none; } }
+  [hidden]{ display:none !important; }
+  /* ---- reserva con link personal (?r=token) ---- */
+  .book{ margin-top:28px; background:var(--paper); border:2px solid var(--red); border-radius:var(--radius); padding:22px 24px; }
+  .book h2{ font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:26px; margin:0 0 4px; }
+  .book .sub{ margin:0 0 16px; color:var(--gray-700); font-size:14.5px; line-height:1.5; }
+  .bday{ padding:12px 0; border-top:1px solid var(--gray-100); }
+  .bday h3{ margin:0 0 8px; font-size:15px; }
+  .bday h3::first-letter{ text-transform:uppercase; }
+  .turns{ display:flex; flex-wrap:wrap; gap:8px; }
+  .turn{ border:1.5px solid var(--gray-300); background:var(--paper); border-radius:10px; padding:8px 12px; cursor:pointer; text-align:left; font-family:inherit; }
+  .turn:hover{ border-color:var(--red); }
+  .turn strong{ display:block; font-size:14.5px; }
+  .turn span{ display:block; font-size:11.5px; color:var(--gray-500); }
+  .mine{ background:var(--red-tint); border-radius:10px; padding:16px 18px; }
+  .mine strong{ font-size:18px; }
+  .mine button{ margin-top:12px; border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:7px 14px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .mine button:hover{ border-color:var(--red); color:var(--red); }
+  .bmsg{ color:var(--gray-700); }
 </style>
 </head>
 <body>
@@ -64,6 +82,9 @@
     <span class="fact">Con el director Daniel Dávila</span>
     <span class="fact">Sin costo</span>
   </div>
+
+  <!-- Solo con link personal (?r=…): el postulante elige su horario -->
+  <section class="book" id="book" hidden></section>
 
   <div class="prep">
     <section>
@@ -121,7 +142,7 @@
       <p class="eyebrow">Preguntas frecuentes</p>
       <h2>FAQ</h2>
       <div>
-        <details class="faq"><summary>¿Cómo reservo mi horario?</summary><div>Si pasaste el primer filtro, te llegó un correo de admisiones@emnlatam.com. Respóndelo con tus días y horas disponibles (hora Perú) y te confirmamos tu horario por correo, con el link de la llamada.</div></details>
+        <details class="faq"><summary>¿Cómo reservo mi horario?</summary><div>Si pasaste el primer filtro, te llegó un correo de admisiones@emnlatam.com con tu link personal. Ábrelo, elige un horario libre y te llegará la confirmación por correo, con el link de la llamada. Los horarios están disponibles durante los 10 días siguientes a tu invitación.</div></details>
         <details class="faq"><summary>¿Cuánto dura y qué incluye?</summary><div>Dura 30 minutos e incluye las 5 partes: pieza, lectura a primera vista, ear training, improvisación y entrevista. Es por Google Meet, con el director Daniel Dávila.</div></details>
         <details class="faq"><summary>¿Tiene algún costo?</summary><div>No, la audición no tiene costo.</div></details>
         <details class="faq"><summary>¿Necesito una cuenta en la web de EMN?</summary><div>No. Todo llega por correo y las páginas de práctica están abiertas para ti.</div></details>
@@ -130,7 +151,7 @@
         <details class="faq"><summary>¿Toda la audición es en inglés?</summary><div>Sí, como en Berklee. Si en algún momento te bloqueas, sigue adelante: lo importante es que te comuniques.</div></details>
         <details class="faq"><summary>¿Qué pasa si me equivoco?</summary><div>Nada. Sigue tocando como lo harías en la audición real: recuperarte de un error también se evalúa.</div></details>
         <details class="faq"><summary>¿Qué pasa después de la audición?</summary><div>Revisamos tus resultados y te escribimos con los siguientes pasos: el programa que mejor se ajusta a tu nivel y su costo final.</div></details>
-        <details class="faq"><summary>¿Y si no puedo asistir a mi horario?</summary><div>Escríbenos a <a href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a> lo antes posible para cambiarlo.</div></details>
+        <details class="faq"><summary>¿Y si no puedo asistir a mi horario?</summary><div>Abre de nuevo tu link personal, cancela tu horario y elige otro libre. Si ya no hay horarios disponibles, escríbenos a <a href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a>.</div></details>
         <details class="faq"><summary>Vivo fuera de Perú, ¿qué hora es para mí?</summary><div>Los horarios siempre se publican en hora Perú (UTC−5). Conviértelos a tu zona horaria con anticipación.</div></details>
       </div>
     </section>
@@ -152,6 +173,73 @@
     });
   });
   if(typeof emnInit === 'function') emnInit().catch(() => {});
+})();
+
+/* ---------- reserva con link personal: /simulacro?r=<token> ---------- */
+(function(){
+  const token = new URLSearchParams(location.search).get('r');
+  if(!token || !/^[0-9a-f-]{36}$/i.test(token)) return;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const PE = 5, DUR = 30;
+  const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const longDate = k => { const [y, m, d] = k.split('-').map(Number); return `${DIAS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} de ${MESES[m - 1]}`; };
+  const instant = (k, h, mi) => { const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, h + PE, mi)); };
+  const tFmt = (dt, tz) => dt.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit', timeZone: tz });
+  const sameAsPeru = dt => tFmt(dt) === tFmt(dt, 'America/Lima') && dt.toLocaleDateString() === dt.toLocaleDateString('es', { timeZone: 'America/Lima' });
+  const box = $('#book'); box.hidden = false;
+  const errMsg = e => String(e?.message || e || 'No se pudo completar.');
+  let st = null;
+
+  async function load(){
+    box.innerHTML = '<p class="bmsg">Cargando tus horarios…</p>';
+    const { data, error } = await emnSupabase.rpc('postulante_turnos', { p_token: token });
+    if(error){ box.innerHTML = `<p class="bmsg">${esc(errMsg(error))}</p>`; return; }
+    st = data; render();
+  }
+  function render(){
+    const first = esc(String(st.nombre || '').split(' ')[0]);
+    if(st.mi){
+      const a = instant(st.mi.fecha, st.mi.hora, st.mi.minuto), b = new Date(a.getTime() + (st.mi.duracion || DUR) * 60e3);
+      box.innerHTML = `<h2>¡Listo, ${first}!</h2><p class="sub">Tu audición está reservada. Te enviamos la confirmación y el link de la llamada por correo.</p>
+        <div class="mine"><strong>${esc(longDate(st.mi.fecha))}</strong><br>${tFmt(a, 'America/Lima')} – ${tFmt(b, 'America/Lima')} hora Perú${sameAsPeru(a) ? '' : ` · tu hora: ${tFmt(a)} – ${tFmt(b)}`}
+        <br><button type="button" id="b-cancel">Cancelar y elegir otro horario</button></div>`;
+      return;
+    }
+    if(st.vencido){ box.innerHTML = `<h2>Hola, ${first}</h2><p class="sub">El plazo para elegir tu horario ya terminó. Escríbenos a <a href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a> y te damos nuevas fechas.</p>`; return; }
+    const byDay = {};
+    (st.turnos || []).forEach(t => { (byDay[t.fecha] ||= []).push(t); });
+    const days = Object.keys(byDay).sort();
+    box.innerHTML = `<h2>Hola, ${first}: elige tu horario</h2>
+      <p class="sub">Tu audición dura 30 minutos. Puedes elegir hasta el ${esc(longDate(st.hasta))}. Horas en hora Perú, con tu hora local debajo.</p>
+      ${days.length ? days.map(k => `<div class="bday"><h3>${esc(longDate(k))}</h3><div class="turns">${byDay[k].map(t => {
+        const a = instant(k, t.hora, t.minuto);
+        return `<button type="button" class="turn" data-k="${k}" data-h="${t.hora}" data-m="${t.minuto}"><strong>${tFmt(a, 'America/Lima')}</strong>${sameAsPeru(a) ? '' : `<span>Tu hora: ${tFmt(a)}</span>`}</button>`;
+      }).join('')}</div></div>`).join('') : '<p class="bmsg">Por ahora no hay horarios libres. Escríbenos a <a href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a> y te ayudamos.</p>'}`;
+  }
+  async function reservar(k, h, m){
+    const a = instant(k, h, m);
+    if(!(await emnConfirm(`¿Reservar tu audición el ${longDate(k)} a las ${tFmt(a, 'America/Lima')} (hora Perú)?`, { yesLabel: 'Reservar' }))) return;
+    const { data, error } = await emnSupabase.rpc('postulante_reservar', { p_token: token, p_fecha: k, p_hora: h, p_minuto: m });
+    if(error){ await load(); return emnAlert(errMsg(error)); }
+    let sent = false;
+    try{ const r = await emnSupabase.functions.invoke('mock-audition-email', { body: { slot_id: data.id, token } }); sent = !!r.data?.ok; }catch(e){}
+    await load();
+    emnAlert(sent ? '¡Listo! Te enviamos un correo con tu horario y el link de la llamada.'
+                  : '¡Listo! Tu horario está reservado. No pudimos enviarte el correo de confirmación ahora; te escribiremos con el link de la llamada.');
+  }
+  async function cancelar(){
+    if(!(await emnConfirm('¿Cancelar tu horario? Quedará libre para otra persona y podrás elegir otro.', { yesLabel: 'Cancelar horario', noLabel: 'Mantenerlo' }))) return;
+    const { error } = await emnSupabase.rpc('postulante_cancelar', { p_token: token });
+    if(error) emnAlert(errMsg(error));
+    load();
+  }
+  box.addEventListener('click', e => {
+    const t = e.target.closest('.turn'); if(t) return reservar(t.dataset.k, Number(t.dataset.h), Number(t.dataset.m));
+    if(e.target.closest('#b-cancel')) cancelar();
+  });
+  load();
 })();
 </script>
 </body>

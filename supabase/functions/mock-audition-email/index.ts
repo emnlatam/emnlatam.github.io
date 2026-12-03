@@ -10,6 +10,7 @@
 // Deploy:  supabase functions deploy mock-audition-email --project-ref gpoddvcrsdkpgfmyniqu
 //
 // POST { slot_id } -> { ok: true } | { ok: false, error }   (los fallos "esperables" vuelven con 200 y ok:false)
+// POST { slot_id, token } -> igual, sin sesión: el postulante que reservó con su link personal (/simulacro?r=token).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -32,30 +33,40 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
   const authHeader = req.headers.get('Authorization') || '';
-  if (!authHeader.startsWith('Bearer ')) return json({ error: 'Missing Authorization header' }, 401);
-
   const url = Deno.env.get('SUPABASE_URL')!;
-  const callerClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: authHeader } } });
-  const { data: { user }, error: userErr } = await callerClient.auth.getUser();
-  if (userErr || !user) return json({ error: 'Invalid session' }, 401);
-
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const { data: me } = await admin.from('students').select('role').eq('id', user.id).maybeSingle();
-  const isStaff = me?.role === 'admin' || me?.role === 'professor';
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: 'Invalid JSON body' }, 400); }
 
   const { data: slot } = await admin.from('mock_slots').select('*').eq('id', body.slot_id).maybeSingle();
   if (!slot) return json({ ok: false, error: 'No encontré ese slot.' });
-  if (!isStaff && slot.student_id !== user.id) return json({ error: 'Not allowed' }, 403);
 
-  const { data: al } = await admin.from('alumnos').select('nombre, correo, postulante').eq('id', slot.alumno_id).maybeSingle();
+  const token = typeof body.token === 'string' && /^[0-9a-f-]{36}$/i.test(body.token) ? body.token : null;
+  if (token) {
+    // Postulante sin cuenta: el token debe ser el de la persona dueña del slot.
+    const { data: own } = await admin.from('alumnos').select('id').eq('reserva_token', token).maybeSingle();
+    if (!own || own.id !== slot.alumno_id) return json({ error: 'Not allowed' }, 403);
+  } else {
+    if (!authHeader.startsWith('Bearer ')) return json({ error: 'Missing Authorization header' }, 401);
+    const callerClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: authHeader } } });
+    const { data: { user }, error: userErr } = await callerClient.auth.getUser();
+    if (userErr || !user) return json({ error: 'Invalid session' }, 401);
+    const { data: me } = await admin.from('students').select('role').eq('id', user.id).maybeSingle();
+    const isStaff = me?.role === 'admin' || me?.role === 'professor';
+    if (!isStaff && slot.student_id !== user.id) return json({ error: 'Not allowed' }, 403);
+  }
+
+  const { data: al } = await admin.from('alumnos').select('nombre, correo, postulante, reserva_token').eq('id', slot.alumno_id).maybeSingle();
   if (!al?.correo) return json({ ok: false, error: `${al?.nombre || 'El alumno'} no tiene correo guardado: agrégalo en Comunidad.` });
 
   // Link de la llamada: el de esa fecha; si no hay, el de Mock Audition del Calendario.
   const { data: f } = await admin.from('mock_fechas').select('link').eq('fecha', slot.fecha).maybeSingle();
   let link = f?.link as string | undefined;
+  if (!link && al.postulante) {
+    const { data: cfg } = await admin.from('mock_config').select('link_postulantes').eq('id', 1).maybeSingle();
+    link = cfg?.link_postulantes || undefined;
+  }
   if (!link) {
     const { data: m } = await admin.from('cursos_meet').select('link').eq('curso', 'Mock Audition').maybeSingle();
     link = m?.link;
@@ -76,10 +87,10 @@ Deno.serve(async (req) => {
   const titulo = post ? 'Tu audición con EMN' : 'Berklee Mock Audition · EMN';
   const nombreEv = post ? 'audición con EMN' : 'Berklee Mock Audition';
   const prepHtml = post
-    ? `Para prepararte: <a href="https://emnlatam.com/sight-melody" style="color:#c8102e">lectura y ear training</a>, <a href="https://emnlatam.com/improvisation-lab" style="color:#c8102e">improvisación</a> y <a href="https://emnlatam.com/interview-prep" style="color:#c8102e">entrevista</a>. Recuerda que la audición es en inglés y dura ${dur} minutos.`
+    ? `Para prepararte: <a href="https://emnlatam.com/sight-melody" style="color:#c8102e">lectura y ear training</a>, <a href="https://emnlatam.com/improvisation-lab" style="color:#c8102e">improvisación</a> y <a href="https://emnlatam.com/interview-prep" style="color:#c8102e">entrevista</a>. Recuerda que la audición es en inglés y dura ${dur} minutos. Toda la información: <a href="https://emnlatam.com/simulacro" style="color:#c8102e">emnlatam.com/simulacro</a>.${al.reserva_token ? ` Para cambiar tu horario usa <a href="https://emnlatam.com/simulacro?r=${al.reserva_token}" style="color:#c8102e">tu link personal</a>.` : ''}`
     : `Encuentra cómo prepararte, qué tener listo y las preguntas frecuentes en <a href="https://emnlatam.com/mock-audition" style="color:#c8102e">emnlatam.com/mock-audition</a> (con tu cuenta).`;
   const prepText = post
-    ? `Para prepararte: https://emnlatam.com/sight-melody · https://emnlatam.com/improvisation-lab · https://emnlatam.com/interview-prep (la audición es en inglés y dura ${dur} minutos).`
+    ? `Para prepararte: https://emnlatam.com/sight-melody · https://emnlatam.com/improvisation-lab · https://emnlatam.com/interview-prep (la audición es en inglés y dura ${dur} minutos). Información: https://emnlatam.com/simulacro${al.reserva_token ? `\nCambiar tu horario: https://emnlatam.com/simulacro?r=${al.reserva_token}` : ''}`
     : 'Cómo prepararte: https://emnlatam.com/mock-audition';
   const nombre = esc(al.nombre.split(' ')[0]);
   const safeLink = esc(link);

@@ -48,6 +48,20 @@
   .legend{ display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--gray-500); margin:0 0 6px; }
   .legend i{ display:inline-block; width:11px; height:11px; border-radius:50%; vertical-align:-1px; margin-right:5px; }
   .none{ color:var(--gray-500); font-size:13.5px; font-style:italic; }
+  .card p.hint{ margin:-4px 0 12px; font-size:13px; color:var(--gray-700); line-height:1.45; }
+  .wk{ display:grid; grid-template-columns:150px minmax(0,1fr); gap:10px; align-items:start; padding:10px 0; border-top:1px solid var(--gray-100); }
+  .wk:first-of-type{ border-top:0; }
+  @media (max-width:640px){ .wk{ grid-template-columns:minmax(0,1fr); } }
+  .wk strong{ font-size:14px; }
+  .row{ display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin-top:12px; }
+  .row label{ font-size:13px; color:var(--gray-700); display:flex; align-items:center; gap:8px; flex:1 1 380px; }
+  .row input[type=url]{ flex:1; min-width:0; border:1px solid var(--gray-300); border-radius:8px; padding:8px 10px; font:inherit; font-size:13px; }
+  table.pl{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  table.pl th{ text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--gray-500); padding:6px 8px; border-bottom:1px solid var(--gray-300); }
+  table.pl td{ padding:9px 8px; border-bottom:1px solid var(--gray-100); vertical-align:middle; }
+  table.pl td.b{ white-space:nowrap; text-align:right; }
+  .ok{ color:#1E8E5A; font-weight:700; }
+  .late{ color:var(--red); font-weight:600; }
 </style>
 </head>
 <body>
@@ -62,6 +76,20 @@
       <a class="go" href="/mock-audition">Ir a Mock Audition →</a>
     </div>
     <p class="lede">Las fechas fijas (último domingo de cada mes, 11 a. m.–3 p. m. hora Perú) siempre aparecen. Aquí agregas fechas extra o más horas a cualquier fecha, por ejemplo para las audiciones de postulantes. Todo en hora Perú, slots de 1 hora. Lo que marques aparece al instante en la página de Mock Audition para agendar.</p>
+
+    <section class="card">
+      <h2>Horario general de audiciones de postulantes</h2>
+      <p class="hint">Marca las horas en que puedes tomar audiciones. Cada hora se parte en dos turnos de 30 minutos. Cada postulante ve, con su link personal, solo los turnos libres desde el día de su invitación hasta 10 días después. El último domingo de 11 a 3 queda para el Mock Audition de alumnos.</p>
+      <div class="wk"><strong>Lunes a viernes</strong><div class="hrs" id="wk-semana"></div></div>
+      <div class="wk"><strong>Sábado y domingo</strong><div class="hrs" id="wk-finde"></div></div>
+      <div class="row"><label>Link de Meet para postulantes<input type="url" id="cfg-link" placeholder="https://meet.google.com/…"></label></div>
+    </section>
+
+    <section class="card">
+      <h2>Postulantes</h2>
+      <p class="hint">"Invitar" crea su link personal para elegir horario (y empieza a contar sus 10 días). Copia el link y pégalo en el correo de invitación. "Renovar" vuelve a dar 10 días desde hoy.</p>
+      <div id="pl-box"></div>
+    </section>
 
     <section class="card">
       <h2>Agregar una fecha</h2>
@@ -96,6 +124,51 @@ function longDate(k){ const [y, m, d] = k.split('-').map(Number); return `${DIAS
 const h12 = h => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 
 let extra = {}, busy = {};   // extra[fecha] = [horas]; busy[fecha] = Set(horas con alumno)
+let cfg = { horas_semana: [], horas_finde: [], link_postulantes: '', dias_ventana: 10 }, posts = [], postSlots = {};
+
+/* ---------- horario general (mock_config) ---------- */
+function renderCfg(){
+  const row = (key) => ALL.map(h => `<button type="button" class="h${cfg[key].includes(h) ? ' on' : ''}" data-cfg="${key}" data-h="${h}">${h12(h)}</button>`).join('');
+  $('#wk-semana').innerHTML = row('horas_semana');
+  $('#wk-finde').innerHTML = row('horas_finde');
+  $('#cfg-link').value = cfg.link_postulantes || '';
+}
+async function saveCfg(patch){
+  const { error } = await emnSupabase.from('mock_config').update(patch).eq('id', 1);
+  if(error){ console.error(error); emnAlert('No se pudo guardar: ' + error.message); return false; }
+  Object.assign(cfg, patch); return true;
+}
+
+/* ---------- postulantes y su link personal ---------- */
+const linkOf = a => `${location.origin}/simulacro?r=${a.reserva_token}`;
+const dmy = k => { const [y, m, d] = k.split('-'); return `${Number(d)}/${Number(m)}`; };
+function renderPosts(){
+  const hoy = key(limaNow());
+  $('#pl-box').innerHTML = posts.length ? `<table class="pl"><thead><tr><th>Postulante</th><th>Invitado</th><th>Horario</th><th></th></tr></thead><tbody>${posts.map(a => {
+    const inv = a.invitado_at ? key(new Date(new Date(a.invitado_at).getTime() - PE * 3600e3)) : null;
+    const hasta = inv ? key(new Date(Date.UTC(...inv.split('-').map((v, i) => i === 1 ? v - 1 : +v)) + cfg.dias_ventana * 864e5)) : null;
+    const sl = postSlots[a.id];
+    const st = sl ? `<span class="ok">${esc(longDate(sl.fecha))}, ${h12m(sl.hora, sl.minuto)}</span>` : (inv ? (hasta < hoy ? '<span class="late">Venció sin reservar</span>' : 'Sin reservar') : '—');
+    const btns = a.reserva_token && a.invitado_at
+      ? `<button type="button" class="btn" data-copy="${a.id}">Copiar link</button> <button type="button" class="btn" data-inv="${a.id}">Renovar</button>`
+      : `<button type="button" class="btn pri" data-inv="${a.id}">Invitar</button>`;
+    return `<tr><td><strong>${esc(a.nombre)}</strong><br><span class="none" style="font-style:normal">${esc(a.correo || 'sin correo')}</span></td>
+      <td>${inv ? `${dmy(inv)} → ${dmy(hasta)}` : '—'}</td><td>${st}</td><td class="b">${btns}</td></tr>`;
+  }).join('')}</tbody></table>` : '<p class="none">No hay postulantes.</p>';
+}
+const h12m = (h, m) => `${h % 12 === 0 ? 12 : h % 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+async function invitar(id){
+  const a = posts.find(x => x.id === id); if(!a) return;
+  const patch = { reserva_token: a.reserva_token || crypto.randomUUID(), invitado_at: new Date().toISOString() };
+  const { error } = await emnSupabase.from('alumnos').update(patch).eq('id', id);
+  if(error){ console.error(error); return emnAlert('No se pudo crear el link: ' + error.message); }
+  Object.assign(a, patch); renderPosts(); copiar(id);
+}
+async function copiar(id){
+  const a = posts.find(x => x.id === id); if(!a?.reserva_token) return;
+  try{ await navigator.clipboard.writeText(linkOf(a)); emnAlert(`Link de ${a.nombre} copiado:\n${linkOf(a)}`); }
+  catch(e){ emnAlert(`Link de ${a.nombre}:\n${linkOf(a)}`); }
+}
 
 function dates(){
   const t = limaNow(), y = t.getUTCFullYear(), m = t.getUTCMonth();
@@ -150,14 +223,34 @@ emnInit().then(async () => {
   if(!emnSession){ gate.innerHTML = 'Inicia sesión para continuar. <a href="/emn-login">Inicia sesión</a>'; gate.style.display = 'block'; return; }
   if(emnStudentProfile?.role !== 'admin'){ gate.textContent = 'Esta página es solo para administradores.'; gate.style.display = 'block'; return; }
   const hoy = key(limaNow());
-  const [fe, sl] = await Promise.all([
+  const [fe, sl, cf, po] = await Promise.all([
     emnSupabase.from('mock_fechas').select('fecha,horas').gte('fecha', hoy),
-    emnSupabase.from('mock_slots').select('fecha,hora').gte('fecha', hoy),
+    emnSupabase.from('mock_slots').select('fecha,hora,minuto,alumno_id').gte('fecha', hoy),
+    emnSupabase.from('mock_config').select('*').eq('id', 1).maybeSingle(),
+    emnSupabase.from('alumnos').select('id,nombre,correo,reserva_token,invitado_at,created_at').eq('postulante', true).neq('activo', true).order('created_at', { ascending: false }),
   ]);
-  if(fe.error || sl.error){ console.error(fe.error || sl.error); gate.textContent = 'No se pudieron cargar las fechas.'; gate.style.display = 'block'; return; }
+  if(fe.error || sl.error || cf.error || po.error){ console.error(fe.error || sl.error || cf.error || po.error); gate.textContent = 'No se pudieron cargar las fechas.'; gate.style.display = 'block'; return; }
+  if(cf.data) cfg = { ...cfg, ...cf.data, horas_semana: (cf.data.horas_semana || []).map(Number), horas_finde: (cf.data.horas_finde || []).map(Number) };
+  posts = po.data || [];
+  sl.data.forEach(s => { if(!postSlots[s.alumno_id]) postSlots[s.alumno_id] = s; });
   fe.data.forEach(f => { if(f.horas?.length) extra[f.fecha] = f.horas.map(Number).sort((a, b) => a - b); });
-  sl.data.forEach(s => { (busy[s.fecha] ||= new Set()).add(Number(s.hora)); });
-  $('#body').hidden = false; render();
+  sl.data.forEach(s => { (busy[s.fecha] ||= new Set()).add(Number(s.hora)); });   // hora ocupada (aunque sea un turno de 30 min)
+  $('#body').hidden = false; render(); renderCfg(); renderPosts();
+  document.querySelector('.card').addEventListener('click', async e => {
+    const b = e.target.closest('[data-cfg]'); if(!b) return;
+    const k = b.dataset.cfg, h = Number(b.dataset.h);
+    const next = cfg[k].includes(h) ? cfg[k].filter(x => x !== h) : [...cfg[k], h].sort((x, y) => x - y);
+    if(await saveCfg({ [k]: next })) renderCfg();
+  });
+  $('#cfg-link').addEventListener('change', async e => {
+    const v = e.target.value.trim();
+    if(v && !/^https?:\/\//i.test(v)){ e.target.value = cfg.link_postulantes || ''; return emnAlert('El link debe empezar con https://'); }
+    await saveCfg({ link_postulantes: v || null });
+  });
+  $('#pl-box').addEventListener('click', e => {
+    const i = e.target.closest('[data-inv]'); if(i) return invitar(i.dataset.inv);
+    const c = e.target.closest('[data-copy]'); if(c) return copiar(c.dataset.copy);
+  });
   $('#b-add').addEventListener('click', addDate);
   $('#days').addEventListener('click', async e => {
     const rm = e.target.closest('[data-rm]');
