@@ -56,6 +56,18 @@
   .wk:first-of-type{ border-top:0; }
   @media (max-width:640px){ .wk{ grid-template-columns:minmax(0,1fr); } }
   .wk strong{ font-size:14px; }
+  .dy{ display:grid; grid-template-columns:150px minmax(0,1fr) auto; gap:10px; align-items:center; padding:9px 0; border-top:1px solid var(--gray-100); }
+  .dy:first-child{ border-top:0; }
+  .dy strong{ font-size:14px; }
+  .dy strong::first-letter{ text-transform:uppercase; }
+  .dy .st{ display:block; font-size:11.5px; font-weight:600; color:var(--gray-500); margin-top:2px; }
+  .dy.chg .st{ color:#B45309; }
+  .dy.chg{ background:#FFF8EC; margin:0 -20px; padding:9px 20px; }
+  .dy .acts{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .dy .acts button{ border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:5px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+  .dy .acts button:hover{ border-color:var(--red); color:var(--red); }
+  .dy .h.full{ opacity:.45; cursor:not-allowed; }
+  @media (max-width:640px){ .dy{ grid-template-columns:minmax(0,1fr); } .dy .acts{ justify-content:flex-start; } }
   .row{ display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin-top:12px; }
   .row label{ font-size:13px; color:var(--gray-700); display:flex; align-items:center; gap:8px; flex:1 1 380px; }
   .row input[type=url]{ flex:1; min-width:0; border:1px solid var(--gray-300); border-radius:8px; padding:8px 10px; font:inherit; font-size:13px; }
@@ -87,6 +99,12 @@
       <div class="wk"><strong>Lunes a viernes</strong><div class="hrs" id="wk-semana"></div></div>
       <div class="wk"><strong>Sábado y domingo</strong><div class="hrs" id="wk-finde"></div></div>
       <div class="row"><label>Link de Meet para postulantes<input type="url" id="cfg-link" placeholder="https://meet.google.com/…"></label></div>
+    </section>
+
+    <section class="card">
+      <h2>Día por día (próximos 21 días)</h2>
+      <p class="hint">Cada día empieza con tu horario general. Toca las horas de un día para cambiarlo solo ese día (en naranja). "Sin horarios" lo cierra entero; "Volver al general" deshace el cambio. Lo que ya está reservado no cambia.</p>
+      <div id="dias-box"></div>
     </section>
 
     <section class="card">
@@ -128,7 +146,35 @@ function longDate(k){ const [y, m, d] = k.split('-').map(Number); return `${DIAS
 const h12 = h => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 
 let extra = {}, busy = {};   // extra[fecha] = [horas]; busy[fecha] = Set(horas con alumno)
+let dias = {};   // dias[fecha] = [horas] (horario propio de ese día para postulantes)
 let cfg = { horas_semana: [], horas_finde: [], link_postulantes: '', dias_ventana: 10 }, posts = [], postSlots = {};
+
+/* ---------- día por día (mock_dias_postulantes) ---------- */
+const NDIAS = 21;
+const isWeekend = k => { const [y, m, d] = k.split('-').map(Number); const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return w === 0 || w === 6; };
+const generalOf = k => (isWeekend(k) ? cfg.horas_finde : cfg.horas_semana);
+const horasDe = k => (dias[k] ?? generalOf(k));
+function renderDias(){
+  const hoy = limaNow(); const out = [];
+  for(let i = 0; i < NDIAS; i++){
+    const k = key(new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate() + i)));
+    const chg = k in dias, hs = horasDe(k), ocup = busy[k] || new Set();
+    const st = chg ? (hs.length ? 'Cambiado solo este día' : 'Sin horarios este día') : 'Horario general';
+    const [, , d] = k.split('-').map(Number);
+    out.push(`<div class="dy${chg ? ' chg' : ''}"><div><strong>${esc(longDate(k).replace(/ de \d{4}$/, ''))}</strong><span class="st">${st}${isFixed(k) ? ' · Mock alumnos 11–3' : ''}</span></div>
+      <div class="hrs">${ALL.map(h => `<button type="button" class="h${hs.includes(h) ? ' on' : ''}${ocup.has(h) ? ' full' : ''}" data-dk="${k}" data-dh="${h}"${ocup.has(h) ? ' disabled title="Ya hay alguien agendado a esa hora"' : ''}>${h12(h)}</button>`).join('')}</div>
+      <div class="acts">${hs.length ? `<button type="button" data-dnone="${k}">Sin horarios</button>` : ''}${chg ? `<button type="button" data-dreset="${k}">Volver al general</button>` : ''}</div></div>`);
+  }
+  $('#dias-box').innerHTML = out.join('');
+}
+async function saveDia(k, hs){   // hs = null -> volver al general
+  const q = hs === null ? emnSupabase.from('mock_dias_postulantes').delete().eq('fecha', k)
+    : emnSupabase.from('mock_dias_postulantes').upsert({ fecha: k, horas: hs, updated_at: new Date().toISOString() });
+  const { error } = await q;
+  if(error){ console.error(error); emnAlert('No se pudo guardar: ' + error.message); return false; }
+  if(hs === null) delete dias[k]; else dias[k] = hs;
+  return true;
+}
 
 /* ---------- horario general (mock_config) ---------- */
 function renderCfg(){
@@ -227,24 +273,36 @@ emnInit().then(async () => {
   if(!emnSession){ gate.innerHTML = 'Inicia sesión para continuar. <a href="/emn-login">Inicia sesión</a>'; gate.style.display = 'block'; return; }
   if(emnStudentProfile?.role !== 'admin'){ gate.textContent = 'Esta página es solo para administradores.'; gate.style.display = 'block'; return; }
   const hoy = key(limaNow());
-  const [fe, sl, cf, po] = await Promise.all([
+  const [fe, sl, cf, po, dp] = await Promise.all([
     emnSupabase.from('mock_fechas').select('fecha,horas').gte('fecha', hoy),
     emnSupabase.from('mock_slots').select('fecha,hora,minuto,alumno_id').gte('fecha', hoy),
     emnSupabase.from('mock_config').select('*').eq('id', 1).maybeSingle(),
     emnSupabase.from('alumnos').select('id,nombre,correo,reserva_token,invitado_at,created_at').eq('postulante', true).neq('activo', true).order('created_at', { ascending: false }),
+    emnSupabase.from('mock_dias_postulantes').select('fecha,horas').gte('fecha', hoy),
   ]);
+  (dp.data || []).forEach(x => { dias[x.fecha] = (x.horas || []).map(Number).sort((a, b) => a - b); });
   if(fe.error || sl.error || cf.error || po.error){ console.error(fe.error || sl.error || cf.error || po.error); gate.textContent = 'No se pudieron cargar las fechas.'; gate.style.display = 'block'; return; }
   if(cf.data) cfg = { ...cfg, ...cf.data, horas_semana: (cf.data.horas_semana || []).map(Number), horas_finde: (cf.data.horas_finde || []).map(Number) };
   posts = po.data || [];
   sl.data.forEach(s => { if(!postSlots[s.alumno_id]) postSlots[s.alumno_id] = s; });
   fe.data.forEach(f => { if(f.horas?.length) extra[f.fecha] = f.horas.map(Number).sort((a, b) => a - b); });
   sl.data.forEach(s => { (busy[s.fecha] ||= new Set()).add(Number(s.hora)); });   // hora ocupada (aunque sea un turno de 30 min)
-  $('#body').hidden = false; render(); renderCfg(); renderPosts();
+  $('#body').hidden = false; render(); renderCfg(); renderDias(); renderPosts();
+  $('#dias-box').addEventListener('click', async e => {
+    const r = e.target.closest('[data-dreset]'); if(r){ if(await saveDia(r.dataset.dreset, null)) renderDias(); return; }
+    const n = e.target.closest('[data-dnone]');
+    if(n){ if(await emnConfirm(`¿Dejar el ${longDate(n.dataset.dnone)} sin horarios para postulantes?`, { yesLabel: 'Sin horarios' }) && await saveDia(n.dataset.dnone, [])) renderDias(); return; }
+    const b = e.target.closest('[data-dk]'); if(!b || b.disabled) return;
+    const k = b.dataset.dk, h = Number(b.dataset.dh), cur = horasDe(k);
+    const next = cur.includes(h) ? cur.filter(x => x !== h) : [...cur, h].sort((x, y) => x - y);
+    const same = next.length === generalOf(k).length && next.every((x, i) => x === generalOf(k)[i]);
+    if(await saveDia(k, same ? null : next)) renderDias();
+  });
   document.querySelector('.card').addEventListener('click', async e => {
     const b = e.target.closest('[data-cfg]'); if(!b) return;
     const k = b.dataset.cfg, h = Number(b.dataset.h);
     const next = cfg[k].includes(h) ? cfg[k].filter(x => x !== h) : [...cfg[k], h].sort((x, y) => x - y);
-    if(await saveCfg({ [k]: next })) renderCfg();
+    if(await saveCfg({ [k]: next })){ renderCfg(); renderDias(); }
   });
   $('#cfg-link').addEventListener('change', async e => {
     const v = e.target.value.trim();
