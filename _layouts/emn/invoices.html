@@ -93,6 +93,20 @@
   .xbtn{ border:0; background:none; cursor:pointer; color:var(--gray-500); font-size:18px; line-height:1; padding:4px 8px; border-radius:6px; }
   .xbtn:hover{ color:var(--red); background:var(--gray-100); }
   .empty{ text-align:center; padding:40px 20px; color:var(--gray-500); }
+  /* Presupuesto */
+  #v-pre table.t input[type=number]{ width:90px; padding:7px 9px; border:1px solid var(--gray-300); border-radius:7px; font-size:13px; }
+  #v-pre table.t tr.off td:not(:first-child){ opacity:.4; }
+  #v-pre .tot td{ font-weight:700; border-top:2px solid var(--gray-300); }
+  .p-total{ background:var(--paper); border:2px solid var(--red); border-radius:var(--radius); padding:16px 20px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; }
+  .p-total small{ display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--gray-500); }
+  .p-total strong{ font-family:var(--font-display); font-size:28px; color:var(--red); }
+  .p-total span{ font-size:14px; color:var(--gray-700); }
+  .p-break{ font-size:14px; }
+  .p-break div{ display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--gray-100); }
+  .p-saved{ list-style:none; margin:0; padding:0; }
+  .p-saved li{ display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--gray-100); font-size:14px; }
+  .p-saved li .grow{ flex:1; }
+  .p-saved li small{ color:var(--gray-500); }
 </style>
 </head>
 <body>
@@ -111,6 +125,7 @@
     <div class="tabs" role="group" aria-label="Ver">
       <button type="button" class="tab" id="tab-gen" data-tab="gen" aria-pressed="true">Generar invoice</button>
       <button type="button" class="tab" id="tab-fin" data-tab="fin" aria-pressed="false">Finanzas</button>
+      <button type="button" class="tab" id="tab-pre" data-tab="pre" aria-pressed="false">Presupuesto</button>
     </div>
 
     <!-- ===================== GENERAR ===================== -->
@@ -198,6 +213,47 @@
         <tbody id="f-body"></tbody>
       </table></div>
       <p class="hint" style="margin-top:10px">Cuando entre el dinero, escribe la <strong>fecha de pago</strong> en la fila: el invoice pasa a "Pagado". Si la borras, vuelve a "Pendiente".</p>
+    <!-- ===================== PRESUPUESTO ===================== -->
+    <section id="v-pre" hidden>
+      <div class="card">
+        <h2>Presupuesto (simulación del costo)</h2>
+        <div class="row">
+          <div class="f"><label for="p-meses">Cantidad de meses</label><div class="with-suffix"><input type="number" id="p-meses" min="1" step="1" value="6"><span>meses</span></div></div>
+          <div class="f"><label for="p-mon">Moneda</label><select id="p-mon"><option>USD</option><option>PEN</option><option>EUR</option></select></div>
+        </div>
+        <div style="overflow-x:auto"><table class="t">
+          <thead><tr><th>Curso</th><th>Horas al mes</th><th>Fee del profesor por hora</th><th class="num">Por mes</th><th class="num">Total</th></tr></thead>
+          <tbody id="p-body"></tbody>
+        </table></div>
+        <p class="hint">Marca los cursos que llevaría. Mock Audition y Mentoring siempre van incluidos.</p>
+      </div>
+
+      <div class="card">
+        <h2>Stripe y ganancia</h2>
+        <div class="row">
+          <div class="f"><label for="p-spct">Stripe: % por cobro</label><div class="with-suffix"><input type="number" id="p-spct" min="0" step="0.01" value="2.9"><span>%</span></div></div>
+          <div class="f"><label for="p-sfix">Stripe: fijo por cobro</label><input type="number" id="p-sfix" min="0" step="0.01" value="0.30"></div>
+          <div class="f"><label for="p-cobros">Número de cobros</label><input type="number" id="p-cobros" min="1" step="1" value="1"></div>
+        </div>
+        <div class="row">
+          <div class="f"><label for="p-gan">Mi ganancia</label><input type="number" id="p-gan" min="0" step="0.01" value="0"></div>
+          <div class="f"><label for="p-gtipo">Ganancia en</label><select id="p-gtipo"><option value="monto">Monto fijo</option><option value="pct">% sobre profesores</option></select></div>
+        </div>
+        <p class="hint">Stripe cobra 2.9% + 0.30 USD por cada pago con tarjeta de EE. UU. (tarjetas internacionales +1.5%, conversión de moneda +1%). El fee se calcula sobre el total cobrado, para que te quede completo lo de profesores + ganancia. Si el alumno paga en 2 cuotas, pon 2 cobros.</p>
+      </div>
+
+      <div class="p-total"><div><small>Costo total para el alumno</small><strong id="p-total">-</strong></div><span id="p-mes"></span></div>
+      <div class="card p-break" id="p-break"></div>
+
+      <div class="card">
+        <h2>Guardar</h2>
+        <div class="bar">
+          <input type="text" id="p-nombre" placeholder="Nombre del presupuesto" style="flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--gray-300);border-radius:8px;font-size:14px">
+          <button type="button" class="btn primary" id="p-save">Guardar</button>
+          <button type="button" class="btn" id="p-clear">Clear</button>
+        </div>
+        <ul class="p-saved" id="p-saved"></ul>
+      </div>
     </section>
   </div>
 </div>
@@ -599,12 +655,95 @@ document.querySelector('.pv-head').addEventListener('click', e => {
   pvPago = parseInt(b.dataset.pv, 10); renderPreview();
 });
 
+/* ======================= presupuesto ======================= */
+const P_CURSOS = [
+  { k: 'piece',  n: 'Piece Prep & Impro',            h: 4, r: 30, fijo: false },
+  { k: 'sight',  n: 'Sight-Read & Ear Training',     h: 4, r: 20, fijo: false },
+  { k: 'interv', n: 'Interview Prep',                h: 4, r: 20, fijo: false },
+  { k: 'theory', n: 'Music Theory',                  h: 4, r: 20, fijo: false },
+  { k: 'mock',   n: 'Mock Audition',                 h: 1, r: 20, fijo: true },
+  { k: 'mentor', n: 'Mentoring',                     h: 1, r: 20, fijo: true },
+];
+const P_KEY = 'emn.presupuestos';
+const pDefault = () => ({ meses: 6, mon: 'USD', spct: 2.9, sfix: 0.30, cobros: 1, gan: 0, gtipo: 'monto',
+  cursos: Object.fromEntries(P_CURSOS.map(c => [c.k, { on: c.fijo, h: c.h, r: c.r }])) });
+function pRenderRows(st){
+  $('#p-body').innerHTML = P_CURSOS.map(c => { const v = st.cursos[c.k]; return `<tr data-k="${c.k}" class="${v.on ? '' : 'off'}">
+    <td><label class="ck"><input type="checkbox" data-on ${v.on ? 'checked' : ''} ${c.fijo ? 'disabled' : ''}> ${esc(c.n)}${c.fijo ? ' <small style="color:var(--gray-500);font-weight:500">(siempre)</small>' : ''}</label></td>
+    <td><input type="number" data-h min="0" step="0.5" value="${v.h}"></td>
+    <td><input type="number" data-r min="0" step="0.01" value="${v.r}"></td>
+    <td class="num" data-pm></td><td class="num" data-pt></td></tr>`; }).join('')
+    + '<tr class="tot"><td colspan="3">Costo de profesores</td><td class="num" id="p-pmes"></td><td class="num" id="p-ptot"></td></tr>';
+}
+function pFill(st){
+  $('#p-meses').value = st.meses; $('#p-mon').value = st.mon; $('#p-spct').value = st.spct; $('#p-sfix').value = st.sfix;
+  $('#p-cobros').value = st.cobros; $('#p-gan').value = st.gan; $('#p-gtipo').value = st.gtipo;
+  pRenderRows(st); pCalc();
+}
+function pRead(){
+  const num = id => parseFloat($(id).value) || 0;
+  const cursos = {};
+  document.querySelectorAll('#p-body tr[data-k]').forEach(tr => {
+    const c = P_CURSOS.find(x => x.k === tr.dataset.k);
+    cursos[c.k] = { on: c.fijo || tr.querySelector('[data-on]').checked, h: parseFloat(tr.querySelector('[data-h]').value) || 0, r: parseFloat(tr.querySelector('[data-r]').value) || 0 };
+  });
+  return { meses: num('#p-meses'), mon: $('#p-mon').value, spct: num('#p-spct'), sfix: num('#p-sfix'),
+    cobros: Math.max(1, Math.round(num('#p-cobros'))), gan: num('#p-gan'), gtipo: $('#p-gtipo').value, cursos };
+}
+function pCalc(){
+  const st = pRead(), cur = st.mon;
+  let profMes = 0;
+  document.querySelectorAll('#p-body tr[data-k]').forEach(tr => {
+    const v = st.cursos[tr.dataset.k], pm = v.on ? v.h * v.r : 0;
+    tr.classList.toggle('off', !v.on);
+    tr.querySelector('[data-pm]').textContent = v.on ? money(pm, cur) : '-';
+    tr.querySelector('[data-pt]').textContent = v.on ? money(pm * st.meses, cur) : '-';
+    profMes += pm;
+  });
+  const prof = profMes * st.meses;
+  const gan = st.gtipo === 'pct' ? prof * st.gan / 100 : st.gan;
+  const neto = prof + gan;
+  const p = st.spct / 100;
+  const total = neto > 0 && p < 1 ? (neto + st.sfix * st.cobros) / (1 - p) : 0;
+  const stripe = total - neto;
+  $('#p-pmes').textContent = money(profMes, cur); $('#p-ptot').textContent = money(prof, cur);
+  $('#p-total').textContent = money(total, cur);
+  $('#p-mes').textContent = st.meses > 0 ? `${money(total / st.meses, cur)} por mes · ${st.meses} meses` : '';
+  $('#p-break').innerHTML = `<div><span>Profesores (${st.meses} meses)</span><strong>${money(prof, cur)}</strong></div>
+    <div><span>Mi ganancia${st.gtipo === 'pct' ? ` (${st.gan}%)` : ''}</span><strong>${money(gan, cur)}</strong></div>
+    <div><span>Fee de Stripe (${st.spct}% + ${money(st.sfix, cur)} × ${st.cobros} cobro${st.cobros > 1 ? 's' : ''})</span><strong>${money(stripe, cur)}</strong></div>
+    <div style="border:0"><span><strong>Costo total</strong></span><strong>${money(total, cur)}</strong></div>`;
+}
+const pList = () => { try { return JSON.parse(localStorage.getItem(P_KEY)) || []; } catch { return []; } };
+function pRenderSaved(){
+  const l = pList();
+  $('#p-saved').innerHTML = l.length ? l.map((x, i) => `<li><span class="grow">${esc(x.nombre)} <small>· ${dmy(x.fecha)}</small></span>
+    <button type="button" class="btn" data-open="${i}">Abrir</button><button type="button" class="xbtn" data-delp="${i}" aria-label="Eliminar ${esc(x.nombre)}" title="Eliminar">×</button></li>`).join('')
+    : '<li><small>No hay presupuestos guardados.</small></li>';
+}
+$('#v-pre').addEventListener('input', pCalc);
+$('#v-pre').addEventListener('change', pCalc);
+$('#p-save').addEventListener('click', () => {
+  const nombre = $('#p-nombre').value.trim();
+  if (!nombre){ emnAlert('Ponle un nombre al presupuesto para guardarlo.'); return; }
+  const l = pList().filter(x => x.nombre !== nombre);
+  l.unshift({ nombre, fecha: ymd(new Date()), datos: pRead() });
+  localStorage.setItem(P_KEY, JSON.stringify(l)); pRenderSaved();
+});
+$('#p-clear').addEventListener('click', () => { $('#p-nombre').value = ''; pFill(pDefault()); });
+$('#p-saved').addEventListener('click', async e => {
+  const o = e.target.closest('[data-open]'), d = e.target.closest('[data-delp]');
+  const l = pList();
+  if (o){ const x = l[+o.dataset.open]; $('#p-nombre').value = x.nombre; pFill({ ...pDefault(), ...x.datos, cursos: { ...pDefault().cursos, ...x.datos.cursos } }); }
+  if (d){ const x = l[+d.dataset.delp]; if (await emnConfirm(`¿Eliminar el presupuesto "${x.nombre}"?`)){ l.splice(+d.dataset.delp, 1); localStorage.setItem(P_KEY, JSON.stringify(l)); pRenderSaved(); } }
+});
+pFill(pDefault()); pRenderSaved();
+
 /* ======================= pestañas y arranque ======================= */
 document.querySelector('.tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
   const t = b.dataset.tab;
-  $('#tab-gen').setAttribute('aria-pressed', String(t === 'gen')); $('#tab-fin').setAttribute('aria-pressed', String(t === 'fin'));
-  $('#v-gen').hidden = t !== 'gen'; $('#v-fin').hidden = t !== 'fin';
+  ['gen', 'fin', 'pre'].forEach(k => { $('#tab-' + k).setAttribute('aria-pressed', String(t === k)); $('#v-' + k).hidden = t !== k; });
 });
 
 async function boot(){
