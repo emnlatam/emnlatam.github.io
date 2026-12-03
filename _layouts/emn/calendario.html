@@ -139,6 +139,8 @@ let view = new Date(); view.setDate(1);
 
 // Último domingo de un mes (el Mock Audition es automático ese día).
 function lastSunday(y, m){ const d = new Date(y, m + 1, 0); d.setDate(d.getDate() - d.getDay()); return ymd(d); }
+// Día de Mock Audition para un alumno: el último domingo (fijo) o una fecha extra en la que tiene turno.
+function esMock(k, alId){ const d = new Date(k + 'T12:00:00'); return k === lastSunday(d.getFullYear(), d.getMonth()) || mockSlots.some(x => x.fecha === k && x.alumno_id === alId); }
 const alumno = () => alumnos.find(a => a.id === cur);
 const finDe = a => /^\d{4}-\d{2}-\d{2}$/.test(a?.datos?.fin || '') ? a.datos.fin : null;   // "Fecha de fin" del alumno
 // Máximo de clases de un curso, para TODO alumno y TODO curso (salvo el Mock Audition, que es automático):
@@ -214,7 +216,7 @@ function renderCal(){
       const nx = proxClase(a, curso), n = tareasDe(a, curso).filter(t => !t.hecha).length;
       if(nx && M(nx).f === k && n) tk = `<div class="ev tarea" title="Tareas para esta clase">✎ ${n} ${n === 1 ? 'tarea' : 'tareas'}</div>`;
     }
-    const mk = k === lastSunday(d.getFullYear(), d.getMonth()) ? `<div class="ev mock" data-mock="${k}" style="cursor:pointer">${MOCK}</div>` : '';
+    const mk = esMock(k, cur) ? `<div class="ev mock" data-mock="${k}" style="cursor:pointer">${MOCK}</div>` : '';
     const has = clases.some(c => c.alumno_id === cur && M(c).f === k);
     cells.push(`<button type="button" class="day${has ? ' has' : ''}${outside ? ' out' : ''}${k === today ? ' today' : ''}${canPick && !outside ? ' pick' : ''}${canPick && fin && k > fin ? ' past' : ''}" data-d="${k}"${canPick && fin && k > fin ? ` title="Después de la fecha final del alumno (${fmt(fin)})"` : ''}><b>${d.getDate()}</b>${mk}${evs}${tk}</button>`);
   }
@@ -350,8 +352,7 @@ $('#side').addEventListener('change', async e => {
 
 /* ---------- Mock Audition: entrada del alumno en el último domingo del mes ---------- */
 function mockDe(alId, k){
-  const d = new Date(k + 'T12:00:00');
-  if(k !== lastSunday(d.getFullYear(), d.getMonth())) return null;
+  if(!esMock(k, alId)) return null;
   const sl = mockSlots.find(x => x.fecha === k && x.alumno_id === alId);   // turno reservado (hora de Perú)
   return { id: 'mock-' + k, mock: true, alumno_id: alId, curso: MOCK, fecha: k,
            hora: sl ? String(sl.hora).padStart(2, '0') + ':00:00' : null, link: mockFechas[k] || meet[MOCK] || null };
