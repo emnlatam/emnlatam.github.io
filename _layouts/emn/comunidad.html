@@ -370,6 +370,7 @@ function alumnoCard(a){
       <div class="al__main">
         <div class="al__name">${esc(a.nombre)}${tag}</div>
         <div class="al__meta">${[a.correo, a.whatsapp, a.datos?.instrumento].filter(Boolean).map(esc).join(' · ') || '—'}</div>
+        ${post && a.aceptacion_enviada_at ? `<div class="al__meta" style="color:#1E8E5A;font-weight:600">✓ Correo de aceptación enviado el ${esc(new Date(a.aceptacion_enviada_at).toLocaleDateString('es', { day: 'numeric', month: 'long' }))}</div>` : ''}
         <div class="chips">${a.cursos.map(c => `<span class="chip">${esc(c)}${a.profes_curso?.[c] ? ' · ' + esc(a.profes_curso[c]) : ''}${a.clases_mes?.[c] ? ' · ' + a.clases_mes[c] + '/mes' : ''}</span>`).join('')}${a.profes_curso?.[TUTORING] ? `<span class="chip">${TUTORING} · ${esc(a.profes_curso[TUTORING])}${a.clases_mes?.[TUTORING] ? ' · ' + a.clases_mes[TUTORING] + '/mes' : ''}</span>` : ''}${a.activo === false ? '' : '<span class="chip auto">Mock Audition (automático)</span>'}</div>
       </div>
       <div class="al__acts">
@@ -377,6 +378,7 @@ function alumnoCard(a){
         <button type="button" class="btn" data-edit>Editar</button>
         ${post ? '<button type="button" class="btn" data-activate>Activar</button>' : ''}
         <button type="button" class="btn" data-toggle>${off ? 'Reactivar' : 'Archivar'}</button>
+        ${post ? `<button type="button" class="btn primary" data-acept${a.aceptacion_enviada_at ? ` title="Enviado el ${esc(new Date(a.aceptacion_enviada_at).toLocaleDateString('es'))}"` : ''}>${a.aceptacion_enviada_at ? 'Reenviar correo de aceptación' : 'Enviar correo de aceptación'}</button>` : ''}
         <button type="button" class="btn" data-del aria-label="Eliminar a ${esc(a.nombre)}">✕</button>
       </div>
     </div>`;
@@ -587,6 +589,7 @@ $('#list').addEventListener('click', e => {
   const a = alumnos.find(x => x.id === r.dataset.id);
   if(e.target.closest('[data-edit]')) return openForm(a);
   if(e.target.closest('[data-del]')) return removeRow('al', a);
+  if(e.target.closest('[data-acept]')) return enviarAceptacion(a, e.target.closest('[data-acept]'));
   // Activar (postulante -> activo), Archivar (activo/postulante -> archivado), Reactivar (archivado -> activo)
   const upd = e.target.closest('[data-activate]') ? { activo: true, postulante: false }
     : e.target.closest('[data-toggle]') ? (a.activo === false && !isPost(a) ? { activo: true, postulante: false } : { activo: false, postulante: false })
@@ -598,6 +601,23 @@ $('#list').addEventListener('click', e => {
     });
   }
 });
+// Correo de aceptación (filtro 2): crea su link personal de reserva y le envía el correo desde admisiones (Edge Function).
+async function enviarAceptacion(a, btn){
+  if(!a.correo) return emnAlert(`${a.nombre} no tiene correo guardado. Agrégalo con Editar.`);
+  const again = !!a.aceptacion_enviada_at;
+  if(!(await emnConfirm(`${again ? '¿Reenviar' : '¿Enviar'} el correo de aceptación a ${a.nombre} (${a.correo})? Incluye su link personal para elegir horario; su plazo para reservar empieza hoy.`, { yesLabel: again ? 'Reenviar' : 'Enviar' }))) return;
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  try{
+    const { data, error } = await emnSupabase.functions.invoke('postulante-aceptacion', { body: { alumno_id: a.id } });
+    if(error || !data?.ok) throw new Error(data?.error || error?.message || 'No se pudo enviar el correo.');
+    a.aceptacion_enviada_at = new Date().toISOString();
+    renderAlumnos();
+    emnAlert(`Listo: el correo de aceptación se envió a ${a.nombre} (${a.correo}).`);
+  }catch(err){
+    console.error(err); btn.disabled = false; btn.textContent = again ? 'Reenviar correo de aceptación' : 'Enviar correo de aceptación';
+    emnAlert('No se pudo enviar: ' + err.message);
+  }
+}
 $('#plist').addEventListener('click', e => {
   const f = e.target.closest('.pf'); if(f){ profFilter = f.dataset.pf; return renderProfes(); }
   const r = e.target.closest('.al'); if(!r) return;
