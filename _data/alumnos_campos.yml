@@ -34,7 +34,7 @@ campos:
   - { key: nombre,        label: Nombre,                       airtable: Name,                       required: true, wide: true }
   - { key: correo,        label: Correo del alumno,            airtable: Students Email,             type: email }
   - { key: whatsapp,      label: Celular / WhatsApp,           airtable: Cell number,                type: tel }
-  - { key: postulo,       label: Fecha de postulación (hora Perú), airtable: Applied At,          type: datetime, readonly: true }
+  - { key: fecha_aplicacion, label: Fecha de postulación a Berklee, airtable: Berklee Application Date, type: textarea, wide: true }
   - { key: instrumento,   label: Instrumento,                  airtable: Instrument }
   - { key: edad,          label: Edad,                         airtable: Age }
   - { key: pais,          label: País,                         airtable: Country }
@@ -44,7 +44,8 @@ campos:
   - { key: lectura,       label: Nivel de lectura a primera vista, airtable: Sigh-Reading Level }
   - { key: improvisacion, label: Nivel de improvisación,       airtable: Improvisation Level }
   - { key: ingles,        label: Nivel de inglés,              airtable: English Level }
-  - { key: fecha_aplicacion, label: Fecha de aplicación a Berklee, airtable: Berklee Application Date, type: textarea, wide: true }
+  # postulo = cuándo envió el formulario (Airtable createdTime), no cuándo postula a Berklee (Daniel 2026-12-03)
+  - { key: postulo,       label: Formulario enviado (hora Perú), airtable: Applied At,          type: datetime, readonly: true }
   - { key: modalidad,     label: Modalidad de aplicación,      airtable: Application Modality,       options: [Virtual, Presencial, Ninguna] }
   - { key: comodidad_costo,  label: Comodidad con el costo de Berklee, airtable: Comfortability with Berklee Tuition, type: textarea, wide: true }
   - { key: bgp,           label: BGP,                          airtable: BGP }
