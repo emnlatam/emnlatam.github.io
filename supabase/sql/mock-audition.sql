@@ -167,3 +167,5 @@ alter table public.mock_slots add constraint mock_slots_fecha_hora_minuto_key un
 -- alter table mock_slots add column recordatorio_enviado boolean not null default false;
 -- cron "postulante-recordatorio" (0 * * * *) -> net.http_post a functions/v1/postulante-recordatorio (verify_jwt false)
 -- mock_slots.google_event_id: evento Google Calendar del postulante (mock-audition-email)
+-- 2026-12-03 (después): SIN cron. El recordatorio se programa al reservar en mock-audition-email (Zoho programado o Resend scheduled_at);
+--   columnas mock_slots.recordatorio_id / recordatorio_via; cron postulante-recordatorio eliminado; recordatorio_enviado ya no se usa.

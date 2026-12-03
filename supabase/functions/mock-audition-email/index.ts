@@ -16,6 +16,11 @@
 // Postulantes: además se crea un evento en Google Calendar (emnlatam@gmail.com, calendario principal) con Daniel
 // (ddavilaxr@gmail.com) y el postulante como invitados y el link de la llamada, para que suene la alarma de Nava Cel.
 // Usa los secrets de google-calendar-sync (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN).
+//
+// Postulantes: al reservar también se PROGRAMA el correo de recordatorio del mismo día (4 h antes, nunca antes de las
+// 7:00 a. m. Lima). Va por Zoho (envío programado desde admisiones@emnlatam.com) si están los secrets ZOHO_CLIENT_ID,
+// ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN (scope ZohoMail.messages.ALL), ZOHO_ACCOUNT_ID [, ZOHO_DOMAIN]; si no, por
+// Resend con scheduled_at. Se guarda en mock_slots.recordatorio_id / recordatorio_via y se anula al cancelar.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -56,6 +61,34 @@ async function gDelete(id: string) {
   if (!r.ok && r.status !== 404 && r.status !== 410) throw new Error(`Google ${r.status}: ${(await r.text()).slice(0, 200)}`);
 }
 
+// ---- Recordatorio programado ----
+const ZDOM = () => Deno.env.get('ZOHO_DOMAIN') || 'zoho.com';
+const zohoOk = () => ['ZOHO_CLIENT_ID', 'ZOHO_CLIENT_SECRET', 'ZOHO_REFRESH_TOKEN', 'ZOHO_ACCOUNT_ID'].every((k) => !!Deno.env.get(k));
+async function zToken(): Promise<string> {
+  const q = new URLSearchParams({ refresh_token: Deno.env.get('ZOHO_REFRESH_TOKEN')!, client_id: Deno.env.get('ZOHO_CLIENT_ID')!,
+    client_secret: Deno.env.get('ZOHO_CLIENT_SECRET')!, grant_type: 'refresh_token' });
+  const r = await fetch(`https://accounts.${ZDOM()}/oauth/v2/token?${q}`, { method: 'POST' });
+  const j = await r.json();
+  if (!r.ok || !j.access_token) throw new Error(`Zoho token ${r.status}: ${JSON.stringify(j).slice(0, 200)}`);
+  return j.access_token;
+}
+async function cancelarRecordatorio(id: string, via: string) {
+  if (via === 'resend') {
+    const r = await fetch(`https://api.resend.com/emails/${id}/cancel`, { method: 'POST', headers: { Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}` } });
+    if (!r.ok && r.status !== 404) throw new Error(`Resend cancel ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    return;
+  }
+  // Zoho: el programado queda en la carpeta de salida; se busca la carpeta y se borra el mensaje.
+  const tk = await zToken(), acc = Deno.env.get('ZOHO_ACCOUNT_ID'), H = { Authorization: `Zoho-oauthtoken ${tk}` };
+  const f = await (await fetch(`https://mail.${ZDOM()}/api/accounts/${acc}/folders`, { headers: H })).json();
+  const carpetas = (f.data || []).filter((x: any) => /outbox|schedul|programad|salida/i.test(`${x.folderType} ${x.folderName}`));
+  for (const c of carpetas) {
+    const r = await fetch(`https://mail.${ZDOM()}/api/accounts/${acc}/folders/${c.folderId}/messages/${id}`, { method: 'DELETE', headers: H });
+    if (r.ok) return;
+  }
+  throw new Error('Zoho: no pude borrar el recordatorio programado ' + id);
+}
+
 const hora12 = (t: number) => { const h = Math.floor(t / 60) % 24, m = t % 60; return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
 
 Deno.serve(async (req) => {
@@ -75,11 +108,19 @@ Deno.serve(async (req) => {
     if (!tk) return json({ error: 'Not allowed' }, 403);
     const { data: own } = await admin.from('alumnos').select('id').eq('reserva_token', tk).maybeSingle();
     if (!own) return json({ error: 'Not allowed' }, 403);
-    const { data: sl } = await admin.from('mock_slots').select('id, google_event_id').eq('alumno_id', own.id).not('google_event_id', 'is', null);
-    try {
-      for (const x of sl || []) { await gDelete(x.google_event_id); await admin.from('mock_slots').update({ google_event_id: null }).eq('id', x.id); }
-    } catch (e) { return json({ ok: false, error: String((e as Error).message || e) }); }
-    return json({ ok: true });
+    const { data: sl } = await admin.from('mock_slots').select('id, google_event_id, recordatorio_id, recordatorio_via').eq('alumno_id', own.id);
+    const errs: string[] = [];
+    for (const x of sl || []) {
+      if (x.google_event_id) {
+        try { await gDelete(x.google_event_id); await admin.from('mock_slots').update({ google_event_id: null }).eq('id', x.id); }
+        catch (e) { errs.push(String((e as Error).message || e)); }
+      }
+      if (x.recordatorio_id) {
+        try { await cancelarRecordatorio(x.recordatorio_id, x.recordatorio_via); await admin.from('mock_slots').update({ recordatorio_id: null }).eq('id', x.id); }
+        catch (e) { errs.push(String((e as Error).message || e)); }
+      }
+    }
+    return json({ ok: !errs.length, errores: errs });
   }
 
   const { data: slot } = await admin.from('mock_slots').select('*').eq('id', body.slot_id).maybeSingle();
@@ -201,5 +242,55 @@ Deno.serve(async (req) => {
   if (!r.ok) return json({ ok: false, error: `Resend ${r.status}: ${(await r.text()).slice(0, 300)}` });
 
   await admin.from('mock_slots').update({ correo_enviado: true }).eq('id', slot.id);
-  return json({ ok: true, gcal });
+
+  // ---- Postulante: programar el recordatorio del mismo día ----
+  let recordatorio: string | null = null;
+  if (post && !slot.recordatorio_id) {
+    const envioMin = Math.min(Math.max(t0 - 240, 7 * 60), t0 - 30);              // minutos del día, hora Lima
+    const [yy, mm, dd] = String(slot.fecha).split('-').map(Number);
+    const envio = new Date(Date.UTC(yy, mm - 1, dd, 5, envioMin));                // Lima = UTC-5
+    if (envio.getTime() < Date.now() + 10 * 60e3) recordatorio = 'no: la audición es muy pronto';
+    else {
+      const nom1 = String(al.nombre).trim().split(/\s+/)[0];
+      const cambiar = al.reserva_token ? `https://emnlatam.com/simulacro?r=${al.reserva_token}` : null;
+      const rHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#111;max-width:560px">
+<p>Hola ${esc(nom1)},</p>
+<p>Te recordamos que <strong>hoy</strong> es tu audición virtual con el director Daniel Dávila:</p>
+<p style="background:#fce9eb;border-radius:8px;padding:14px 16px"><strong style="font-size:17px">${inicio} – ${fin}</strong> <span style="color:#4b5563">(hora de Perú)</span><br><span style="color:#4b5563;font-size:14px">${dur} minutos · en inglés · Google Meet</span></p>
+<p><a href="${safeLink}" style="display:inline-block;background:#c8102e;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:6px">Entrar a la llamada</a></p>
+<p style="margin-bottom:4px"><strong>Antes de entrar:</strong></p>
+<ul style="padding-left:20px;margin-top:0"><li>Conéctate unos minutos antes de tu hora; pasada tu hora no podremos evaluarte.</li><li>Ten tu instrumento afinado y tu pieza preparada lista.</li><li>Prueba cámara y audio, y busca un lugar tranquilo.</li></ul>
+<p>Toda la información: <a href="https://emnlatam.com/simulacro" style="color:#c8102e">emnlatam.com/simulacro</a>.${cambiar ? ` Si no puedes asistir, cambia tu horario con <a href="${cambiar}" style="color:#c8102e">tu link personal</a>.` : ''}</p>
+<p>¡Mucho éxito!<br>Maria Gracia Bustamante<br>Secretaria | EMN</p></div>`;
+      const rSubject = `Hoy es tu audición con EMN: ${inicio} (hora de Perú)`;
+      try {
+        let id = '', via = '';
+        if (zohoOk()) {
+          const tk = await zToken();
+          const st = `${p2(mm)}/${p2(dd)}/${yy} ${p2(Math.floor(envioMin / 60))}:${p2(envioMin % 60)}:00`;
+          const r = await fetch(`https://mail.${ZDOM()}/api/accounts/${Deno.env.get('ZOHO_ACCOUNT_ID')}/messages`, {
+            method: 'POST', headers: { Authorization: `Zoho-oauthtoken ${tk}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fromAddress: 'Maria Gracia Bustamante <admisiones@emnlatam.com>', toAddress: al.correo, subject: rSubject,
+              content: rHtml, mailFormat: 'html', isSchedule: true, scheduleType: 6, timeZone: 'America/Lima', scheduleTime: st }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(`Zoho ${r.status}: ${JSON.stringify(j).slice(0, 200)}`);
+          id = String(j.data?.messageId || ''); via = 'zoho';
+        } else {
+          const addr = (from.match(/<([^>]+)>/)?.[1] || from).trim();
+          const r = await fetch('https://api.resend.com/emails', {
+            method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ from: `Maria Gracia Bustamante <${addr}>`, to: [al.correo], reply_to: reply || 'admisiones@emnlatam.com',
+              subject: rSubject, html: rHtml, scheduled_at: envio.toISOString() }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(`Resend ${r.status}: ${JSON.stringify(j).slice(0, 200)}`);
+          id = String(j.id || ''); via = 'resend';
+        }
+        await admin.from('mock_slots').update({ recordatorio_id: id, recordatorio_via: via }).eq('id', slot.id);
+        recordatorio = `${via} ${envio.toISOString()}`;
+      } catch (e) { console.error('recordatorio', e); recordatorio = 'error: ' + String((e as Error).message || e); }
+    }
+  }
+  return json({ ok: true, gcal, recordatorio });
 });
