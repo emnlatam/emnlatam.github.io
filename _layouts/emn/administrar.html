@@ -70,8 +70,8 @@
       <button type="button" class="btn-a" data-v="calendario" aria-pressed="false"><strong>Calendario</strong><span>Agenda las clases de cada alumno, con su horario y su link de Meet.</span></button>
       <button type="button" class="btn-a" data-v="actividad" aria-pressed="false"><strong>Actividad</strong><span>Horas de práctica de cada alumno.</span></button>
       <button type="button" class="btn-a" data-v="usuarios" aria-pressed="false"><strong>Usuarios</strong><span>Cuentas, roles e invitaciones.</span></button>
-      <button type="button" class="btn-a" data-v="invoices" aria-pressed="false"><strong>Invoices</strong><span>Crea invoices en PDF para tus alumnos y lleva el control de los pagos.</span></button>
       <button type="button" class="btn-a" data-v="mock-admin" aria-pressed="false"><strong>Mock Audition</strong><span>Fechas y horarios extra de las audiciones, y acceso a la página de Mock Audition.</span></button>
+      <button type="button" class="btn-a" data-v="invoices" aria-pressed="false"><strong>Invoices</strong><span>Crea invoices en PDF para tus alumnos y lleva el control de los pagos.</span></button>
     </div>
     <iframe id="frame" title="Sección de administración"></iframe>
   </div>
@@ -81,7 +81,7 @@
 // Cada botón cambia la vista aquí mismo: la sección se carga en un marco dentro de
 // esta página (las pantallas siguen existiendo como /comunidad, /calendario, etc.).
 // Siempre se abre en Comunidad; no se recuerda la última sección.
-const VIEWS = ['comunidad', 'calendario', 'actividad', 'usuarios', 'invoices', 'mock-admin'];
+const VIEWS = ['comunidad', 'calendario', 'actividad', 'usuarios', 'mock-admin', 'invoices'];
 const $ = s => document.querySelector(s);
 const frame = $('#frame'), adm = $('#adm');
 let current = null;
