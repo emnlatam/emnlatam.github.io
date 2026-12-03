@@ -54,10 +54,17 @@
   .active-row{ grid-column:1 / -1; margin-bottom:16px; padding:12px 14px; background:var(--gray-100); border-radius:10px; }
   .active-row .ck{ display:flex; align-items:center; gap:10px; font-size:14px; font-weight:700; cursor:pointer; text-transform:none; letter-spacing:0; color:var(--ink); margin:0; }
   .active-row input{ width:18px; height:18px; accent-color:var(--red); }
-  .filters{ display:flex; gap:8px; flex-wrap:wrap; margin:16px 0; }
-  .chipf{ border:1px solid var(--gray-300); background:var(--paper); border-radius:999px; padding:7px 14px; font:600 12.5px var(--font-body); color:var(--gray-700); cursor:pointer; }
-  .chipf:hover{ border-color:var(--red); color:var(--red); }
-  .chipf[aria-pressed="true"]{ background:var(--red); border-color:var(--red); color:#fff; }
+  /* Profesores: botones de filtro por clase + títulos de clase grandes en rojo */
+  .pfilters{ display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 4px; }
+  .pf{ border:1px solid var(--gray-300); background:var(--paper); border-radius:999px; padding:7px 14px; font:600 12.5px var(--font-body); color:var(--gray-700); cursor:pointer; }
+  .pf:hover{ border-color:var(--red); color:var(--red); }
+  .pf[aria-pressed="true"]{ background:var(--red); border-color:var(--red); color:#fff; }
+  .cls-title{ margin:26px 0 6px; font:700 20px var(--font-display, var(--font-body)); color:var(--red); letter-spacing:0; text-transform:none; }
+  .cls-title span{ font-size:14px; font-weight:600; color:var(--gray-500); margin-left:6px; }
+  /* Postulantes: aplicaron (Google Form / botón Postula) y aún no son alumnos activos */
+  .al.post{ background:#FFF8EC; border-color:#F2D9A9; border-left-color:#E0A43A; }
+  .tag-post{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; background:#F7E3BC; color:#8A5A0B; padding:2px 8px; border-radius:999px; margin-left:6px; vertical-align:middle; }
+  .tag-src{ font-size:10.5px; font-weight:600; background:#fff; border:1px solid #F2D9A9; color:#8A5A0B; padding:1px 8px; border-radius:999px; margin-left:6px; vertical-align:middle; }
   .box{ background:var(--paper); border:1px solid var(--gray-300); border-radius:var(--radius); overflow-x:auto; }
   .box table{ width:100%; min-width:860px; border-collapse:collapse; font-size:13.5px; }
   .box th{ text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--gray-500); padding:11px 12px 9px; border-bottom:1px solid var(--gray-300); white-space:nowrap; }
@@ -153,7 +160,6 @@
     <div class="tabs" role="group" aria-label="Ver">
       <button type="button" class="tab" id="tab-al" aria-pressed="true" data-tab="al">Alumnos</button>
       <button type="button" class="tab" id="tab-pr" aria-pressed="false" data-tab="pr">Profesores</button>
-      <button type="button" class="tab" id="tab-po" aria-pressed="false" data-tab="po">Postulaciones</button>
     </div>
     <div class="bar" id="mainbar">
       <button type="button" class="btn primary" id="add">+ Agregar alumno</button>
@@ -164,18 +170,6 @@
     </div>
     <div class="list" id="list"></div>
     <div class="list" id="plist" hidden></div>
-    <div id="popanel" hidden>
-      <div class="filters" id="pofilters" role="group" aria-label="Filtrar por estado">
-        <button type="button" class="chipf" data-f="" aria-pressed="true">Todas</button>
-        <button type="button" class="chipf" data-f="nuevo" aria-pressed="false">Nuevas</button>
-        <button type="button" class="chipf" data-f="contactado" aria-pressed="false">Contactadas</button>
-        <button type="button" class="chipf" data-f="descartado" aria-pressed="false">Descartadas</button>
-      </div>
-      <div class="box"><table>
-        <thead><tr><th>Fecha</th><th>Nombre</th><th>Correo</th><th>WhatsApp</th><th>Video tocando</th><th>Estado</th><th></th></tr></thead>
-        <tbody id="potbody"></tbody>
-      </table></div>
-    </div>
   </div>
 </div>
 
@@ -244,7 +238,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
 
 let profEmails = new Set();   // correos de cuentas con rol professor
-let alumnos = [], profesores = [], postulaciones = [], poFilter = '', editing = null, editingP = null, airtableOk = null, tab = 'al';
+let profFilter = '';   // '' = All
+let alumnos = [], profesores = [], editing = null, editingP = null, airtableOk = null, tab = 'al';
 
 /* ---------- Airtable (a través de la Edge Function) ---------- */
 async function at(body, table){
@@ -340,7 +335,7 @@ async function syncAlumnos(){
       const { error } = await emnSupabase.from('alumnos').update(upd).eq('id', local.id);
       if(error) throw error; Object.assign(local, upd);
     } else {
-      const row = { nombre: inc.nombre, correo: inc.correo || null, whatsapp: inc.whatsapp || null, datos: { ...inc.datos, ...(inc.extras?.length ? { _extras: inc.extras } : {}) }, cursos: inc.cursos || [], airtable_id: rec.id, color: nextColor(), activo: false };  // nuevo desde Airtable = inactivo hasta que Daniel lo active (regla 2026-12-02)
+      const row = { nombre: inc.nombre, correo: inc.correo || null, whatsapp: inc.whatsapp || null, datos: { ...inc.datos, ...(inc.extras?.length ? { _extras: inc.extras } : {}) }, cursos: inc.cursos || [], airtable_id: rec.id, color: nextColor(), activo: false, postulante: true };  // nuevo desde Airtable (Google Form) = postulante hasta que Daniel lo active (regla 2026-12-03)
       const { data, error } = await emnSupabase.from('alumnos').insert(row).select().single();
       if(error) throw error; alumnos.push(data);
     }
@@ -364,28 +359,35 @@ async function syncAll(silent){
 /* ---------- listas ---------- */
 const nextColor = () => PALETA.find(c => !alumnos.some(a => a.color === c)) || PALETA[alumnos.length % PALETA.length];
 
+// Tres estados: activo, postulante (aplicó, aún no activo) y archivado.
+const isPost = a => a.activo === false && a.postulante === true;
 function alumnoCard(a){
-  const off = a.activo === false;
+  const post = isPost(a), off = a.activo === false && !post;
+  const tag = post ? ' <span class="tag-post">Postulante</span>' + (a.datos?.origen === 'Postulaciones' ? ' <span class="tag-src">Viene de Postulaciones</span>' : '')
+    : off ? ' <span class="tag-off">Archivado</span>' : '';
   return `
-    <div class="al${off ? ' off' : ''}" style="--c:${esc(a.color)}" data-id="${a.id}">
+    <div class="al${off ? ' off' : post ? ' post' : ''}" style="--c:${esc(a.color)}" data-id="${a.id}">
       <div class="al__main">
-        <div class="al__name">${esc(a.nombre)}${off ? ' <span class="tag-off">Archivado</span>' : ''}</div>
+        <div class="al__name">${esc(a.nombre)}${tag}</div>
         <div class="al__meta">${[a.correo, a.whatsapp, a.datos?.instrumento].filter(Boolean).map(esc).join(' · ') || '—'}</div>
-        <div class="chips">${a.cursos.map(c => `<span class="chip">${esc(c)}${a.profes_curso?.[c] ? ' · ' + esc(a.profes_curso[c]) : ''}${a.clases_mes?.[c] ? ' · ' + a.clases_mes[c] + '/mes' : ''}</span>`).join('')}${a.profes_curso?.[TUTORING] ? `<span class="chip">${TUTORING} · ${esc(a.profes_curso[TUTORING])}${a.clases_mes?.[TUTORING] ? ' · ' + a.clases_mes[TUTORING] + '/mes' : ''}</span>` : ''}${off ? '' : '<span class="chip auto">Mock Audition (automático)</span>'}</div>
+        <div class="chips">${a.cursos.map(c => `<span class="chip">${esc(c)}${a.profes_curso?.[c] ? ' · ' + esc(a.profes_curso[c]) : ''}${a.clases_mes?.[c] ? ' · ' + a.clases_mes[c] + '/mes' : ''}</span>`).join('')}${a.profes_curso?.[TUTORING] ? `<span class="chip">${TUTORING} · ${esc(a.profes_curso[TUTORING])}${a.clases_mes?.[TUTORING] ? ' · ' + a.clases_mes[TUTORING] + '/mes' : ''}</span>` : ''}${a.activo === false ? '' : '<span class="chip auto">Mock Audition (automático)</span>'}</div>
       </div>
       <div class="al__acts">
-        ${off ? '' : `<a class="btn" href="/calendario?alumno=${a.id}">Calendario</a>`}
+        ${a.activo === false ? '' : `<a class="btn" href="/calendario?alumno=${a.id}">Calendario</a>`}
         <button type="button" class="btn" data-edit>Editar</button>
+        ${post ? '<button type="button" class="btn" data-activate>Activar</button>' : ''}
         <button type="button" class="btn" data-toggle>${off ? 'Reactivar' : 'Archivar'}</button>
         <button type="button" class="btn" data-del aria-label="Eliminar a ${esc(a.nombre)}">✕</button>
       </div>
     </div>`;
 }
 
-// Activos primero; los no activos se archivan abajo, en gris.
+// Activos primero; en el medio los postulantes (los más recientes arriba); los archivados abajo, en gris.
 function renderAlumnos(){
-  const act = alumnos.filter(a => a.activo !== false), off = alumnos.filter(a => a.activo === false);
-  $('#list').innerHTML = (act.length ? act.map(alumnoCard).join('') : (off.length ? '<div class="empty">No hay alumnos activos.</div>' : '<div class="empty">Todavía no hay alumnos. Agrega el primero o sincroniza con Airtable.</div>'))
+  const act = alumnos.filter(a => a.activo !== false), off = alumnos.filter(a => a.activo === false && !isPost(a));
+  const post = alumnos.filter(isPost).sort((x, y) => String(y.datos?.postulo || y.created_at).localeCompare(String(x.datos?.postulo || x.created_at)));
+  $('#list').innerHTML = (act.length ? act.map(alumnoCard).join('') : (off.length || post.length ? '<div class="empty">No hay alumnos activos.</div>' : '<div class="empty">Todavía no hay alumnos. Agrega el primero o sincroniza con Airtable.</div>'))
+    + (post.length ? `<div class="sep">Postulantes (${post.length})</div>` + post.map(alumnoCard).join('') : '')
     + (off.length ? `<div class="sep">Archivados (${off.length})</div>` + off.map(alumnoCard).join('') : '');
 }
 
@@ -396,8 +398,11 @@ function renderProfes(){
   const extra = [...new Set(profesores.flatMap(p => splitText(p.clases_dadas)))].filter(c => !P_CLASES.includes(c));
   const groups = [...P_CLASES, ...extra].map(c => [c, profesores.filter(p => splitText(p.clases_dadas).includes(c))]);
   groups.push(['Sin clase asignada', profesores.filter(p => !splitText(p.clases_dadas).length)]);
-  $('#plist').innerHTML = groups.filter(([, ps]) => ps.length)
-    .map(([c, ps]) => `<div class="sep">${esc(c)} (${ps.length})</div>` + ps.map(profeCard).join('')).join('');
+  const names = groups.filter(([, ps]) => ps.length).map(([c]) => c);
+  if(profFilter && !names.includes(profFilter)) profFilter = '';
+  const bar = `<div class="pfilters" role="group" aria-label="Filtrar por clase">${['', ...names].map(c => `<button type="button" class="pf" data-pf="${esc(c)}" aria-pressed="${c === profFilter}">${c ? esc(c) : 'All'}</button>`).join('')}</div>`;
+  $('#plist').innerHTML = bar + groups.filter(([c, ps]) => ps.length && (!profFilter || c === profFilter))
+    .map(([c, ps]) => `<h3 class="cls-title">${esc(c)}<span>(${ps.length})</span></h3>` + ps.map(profeCard).join('')).join('');
 }
 function profeCard(p){
     const cal = safeUrl(p.calendly);
@@ -413,13 +418,12 @@ function profeCard(p){
       </div>
     </div>`;
 }
-function renderAll(){ renderAlumnos(); renderProfes(); if(typeof renderPost === 'function') renderPost(); }
+function renderAll(){ renderAlumnos(); renderProfes(); }
 
 function setTab(t){
   tab = t;
-  for(const k of ['al', 'pr', 'po']) $('#tab-' + k).setAttribute('aria-pressed', String(t === k));
-  $('#list').hidden = t !== 'al'; $('#plist').hidden = t !== 'pr'; $('#popanel').hidden = t !== 'po';
-  $('#mainbar').hidden = t === 'po';
+  for(const k of ['al', 'pr']) $('#tab-' + k).setAttribute('aria-pressed', String(t === k));
+  $('#list').hidden = t !== 'al'; $('#plist').hidden = t !== 'pr';
   $('#prop').hidden = t !== 'al';
   $('#add').textContent = t === 'al' ? '+ Agregar alumno' : '+ Agregar profesor';
 }
@@ -475,7 +479,8 @@ function openForm(a){
   editing = a || null;
   $('#dlg-title').textContent = a ? 'Editar alumno' : 'Agregar alumno';
   $('#fields').innerHTML = `<div class="active-row"><label class="ck"><input type="checkbox" name="activo"${a && a.activo === false ? '' : ' checked'}> Alumno activo</label>
-    <p class="hint">Si lo desmarcas, el alumno se archiva: pasa al final de la lista, en gris, y deja de salir en el Calendario.</p></div>`
+    <p class="hint">${a && isPost(a) ? `Es <strong>postulante</strong>${a.datos?.origen === 'Postulaciones' ? ' (viene de Postulaciones: solo trae nombre, correo, WhatsApp y video)' : ''}. Márcalo para volverlo alumno activo; si lo dejas sin marcar, sigue como postulante.`
+      : 'Si lo desmarcas, el alumno se archiva: pasa al final de la lista, en gris, y deja de salir en el Calendario.'}</p></div>`
     + CAMPOS.map(c => fieldHTML(c, a ? (CORE.includes(c.key) ? a[c.key] : a.datos?.[c.key]) : '', c.key)).join('')
     + fieldHTML({ label: 'Link de Drive (botón Mi Drive del alumno en Mi Aula)', type: 'url', wide: true }, a?.drive_link, 'drive_link');   // solo en la app, no va a Airtable
   $('#courses').innerHTML = courseRows(a);
@@ -508,7 +513,7 @@ $('#form').addEventListener('submit', async e => {
   const clases_mes = {}; conTutoring.forEach(c => { const n = parseInt(fd.get('cpm::' + c), 10); if(n >= 1 && n <= 8) clases_mes[c] = n; });
   const drive_link = (fd.get('drive_link') || '').toString().trim() || null;
   if(drive_link && !safeUrl(drive_link)){ msg.textContent = 'El link de Drive debe empezar con https://'; msg.hidden = false; return; }
-  const row = { drive_link, nombre: v.nombre, correo: v.correo || null, whatsapp: v.whatsapp || null, datos, cursos, profes_curso, clases_mes, activo: fd.has('activo'), updated_at: new Date().toISOString() };
+  const row = { drive_link, nombre: v.nombre, correo: v.correo || null, whatsapp: v.whatsapp || null, datos, cursos, profes_curso, clases_mes, activo: fd.has('activo'), postulante: !fd.has('activo') && !!editing?.postulante, updated_at: new Date().toISOString() };
 
   btn.disabled = true; btn.textContent = 'Guardando…';
   let saved;
@@ -582,61 +587,22 @@ $('#list').addEventListener('click', e => {
   const a = alumnos.find(x => x.id === r.dataset.id);
   if(e.target.closest('[data-edit]')) return openForm(a);
   if(e.target.closest('[data-del]')) return removeRow('al', a);
-  if(e.target.closest('[data-toggle]')){
-    const activo = a.activo === false;   // si estaba archivado, se reactiva
-    emnSupabase.from('alumnos').update({ activo }).eq('id', a.id).then(({ error }) => {
+  // Activar (postulante -> activo), Archivar (activo/postulante -> archivado), Reactivar (archivado -> activo)
+  const upd = e.target.closest('[data-activate]') ? { activo: true, postulante: false }
+    : e.target.closest('[data-toggle]') ? (a.activo === false && !isPost(a) ? { activo: true, postulante: false } : { activo: false, postulante: false })
+    : null;
+  if(upd){
+    emnSupabase.from('alumnos').update(upd).eq('id', a.id).then(({ error }) => {
       if(error){ console.error(error); return emnAlert('No se pudo cambiar el estado: ' + error.message); }
-      a.activo = activo; renderAlumnos();
+      Object.assign(a, upd); renderAlumnos();
     });
   }
 });
 $('#plist').addEventListener('click', e => {
+  const f = e.target.closest('.pf'); if(f){ profFilter = f.dataset.pf; return renderProfes(); }
   const r = e.target.closest('.al'); if(!r) return;
   const p = profesores.find(x => x.id === r.dataset.id);
   if(e.target.closest('[data-edit]')) openPForm(p); else if(e.target.closest('[data-del]')) removeRow('pr', p);
-});
-
-/* ---------- postulaciones ---------- */
-const waUrl = n => 'https://wa.me/' + String(n).replace(/\D/g, '');
-const fmtDate = iso => new Date(iso).toLocaleString('es-PE', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
-function renderPost(){
-  const list = poFilter ? postulaciones.filter(r => r.estado === poFilter) : postulaciones;
-  $('#potbody').innerHTML = list.length ? list.map(r => {
-    const v = safeUrl(r.video);
-    return `<tr data-id="${r.id}">
-      <td class="date">${esc(fmtDate(r.created_at))}</td>
-      <td class="name">${esc(r.nombre)}</td>
-      <td><a href="mailto:${esc(r.correo)}">${esc(r.correo)}</a></td>
-      <td><a href="${esc(waUrl(r.whatsapp))}" target="_blank" rel="noopener">${esc(r.whatsapp)}</a></td>
-      <td>${v ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>` : esc(r.video)}</td>
-      <td><select class="estado ${r.estado}" aria-label="Estado de ${esc(r.nombre)}">${['nuevo','contactado','descartado'].map(e => `<option value="${e}"${e === r.estado ? ' selected' : ''}>${e[0].toUpperCase() + e.slice(1)}</option>`).join('')}</select></td>
-      <td><button class="xbtn" data-del aria-label="Eliminar postulación de ${esc(r.nombre)}" title="Eliminar">×</button></td>
-    </tr>`;
-  }).join('') : `<tr><td colspan="7" class="empty">${postulaciones.length ? 'No hay postulaciones con ese estado.' : 'Todavía no hay postulaciones.'}</td></tr>`;
-  const n = postulaciones.filter(r => r.estado === 'nuevo').length;
-  $('#tab-po').textContent = n ? `Postulaciones (${n})` : 'Postulaciones';
-}
-$('#pofilters').addEventListener('click', e => {
-  const b = e.target.closest('.chipf'); if(!b) return;
-  poFilter = b.dataset.f;
-  document.querySelectorAll('.chipf').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
-  renderPost();
-});
-$('#potbody').addEventListener('change', async e => {
-  if(!e.target.classList.contains('estado')) return;
-  const row = postulaciones.find(r => r.id === e.target.closest('tr').dataset.id), prev = row.estado;
-  row.estado = e.target.value; e.target.className = 'estado ' + row.estado;
-  const { error } = await emnSupabase.from('postulaciones').update({ estado: row.estado }).eq('id', row.id);
-  if(error){ console.error(error); row.estado = prev; renderPost(); emnAlert('No se pudo cambiar el estado. Inténtalo de nuevo.'); }
-  else renderPost();
-});
-$('#potbody').addEventListener('click', async e => {
-  const b = e.target.closest('[data-del]'); if(!b) return;
-  const row = postulaciones.find(r => r.id === b.closest('tr').dataset.id);
-  if(!(await emnConfirm(`¿Eliminar la postulación de ${row.nombre}? No se puede deshacer.`, { yesLabel: 'Eliminar' }))) return;
-  const { error } = await emnSupabase.from('postulaciones').delete().eq('id', row.id);
-  if(error){ console.error(error); emnAlert('No se pudo eliminar. Inténtalo de nuevo.'); return; }
-  postulaciones = postulaciones.filter(r => r.id !== row.id); renderPost();
 });
 
 /* ---------- arranque ---------- */
@@ -646,15 +612,14 @@ async function boot(){
     gate.innerHTML = emnSession ? 'Esta página es solo para administradores.' : 'Inicia sesión para continuar. <a href="/emn-login">Inicia sesión</a>';
     gate.style.display = 'block'; return;
   }
-  const [a, p, po, pc] = await Promise.all([
+  const [a, p, pc] = await Promise.all([
     emnSupabase.from('alumnos').select('*').order('created_at'),
     emnSupabase.from('profesores').select('*').order('nombre'),
-    emnSupabase.from('postulaciones').select('*').order('created_at', { ascending: false }),
     emnSupabase.from('students').select('email').eq('role', 'professor'),
   ]);
   profEmails = new Set((pc.data || []).map(s => (s.email || '').trim().toLowerCase()).filter(Boolean));
   if(a.error || p.error){ console.error(a.error || p.error); gate.textContent = 'No se pudieron cargar los datos.'; gate.style.display = 'block'; return; }
-  alumnos = a.data || []; profesores = p.data || []; postulaciones = po.data || [];
+  alumnos = a.data || []; profesores = p.data || [];
   $('#body-a').style.display = 'block';
   renderAll();
   syncAll(true); // trae lo último de Airtable al abrir la página

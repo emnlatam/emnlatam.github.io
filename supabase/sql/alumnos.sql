@@ -104,3 +104,21 @@ alter table public.clases add column if not exists google_event_id text;
 -- The Profesores tab groups teachers by these classes. Stored as "A, B".
 alter table public.profesores add column if not exists clases_dadas text;
 alter table public.profesores drop column if exists especializacion;
+
+-- 2026-12-03: third state "postulante" (applied, not active yet). activo stays false, so other pages ignore them.
+-- Comunidad shows Activos, then Postulantes, then Archivados. The Postulaciones tab was removed.
+alter table public.alumnos add column if not exists postulante boolean not null default false;
+-- Each Postula-button row (postulaciones) becomes a postulante, datos.origen = 'Postulaciones'.
+create or replace function public.postulacion_a_alumno() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.alumnos (nombre, correo, whatsapp, datos, activo, postulante)
+  values (btrim(new.nombre), btrim(new.correo), btrim(new.whatsapp),
+          jsonb_build_object('video', new.video, 'origen', 'Postulaciones', 'postulo', new.created_at),
+          false, true);
+  return new;
+end $$;
+revoke all on function public.postulacion_a_alumno() from public, anon, authenticated;
+drop trigger if exists postulacion_a_alumno on public.postulaciones;
+create trigger postulacion_a_alumno after insert on public.postulaciones
+  for each row execute function public.postulacion_a_alumno();
