@@ -166,6 +166,22 @@
   .pdfroot table.pp-meta td:first-child{ width:34%; font-size:13px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--gray-500); }
   #pdf-ov{ position:fixed; inset:0; z-index:9998; background:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:600; color:var(--gray-700); }
 
+  /* ---- resumen (hoja 7 y última parte del PDF) ---- */
+  .sum{ width:100%; border-collapse:collapse; }
+  .sum td{ padding:12px 8px; border-bottom:1px solid #D9DBDE; vertical-align:middle; font-size:17px; }
+  .sum td.n{ width:200px; font-weight:800; }
+  .sum tr.subp td.n{ font-weight:600; padding-left:30px; font-size:15px; color:var(--gray-700); }
+  .sum td.v{ width:70px; text-align:right; font-weight:800; color:var(--red); font-size:20px; }
+  .sum tr.subp td.v{ font-size:16px; }
+  .sum td.k{ width:190px; font-size:14px; color:var(--gray-700); white-space:nowrap; }
+  .sum .bk{ height:16px; background:#E6E7E9; border-radius:999px; overflow:hidden; }
+  .sum tr.subp .bk{ height:10px; }
+  .sum .bf{ height:100%; background:var(--red); border-radius:999px; }
+  .sum tr.subp .bf{ background:#E8821E; }
+  .sum .ok{ color:#1E8E5A; font-weight:700; }
+  .sum .bad{ color:var(--red); font-weight:700; }
+  .sum-note{ margin:14px 0 0; font-size:13px; color:var(--gray-500); }
+
   /* sustitutos de controles al exportar */
   .ro-text{ white-space:pre-wrap; word-break:break-word; }
   .cbx{ display:inline-block; width:16px; height:16px; border:1.5px solid #8A8F96; border-radius:3px; line-height:15px; font-weight:800; font-size:13px; color:var(--red); }
@@ -183,6 +199,7 @@
     <button type="button" class="step" data-go="3">4 · Ear Training</button>
     <button type="button" class="step" data-go="4">5 · Improvisation</button>
     <button type="button" class="step" data-go="5">6 · Interview</button>
+    <button type="button" class="step" data-go="6">7 · Resumen</button>
   </div>
   <span class="sp"></span>
   <span class="status" id="status"></span>
@@ -290,7 +307,18 @@
           <div class="sr-score">Score <input type="number" min="0" max="100" step="0.5" id="f-int-score"> /100</div></div>
         <div class="qwrap"><ul class="qlist" id="q-list"></ul><div class="qnotes" id="q-notes"></div></div>
       </div>
-      <div class="sh-foot"><span>EMN – Escuela de Música y Negocios</span><span>Página 6 de 6</span></div>
+      <div class="sh-foot"><span>EMN – Escuela de Música y Negocios</span><span>Página 6 de 7</span></div>
+    </section>
+
+    <!-- 7 · resumen: cada prueba en una barra 0–100, con buenas y malas donde aplica -->
+    <section class="sheet" data-sheet="6">
+      <div class="sh-head"><img src="/assets/img/emn-logo.png" alt="EMN">
+        <div class="t"><strong>Mock Audition Evaluation Report</strong><span data-who></span></div></div>
+      <div class="sh-body">
+        <div class="titlebar"><h2>SUMMARY</h2></div>
+        <div id="sum-box"></div>
+      </div>
+      <div class="sh-foot"><span>EMN – Escuela de Música y Negocios</span><span>Página 7 de 7</span></div>
     </section>
 
   </div>
@@ -470,6 +498,30 @@ function recalc(){
   });
   const t = fmt(perfScoreOf(d));
   $('#perf-sub').textContent = t; $('#perf-x').textContent = t;
+  $('#sum-box').innerHTML = summaryHTML(d);
+}
+
+/* Resumen: cada prueba con su puntaje (el que pone el evaluador) en una barra de 0 a 100 y, donde hay
+   ejercicios marcados, cuántos salieron bien y cuántos mal. Melody / Rhythm / Harmony: barra = % de aciertos. */
+function summaryHTML(d){
+  const bar = v => { const n = num(v); const w = n === null ? 0 : Math.max(0, Math.min(100, n));
+    return `<div class="bk"><div class="bf" style="width:${w}%"></div></div>`; };
+  const cnt = (good, tot) => `<span class="ok">✓ ${good} buenas</span> · <span class="bad">✗ ${tot - good} malas</span>`;
+  const row = (name, v, k, sub) => `<tr${sub ? ' class="subp"' : ''}><td class="n">${name}</td><td>${bar(v)}</td><td class="v">${num(v) === null ? '—' : fmt(num(v))}</td><td class="k">${k || ''}</td></tr>`;
+  const srOk = (d.sight?.ex || []).filter(e => e.done).length;
+  const ear = EAR_PARTS.map(([k, label]) => {
+    const ok = (d.ear?.[k]?.ex || []).filter(e => e.ok).length;
+    return row(label, ok * 100 / NEX, cnt(ok, NEX), true);
+  }).join('');
+  return `<table class="sum"><tbody>
+    ${row('Performance', perfScoreOf(d))}
+    ${row('Sight Reading', d.sight?.score, cnt(srOk, NEX))}
+    ${row('Ear Training', d.ear_score)}
+    ${ear}
+    ${row('Improvisation', d.improv_score)}
+    ${row('Interview', d.interview_score)}
+  </tbody></table>
+  <p class="sum-note">Melody, Rhythm y Harmony: la barra muestra el % de ejercicios correctos (de ${NEX}). Las demás barras muestran el puntaje de cada prueba (0–100).</p>`;
 }
 
 /* ---------- datos de la persona evaluada ---------- */
@@ -627,6 +679,10 @@ function paginate(d, root){
   if(!d.interview.length) place(mk(intH2 + '<p class="pp-p">—</p>'));
   d.interview.forEach((x, i) => placeText((i === 0 ? intH2 : '') + `<div class="pp-q">${esc(x.q)}</div>`, x.c));
 
+  // Resumen (siempre en hoja nueva, al final)
+  newPage();
+  place(mk(`<h2 class="pp-h2">SUMMARY</h2>${summaryHTML(d)}`));
+
   pages.forEach((p, i) => { p.querySelector('.pn').textContent = `Página ${i + 1} de ${pages.length}`; });
   measure.remove();
   return pages;
@@ -697,6 +753,7 @@ function go(n){
   page = n;
   $$('.sheet').forEach((s, i) => s.classList.toggle('on', i === n));
   $$('.step').forEach((s, i) => s.classList.toggle('on', i === n));
+  if(n === 6) recalc();
   fit();
 }
 function fit(){

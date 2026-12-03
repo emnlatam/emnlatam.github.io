@@ -71,6 +71,7 @@
       <button type="button" class="btn-a" data-v="actividad" aria-pressed="false"><strong>Actividad</strong><span>Horas de práctica de cada alumno.</span></button>
       <button type="button" class="btn-a" data-v="usuarios" aria-pressed="false"><strong>Usuarios</strong><span>Cuentas, roles e invitaciones.</span></button>
       <button type="button" class="btn-a" data-v="invoices" aria-pressed="false"><strong>Invoices</strong><span>Crea invoices en PDF para tus alumnos y lleva el control de los pagos.</span></button>
+      <button type="button" class="btn-a" data-v="mock-admin" aria-pressed="false"><strong>Mock Audition</strong><span>Fechas y horarios extra de las audiciones, y acceso a la página de Mock Audition.</span></button>
     </div>
     <iframe id="frame" title="Sección de administración"></iframe>
   </div>
@@ -80,7 +81,7 @@
 // Cada botón cambia la vista aquí mismo: la sección se carga en un marco dentro de
 // esta página (las pantallas siguen existiendo como /comunidad, /calendario, etc.).
 // Siempre se abre en Comunidad; no se recuerda la última sección.
-const VIEWS = ['comunidad', 'calendario', 'actividad', 'usuarios', 'invoices'];
+const VIEWS = ['comunidad', 'calendario', 'actividad', 'usuarios', 'invoices', 'mock-admin'];
 const $ = s => document.querySelector(s);
 const frame = $('#frame'), adm = $('#adm');
 let current = null;
@@ -131,7 +132,7 @@ emnInit().then(() => {
   if(['admin','professor'].includes(role)){
     // Profesores solo ven Calendario y Actividad; el admin ve todo.
     if(role !== 'admin'){
-      ['comunidad', 'usuarios', 'invoices'].forEach(v => document.querySelector(`.btn-a[data-v="${v}"]`)?.remove());
+      ['comunidad', 'usuarios', 'invoices', 'mock-admin'].forEach(v => document.querySelector(`.btn-a[data-v="${v}"]`)?.remove());
       VIEWS.splice(0, VIEWS.length, 'calendario', 'actividad');
     }
     $('#adm-body').style.display = 'block';

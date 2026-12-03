@@ -43,6 +43,7 @@
   .date{ background:var(--paper); border:1px solid var(--gray-300); border-radius:var(--radius); padding:16px 18px; margin-bottom:16px; }
   .date-head{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; justify-content:space-between; margin-bottom:12px; }
   .date-head h3{ margin:0; font-family:'Bricolage Grotesque', var(--font-body); font-size:20px; }
+  .xtra{ font-family:var(--font-body); font-size:11px; font-weight:700; background:#111; color:#fff; border-radius:999px; padding:2px 9px; vertical-align:middle; margin-left:6px; }
   .date-head h3::first-letter, .next h2::first-letter{ text-transform:uppercase; }
   .date-link{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--gray-700); flex:1 1 280px; max-width:460px; }
   .date-link input{ flex:1; min-width:0; border:1px solid var(--gray-300); border-radius:8px; padding:7px 10px; font:inherit; font-size:13px; }
@@ -236,15 +237,25 @@ function slotTime(k, h){
 }
 
 /* ---------- agendador (admin / profesor) ---------- */
-let alumnos = [], slots = [], fechas = {}, meetDefault = '', picked = null;
+let alumnos = [], slots = [], fechas = {}, extraHoras = {}, meetDefault = '', picked = null;
 
-// Las fechas de hoy a 6 meses: el último domingo de cada mes.
+// Las fechas de hoy a 6 meses: el último domingo de cada mes (fijas) más las fechas extra
+// que se agregan en Administrar > Mock Audition (mock_fechas.horas).
+const isFixed = k => { const [y, m] = k.split('-').map(Number); return lastSunday(y, m - 1) === k; };
 function upcoming(){
   const t = limaNow(), y = t.getUTCFullYear(), m = t.getUTCMonth();
   const hoy = key(t), tope = key(new Date(Date.UTC(y, m + 6, t.getUTCDate())));
-  const out = [];
-  for(let i = 0; i <= 7; i++){ const k = lastSunday(y, m + i); if(k >= hoy && k <= tope) out.push(k); }
-  return out;
+  const out = new Set();
+  for(let i = 0; i <= 7; i++){ const k = lastSunday(y, m + i); if(k >= hoy && k <= tope) out.add(k); }
+  Object.keys(extraHoras).forEach(k => { if(k >= hoy && extraHoras[k].length) out.add(k); });
+  // un slot ya agendado nunca desaparece de la vista
+  slots.forEach(s => { if(s.fecha >= hoy) out.add(s.fecha); });
+  return [...out].sort();
+}
+function hoursOf(k){
+  const hs = new Set([...(isFixed(k) ? HORAS : []), ...(extraHoras[k] || [])]);
+  slots.forEach(s => { if(s.fecha === k) hs.add(s.hora); });
+  return [...hs].sort((a, b) => a - b);
 }
 const linkOf = k => fechas[k] ?? meetDefault ?? '';
 
@@ -277,9 +288,9 @@ function renderDates(){
   $('#dates').innerHTML = upcoming().map(k => {
     const l = linkOf(k);
     return `<section class="date" data-date="${k}">
-      <div class="date-head"><h3>${longDate(k)}</h3>
+      <div class="date-head"><h3>${longDate(k)}${isFixed(k) ? '' : ' <span class="xtra">Fecha extra</span>'}</h3>
         <label class="date-link">Link de la llamada<input type="url" data-link="${k}" value="${esc(l)}" placeholder="https://meet.google.com/…" class="${l ? '' : 'missing'}"></label></div>
-      ${HORAS.map(h => slotHTML(k, h)).join('')}
+      ${hoursOf(k).map(h => slotHTML(k, h)).join('')}
     </section>`;
   }).join('') || '<p class="none">No hay fechas en los próximos 6 meses.</p>';
 }
@@ -368,7 +379,7 @@ async function startStaff(){
   alumnos = al.data.filter(x => x.activo !== false || x.postulante)
     .sort((a, b) => (!!a.postulante - !!b.postulante) || a.nombre.localeCompare(b.nombre));
   slots = sl.data;
-  fe.data.forEach(f => { fechas[f.fecha] = f.link || ''; });
+  fe.data.forEach(f => { fechas[f.fecha] = f.link || ''; extraHoras[f.fecha] = (f.horas || []).map(Number); });
   meetDefault = me.data?.link || '';
   wireStaff(); renderAll();
 }

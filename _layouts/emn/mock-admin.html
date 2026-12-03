@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es" class="emn-landing">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% include emn-favicon.html %}
+<title>EMN — Mock Audition (fechas)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+<style>
+  body{ background:var(--gray-100); font-family:var(--font-body); color:var(--ink); margin:0; }
+  [hidden]{ display:none !important; }
+  button{ font-family:inherit; }
+  .mx{ max-width:1000px; margin:0 auto; padding:28px 24px 60px; }
+  .mx-head{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:6px; }
+  .mx-head h1{ font-family:'Bricolage Grotesque', var(--font-body); font-size:28px; margin:0; }
+  .go{ background:var(--red); color:#fff !important; text-decoration:none; border-radius:999px; padding:10px 20px; font-weight:700; font-size:14px; }
+  .go:hover{ background:var(--red-dark); }
+  .lede{ color:var(--gray-700); font-size:14px; margin:0 0 22px; max-width:70ch; line-height:1.5; }
+  #gate-msg{ text-align:center; padding:80px 20px; color:var(--gray-700); }
+  #gate-msg a{ color:var(--red); }
+
+  .card{ background:var(--paper); border:1px solid var(--gray-300); border-radius:var(--radius); padding:18px 20px; margin-bottom:16px; }
+  .card h2{ font-family:'Bricolage Grotesque', var(--font-body); font-size:18px; margin:0 0 12px; }
+  .add{ display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; }
+  .add input[type=date]{ border:1px solid var(--gray-300); border-radius:8px; padding:8px 10px; font:inherit; }
+  .btn{ border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; color:var(--ink); }
+  .btn:hover{ border-color:var(--red); color:var(--red); }
+  .btn.pri{ background:var(--red); border-color:var(--red); color:#fff; }
+  .btn.pri:hover{ background:var(--red-dark); color:#fff; }
+
+  .day{ display:grid; grid-template-columns:230px minmax(0,1fr); gap:12px; padding:14px 0; border-top:1px solid var(--gray-100); align-items:start; }
+  .day:first-of-type{ border-top:0; }
+  @media (max-width:640px){ .day{ grid-template-columns:minmax(0,1fr); } }
+  .day h3{ margin:0; font-size:15px; }
+  .day h3::first-letter{ text-transform:uppercase; }
+  .day .kind{ display:inline-block; margin-top:4px; font-size:11px; font-weight:700; border-radius:999px; padding:2px 9px; background:var(--gray-100); color:var(--gray-700); }
+  .day .kind.x{ background:#111; color:#fff; }
+  .day .rm{ display:block; margin-top:8px; border:0; background:none; padding:0; color:var(--red); font-size:12.5px; font-weight:600; cursor:pointer; }
+  .hrs{ display:flex; flex-wrap:wrap; gap:6px; }
+  .h{ border:1px solid var(--gray-300); background:var(--paper); border-radius:999px; padding:5px 11px; font-size:12.5px; font-weight:600; cursor:pointer; color:var(--gray-700); }
+  .h:hover{ border-color:var(--red); }
+  .h.on{ background:var(--red); border-color:var(--red); color:#fff; }
+  .h.fix{ background:var(--ink); border-color:var(--ink); color:#fff; cursor:default; }
+  .h.busy{ outline:2px solid #E8821E; outline-offset:1px; cursor:default; }
+  .legend{ display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--gray-500); margin:0 0 6px; }
+  .legend i{ display:inline-block; width:11px; height:11px; border-radius:50%; vertical-align:-1px; margin-right:5px; }
+  .none{ color:var(--gray-500); font-size:13.5px; font-style:italic; }
+</style>
+</head>
+<body>
+
+{% include emn-header.html %}
+
+<main class="mx">
+  <div id="gate-msg" style="display:none"></div>
+  <div id="body" hidden>
+    <div class="mx-head">
+      <h1>Mock Audition · fechas y horarios</h1>
+      <a class="go" href="/mock-audition">Ir a Mock Audition →</a>
+    </div>
+    <p class="lede">Las fechas fijas (último domingo de cada mes, 11 a. m.–3 p. m. hora Perú) siempre aparecen. Aquí agregas fechas extra o más horas a cualquier fecha, por ejemplo para las audiciones de postulantes. Todo en hora Perú, slots de 1 hora. Lo que marques aparece al instante en la página de Mock Audition para agendar.</p>
+
+    <section class="card">
+      <h2>Agregar una fecha</h2>
+      <div class="add">
+        <input type="date" id="new-date" aria-label="Fecha nueva">
+        <button type="button" class="btn pri" id="b-add">Agregar fecha</button>
+        <span class="none">Luego marca sus horas abajo.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Próximas fechas (6 meses)</h2>
+      <div class="legend"><span><i style="background:var(--ink)"></i>Hora fija</span><span><i style="background:var(--red)"></i>Hora extra (toca para quitar)</span><span><i style="background:#fff;border:2px solid #E8821E"></i>Ya tiene alumno agendado</span></div>
+      <div id="days"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PE = 5;                                   // Perú = UTC−5 todo el año
+const HORAS = [11, 12, 13, 14];                 // fijas del último domingo (igual que /mock-audition)
+const ALL = Array.from({ length: 16 }, (_, i) => i + 7);   // 7 a. m. a 10 p. m.
+const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const key = d => d.toISOString().slice(0, 10);
+const limaNow = () => new Date(Date.now() - PE * 3600e3);
+function lastSunday(y, m){ const d = new Date(Date.UTC(y, m + 1, 0)); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return key(d); }
+const isFixed = k => { const [y, m] = k.split('-').map(Number); return lastSunday(y, m - 1) === k; };
+function longDate(k){ const [y, m, d] = k.split('-').map(Number); return `${DIAS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} de ${MESES[m - 1]} de ${y}`; }
+const h12 = h => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+
+let extra = {}, busy = {};   // extra[fecha] = [horas]; busy[fecha] = Set(horas con alumno)
+
+function dates(){
+  const t = limaNow(), y = t.getUTCFullYear(), m = t.getUTCMonth();
+  const hoy = key(t), tope = key(new Date(Date.UTC(y, m + 6, t.getUTCDate())));
+  const out = new Set();
+  for(let i = 0; i <= 7; i++){ const k = lastSunday(y, m + i); if(k >= hoy && k <= tope) out.add(k); }
+  Object.keys(extra).forEach(k => { if(k >= hoy) out.add(k); });
+  return [...out].sort();
+}
+
+function render(){
+  $('#days').innerHTML = dates().map(k => {
+    const fixed = isFixed(k), ex = extra[k] || [], bz = busy[k] || new Set();
+    const hrs = ALL.map(h => {
+      const isF = fixed && HORAS.includes(h), on = ex.includes(h), b = bz.has(h);
+      const cls = isF ? 'h fix' : on ? 'h on' : 'h';
+      return `<button type="button" class="${cls}${b ? ' busy' : ''}" data-k="${k}" data-h="${h}"${isF ? ' disabled' : ''}>${h12(h)}</button>`;
+    }).join('');
+    return `<div class="day"><div><h3>${esc(longDate(k))}</h3>
+      <span class="kind${fixed ? '' : ' x'}">${fixed ? 'Fija · último domingo' : 'Fecha extra'}</span>
+      ${!fixed && !bz.size ? `<button type="button" class="rm" data-rm="${k}">Quitar fecha</button>` : ''}</div>
+      <div class="hrs">${hrs}</div></div>`;
+  }).join('') || '<p class="none">No hay fechas.</p>';
+}
+
+async function saveHoras(k, hs){
+  const { error } = await emnSupabase.from('mock_fechas').upsert({ fecha: k, horas: hs.length ? hs : null });
+  if(error){ console.error(error); emnAlert('No se pudo guardar: ' + error.message); return false; }
+  if(hs.length) extra[k] = hs; else delete extra[k];
+  return true;
+}
+
+async function toggle(k, h){
+  if(busy[k]?.has(h)) return emnAlert('Esa hora ya tiene un alumno agendado. Quítalo primero en la página de Mock Audition.');
+  const cur = extra[k] || [];
+  const next = cur.includes(h) ? cur.filter(x => x !== h) : [...cur, h].sort((a, b) => a - b);
+  if(!isFixed(k) && !next.length && !(await emnConfirm('Si quitas su última hora, la fecha extra desaparece. ¿Seguir?'))) return;
+  if(await saveHoras(k, next)) render();
+}
+
+async function addDate(){
+  const k = $('#new-date').value;
+  if(!k) return emnAlert('Elige una fecha.');
+  if(k < key(limaNow())) return emnAlert('Esa fecha ya pasó.');
+  if(extra[k]?.length || isFixed(k)){ render(); return emnAlert('Esa fecha ya está en la lista: marca sus horas abajo.'); }
+  // una fecha nueva necesita al menos una hora para existir: empieza con 11 a. m., luego se ajusta
+  if(await saveHoras(k, [11])){ $('#new-date').value = ''; render(); }
+}
+
+emnInit().then(async () => {
+  const gate = $('#gate-msg');
+  if(!emnSession){ gate.innerHTML = 'Inicia sesión para continuar. <a href="/emn-login">Inicia sesión</a>'; gate.style.display = 'block'; return; }
+  if(emnStudentProfile?.role !== 'admin'){ gate.textContent = 'Esta página es solo para administradores.'; gate.style.display = 'block'; return; }
+  const hoy = key(limaNow());
+  const [fe, sl] = await Promise.all([
+    emnSupabase.from('mock_fechas').select('fecha,horas').gte('fecha', hoy),
+    emnSupabase.from('mock_slots').select('fecha,hora').gte('fecha', hoy),
+  ]);
+  if(fe.error || sl.error){ console.error(fe.error || sl.error); gate.textContent = 'No se pudieron cargar las fechas.'; gate.style.display = 'block'; return; }
+  fe.data.forEach(f => { if(f.horas?.length) extra[f.fecha] = f.horas.map(Number).sort((a, b) => a - b); });
+  sl.data.forEach(s => { (busy[s.fecha] ||= new Set()).add(Number(s.hora)); });
+  $('#body').hidden = false; render();
+  $('#b-add').addEventListener('click', addDate);
+  $('#days').addEventListener('click', async e => {
+    const rm = e.target.closest('[data-rm]');
+    if(rm){ if(await emnConfirm(`¿Quitar la fecha extra del ${longDate(rm.dataset.rm)}?`)){ if(await saveHoras(rm.dataset.rm, [])) render(); } return; }
+    const b = e.target.closest('[data-h]'); if(b && !b.disabled) toggle(b.dataset.k, Number(b.dataset.h));
+  });
+});
+</script>
+</body>
+</html>

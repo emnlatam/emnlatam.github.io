@@ -7,12 +7,15 @@ create table if not exists public.mock_fechas (
   fecha date primary key,
   link text
 );
+-- Horas extra (hora Perú). En el último domingo se suman a las fijas 11-14; en otra fecha la vuelven
+-- una sesión extra (se agregan desde Administrar > Mock Audition). 2026-12-03.
+alter table public.mock_fechas add column if not exists horas smallint[];
 
 create table if not exists public.mock_slots (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
   fecha date not null,
-  hora smallint not null check (hora between 11 and 14),               -- hora de inicio, hora Perú
+  hora smallint not null check (hora between 0 and 23),                -- hora de inicio, hora Perú (fijas 11-14 + extras)
   alumno_id uuid not null references public.alumnos(id) on delete cascade,
   nombre text not null,                                                -- copia del nombre: los alumnos ven los slots sin acceder a la ficha (ni al correo)
   student_id uuid references public.students(id) on delete set null,   -- cuenta de la app del alumno, para resaltar "su" slot
@@ -141,3 +144,7 @@ drop policy if exists "mock_reports_staff" on storage.objects;
 create policy "mock_reports_staff" on storage.objects for all to authenticated
   using (bucket_id = 'mock-reports' and public.emn_is_staff())
   with check (bucket_id = 'mock-reports' and public.emn_is_staff());
+
+-- 2026-12-03: horas extra -> el check de mock_slots.hora pasa a 0-23 en tablas ya creadas.
+alter table public.mock_slots drop constraint if exists mock_slots_hora_check;
+alter table public.mock_slots add constraint mock_slots_hora_check check (hora between 0 and 23);
