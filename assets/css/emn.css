@@ -728,9 +728,10 @@
 
 /* Banner pequeño bajo "La audición": lleva al Simulacro de Audición (/simulacro, sin login) */
 .emn-landing .sim-banner {
-  max-width: 1100px;
-  margin: 8px auto 0;
-  padding: 16px 22px;
+  width: 100vw;
+  box-sizing: border-box;
+  margin-left: calc(50% - 50vw);
+  padding: 18px clamp(24px, 7.5vw, 160px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -738,7 +739,6 @@
   gap: 12px 24px;
   background: var(--ink);
   color: #fff;
-  border-radius: 10px;
 }
 .emn-landing .sim-banner__text { margin: 0; font-weight: 700; font-size: 17px; }
 .emn-landing .sim-banner__btn {
