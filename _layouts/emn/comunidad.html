@@ -44,6 +44,8 @@
   .al__acts{ display:flex; gap:8px; flex-shrink:0; }
   .empty{ text-align:center; padding:50px 20px; color:var(--gray-500); }
   [hidden]{ display:none !important; }
+  .multi{ display:flex; flex-wrap:wrap; gap:6px 16px; padding-top:4px; }
+  .multi__opt{ display:flex; align-items:center; gap:6px; font-weight:400; text-transform:none; letter-spacing:0; cursor:pointer; }
   .sep{ margin:22px 0 2px; font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--gray-500); }
   .al.off{ background:#EDEEF0; border-color:#D5D8DC; border-left-color:#B6BBC2; color:var(--gray-500); }
   .al.off .al__name, .al.off .al__meta{ color:var(--gray-500); }
@@ -298,8 +300,9 @@ const fromAirtable = rec => {
   }
   return a;
 };
-const pToAirtable = p => { const f = {}; for(const c of PCAMPOS) if(p[c.key]) f[c.airtable] = p[c.key]; return f; };
-const pFromAirtable = rec => { const p = { airtable_id: rec.id }; for(const c of PCAMPOS){ const v = pick(rec.fields, c.airtable); if(v !== undefined) p[c.key] = asText(v); } return p; };
+const pToAirtable = p => { const f = {}; for(const c of PCAMPOS) if(p[c.key]) f[c.airtable] = c.type === 'multi' ? splitText(p[c.key]) : p[c.key]; return f; };
+// Airtable omite los campos vacíos: una selección múltiple ausente = sin clases (así se borran también en la web).
+const pFromAirtable = rec => { const p = { airtable_id: rec.id }; for(const c of PCAMPOS){ const v = pick(rec.fields, c.airtable); if(v !== undefined) p[c.key] = asText(v); else if(c.type === 'multi') p[c.key] = null; } return p; };
 
 function setSync(t, err){ const e = $('#sync-state'); e.textContent = t; e.className = 'sync-state' + (err ? ' err' : ''); }
 
@@ -386,13 +389,22 @@ function renderAlumnos(){
     + (off.length ? `<div class="sep">Archivados (${off.length})</div>` + off.map(alumnoCard).join('') : '');
 }
 
+// Profesores agrupados por las clases que dan (Airtable "Given Classes"). Quien da 2 clases sale en ambas.
+const P_CLASES = PCAMPOS.find(c => c.key === 'clases_dadas')?.options || [];
 function renderProfes(){
-  $('#plist').innerHTML = profesores.length ? profesores.map(p => {
+  if(!profesores.length){ $('#plist').innerHTML = '<div class="empty">Todavía no hay profesores. Agrega el primero o sincroniza con Airtable.</div>'; return; }
+  const extra = [...new Set(profesores.flatMap(p => splitText(p.clases_dadas)))].filter(c => !P_CLASES.includes(c));
+  const groups = [...P_CLASES, ...extra].map(c => [c, profesores.filter(p => splitText(p.clases_dadas).includes(c))]);
+  groups.push(['Sin clase asignada', profesores.filter(p => !splitText(p.clases_dadas).length)]);
+  $('#plist').innerHTML = groups.filter(([, ps]) => ps.length)
+    .map(([c, ps]) => `<div class="sep">${esc(c)} (${ps.length})</div>` + ps.map(profeCard).join('')).join('');
+}
+function profeCard(p){
     const cal = safeUrl(p.calendly);
     return `<div class="al" data-id="${p.id}">
       <div class="al__main">
         <div class="al__name">${esc(p.nombre)}</div>
-        <div class="al__meta">${[p.especializacion, p.tipo, p.pais, p.correo, p.celular].filter(Boolean).map(esc).join(' · ') || '—'}</div>
+        <div class="al__meta">${[p.tipo, p.pais, p.correo, p.celular].filter(Boolean).map(esc).join(' · ') || '—'}</div>
         ${cal ? `<div class="al__meta"><a href="${esc(cal)}" target="_blank" rel="noopener">Calendly →</a></div>` : ''}
       </div>
       <div class="al__acts">
@@ -400,7 +412,6 @@ function renderProfes(){
         <button type="button" class="btn" data-del aria-label="Eliminar a ${esc(p.nombre)}">✕</button>
       </div>
     </div>`;
-  }).join('') : '<div class="empty">Todavía no hay profesores. Agrega el primero o sincroniza con Airtable.</div>';
 }
 function renderAll(){ renderAlumnos(); renderProfes(); if(typeof renderPost === 'function') renderPost(); }
 
@@ -427,6 +438,10 @@ function fieldHTML(c, v, name){
   }
   const attrs = `name="${esc(name)}" ${c.required ? 'required' : ''}`;
   const wide = c.wide || c.type === 'textarea' ? ' wide' : '';
+  if(c.type === 'multi'){   // selección múltiple (Airtable multipleSelects), guardada como "A, B"
+    const cur = splitText(v), opts = [...(c.options || []), ...cur.filter(x => !(c.options || []).includes(x))];
+    return `<div class="f${wide}"><label>${esc(c.label)}</label><div class="multi">${opts.map(o => `<label class="multi__opt"><input type="checkbox" name="${esc(name)}" value="${esc(o)}"${cur.includes(o) ? ' checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>`;
+  }
   if(c.options){
     const opts = [...c.options, ...(v && !c.options.includes(v) ? [v] : [])];
     return `<div class="f${wide}"><label>${esc(c.label)}</label><select ${attrs}><option value="">—</option>${opts.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
@@ -529,7 +544,7 @@ $('#pform').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = $('#pmsg'), btn = $('#psave'); msg.hidden = true;
   const fd = new FormData(e.target), row = {};
-  PCAMPOS.forEach(c => row[c.key] = (fd.get(c.key) || '').toString().trim() || null);
+  PCAMPOS.forEach(c => row[c.key] = c.type === 'multi' ? (fd.getAll(c.key).join(', ') || null) : ((fd.get(c.key) || '').toString().trim() || null));
   if(!row.nombre || row.nombre.length < 2){ msg.textContent = 'Escribe el nombre del profesor.'; msg.hidden = false; return; }
   btn.disabled = true; btn.textContent = 'Guardando…';
   let saved;

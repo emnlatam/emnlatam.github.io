@@ -49,7 +49,7 @@ create table if not exists public.profesores (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
   nombre text not null check (char_length(btrim(nombre)) between 2 and 120),
-  especializacion text,
+  especializacion text,      -- old Airtable "Specialization"; replaced by clases_dadas (2026-12-03), drop after deploy
   tipo text,
   pais text,
   calendly text,
@@ -100,3 +100,7 @@ alter table public.profesores add column if not exists correo text;
 -- Google Calendar (funcion google-calendar-sync): un calendario por alumno y un evento por clase.
 alter table public.alumnos add column if not exists google_calendar_id text;
 alter table public.clases add column if not exists google_event_id text;
+
+-- 2026-12-03: Professors Info "Given Classes" (multiple select) replaces "Specialization".
+-- The Profesores tab groups teachers by these classes. Stored as "A, B".
+alter table public.profesores add column if not exists clases_dadas text;

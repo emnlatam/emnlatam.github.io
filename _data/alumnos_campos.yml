@@ -58,11 +58,13 @@ campos:
 
 # Pestaña "Profesores" = tabla "Professors info" de Airtable. Mismos atributos que
 # arriba; aquí todos los key son columnas propias de la base de datos
-# (nombre, especializacion, tipo, pais, calendly, celular) y no deben cambiarse.
+# (nombre, clases_dadas, tipo, pais, calendly, celular) y no deben cambiarse.
 # En Airtable las mayúsculas importan: si una columna se llama distinto, corrige "airtable".
+# 2026-12-03: "Specialization" se reemplazó por "Given Classes" (selección múltiple en Airtable).
+# La pestaña Profesores agrupa a los profesores por estas clases, en este orden.
 profesores_campos:
   - { key: nombre,          label: Nombre,         airtable: name,                    required: true, wide: true }
-  - { key: especializacion, label: Especialización, airtable: specialization }
+  - { key: clases_dadas,    label: Given Classes,  airtable: Given Classes,           type: multi, wide: true, options: [Piece Prep & Impro, Sight-Read & Ear Training, Interview Prep, Music Theory] }
   - { key: tipo,            label: Tipo,           airtable: type }
   - { key: pais,            label: País,           airtable: professors country }
   - { key: calendly,        label: Calendly,       airtable: professors calendly,     type: url }
