@@ -66,6 +66,11 @@
   .mine button{ margin-top:12px; border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:7px 14px; font-weight:600; cursor:pointer; font-family:inherit; }
   .mine button:hover{ border-color:var(--red); color:var(--red); }
   .bmsg{ color:var(--gray-700); }
+  .welcome{ margin:0 0 18px; padding:0 0 16px; border-bottom:1px solid var(--gray-100); }
+  .welcome .kick{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--red); margin:0 0 6px; }
+  .welcome h2{ margin:0 0 8px; }
+  .welcome p{ margin:0 0 8px; line-height:1.55; color:var(--ink); }
+  .prev-note{ margin:0 0 14px; background:#FFF8E1; border:1px solid #E8C200; border-radius:8px; padding:8px 12px; font-size:13px; }
 </style>
 </head>
 <body>
@@ -178,8 +183,10 @@
 
 /* ---------- reserva con link personal: /simulacro?r=<token> ---------- */
 (function(){
-  const token = new URLSearchParams(location.search).get('r');
-  if(!token || !/^[0-9a-f-]{36}$/i.test(token)) return;
+  const qs = new URLSearchParams(location.search);
+  const preview = qs.get('preview') === '1';            // vista previa para el equipo (Administrar > Mock Audition)
+  const token = qs.get('r');
+  if(!preview && (!token || !/^[0-9a-f-]{36}$/i.test(token))) return;
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const PE = 5, DUR = 30;
@@ -195,24 +202,30 @@
 
   async function load(){
     box.innerHTML = '<p class="bmsg">Cargando tus horarios…</p>';
-    const { data, error } = await emnSupabase.rpc('postulante_turnos', { p_token: token });
+    const { data, error } = preview ? await emnSupabase.rpc('postulante_preview') : await emnSupabase.rpc('postulante_turnos', { p_token: token });
     if(error){ box.innerHTML = `<p class="bmsg">${esc(errMsg(error))}</p>`; return; }
     st = data; render();
   }
+  // Bienvenida: se felicita de nuevo y se recuerda que todo el equipo de EMN es exalumno de Berklee.
+  const welcome = first => `${preview ? '<p class="prev-note"><strong>Vista previa:</strong> así lo ve un postulante invitado hoy. Los botones no reservan nada.</p>' : ''}
+    <div class="welcome"><p class="kick">Admisión EMN</p>
+      <h2>¡Felicitaciones, ${first}!</h2>
+      <p>Empezaste tu camino hacia Berklee. Pasaste el primer filtro y el siguiente paso es tu audición con nosotros.</p>
+      <p>Todos los que formamos EMN somos exalumnos de Berklee: vivimos este mismo proceso y vamos a acompañarte en cada paso.</p></div>`;
   function render(){
     const first = esc(String(st.nombre || '').split(' ')[0]);
     if(st.mi){
       const a = instant(st.mi.fecha, st.mi.hora, st.mi.minuto), b = new Date(a.getTime() + (st.mi.duracion || DUR) * 60e3);
-      box.innerHTML = `<h2>¡Listo, ${first}!</h2><p class="sub">Tu audición está reservada. La confirmación con el link de la llamada te llega por correo.</p>
+      box.innerHTML = welcome(first) + `<h2>Tu audición está reservada</h2><p class="sub"> La confirmación con el link de la llamada te llega por correo.</p>
         <div class="mine"><strong>${esc(longDate(st.mi.fecha))}</strong><br>${tFmt(a, 'America/Lima')} – ${tFmt(b, 'America/Lima')} hora Perú${sameAsPeru(a) ? '' : ` · tu hora: ${tFmt(a)} – ${tFmt(b)}`}
         <br><button type="button" id="b-cancel">Cancelar y elegir otro horario</button></div>`;
       return;
     }
-    if(st.vencido){ box.innerHTML = `<h2>Hola, ${first}</h2><p class="sub">El plazo para elegir tu horario ya terminó. Escríbenos a <a href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a> y te damos nuevas fechas.</p>`; return; }
+    if(st.vencido){ box.innerHTML = welcome(first) + `<p class="sub">El plazo para elegir tu horario ya terminó. Escríbenos a <a href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a> y te damos nuevas fechas.</p>`; return; }
     const byDay = {};
     (st.turnos || []).forEach(t => { (byDay[t.fecha] ||= []).push(t); });
     const days = Object.keys(byDay).sort();
-    box.innerHTML = `<h2>Hola, ${first}: elige tu horario</h2>
+    box.innerHTML = welcome(first) + `<h2>Elige tu horario</h2>
       <p class="sub">Tu audición dura 30 minutos. Puedes elegir hasta el ${esc(longDate(st.hasta))}. Horas en hora Perú, con tu hora local debajo.</p>
       ${days.length ? days.map(k => `<div class="bday"><h3>${esc(longDate(k))}</h3><div class="turns">${byDay[k].map(t => {
         const a = instant(k, t.hora, t.minuto);
@@ -221,6 +234,7 @@
   }
   async function reservar(k, h, m){
     const a = instant(k, h, m);
+    if(preview) return emnAlert(`Vista previa: aquí el postulante confirmaría el ${longDate(k)} a las ${tFmt(a, 'America/Lima')} (hora Perú) y le llegaría el correo de confirmación.`);
     if(!(await emnConfirm(`¿Reservar tu audición el ${longDate(k)} a las ${tFmt(a, 'America/Lima')} (hora Perú)?`, { yesLabel: 'Reservar' }))) return;
     const { data, error } = await emnSupabase.rpc('postulante_reservar', { p_token: token, p_fecha: k, p_hora: h, p_minuto: m });
     if(error){ await load(); return emnAlert(errMsg(error)); }

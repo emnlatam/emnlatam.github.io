@@ -161,3 +161,4 @@ alter table public.mock_slots add constraint mock_slots_fecha_hora_minuto_key un
 -- invitado_at) y funciones postulante_turnos / postulante_reservar / postulante_cancelar (anon) sobre
 -- mock_turnos_libres(desde, hasta). Ventana: 10 días desde la invitación. Aplicado como migración
 -- "mock_postulantes_reserva" en el proyecto EMN.
+-- 2026-12-03: postulante_preview() (solo staff) = lo que ve un postulante invitado hoy; /simulacro?preview=1.

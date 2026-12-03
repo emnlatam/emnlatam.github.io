@@ -18,6 +18,9 @@
   .mx-head h1{ font-family:'Bricolage Grotesque', var(--font-body); font-size:28px; margin:0; }
   .go{ background:var(--red); color:#fff !important; text-decoration:none; border-radius:999px; padding:10px 20px; font-weight:700; font-size:14px; }
   .go:hover{ background:var(--red-dark); }
+  .gos{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  .go.alt{ background:var(--paper); color:var(--red) !important; border:1.5px solid var(--red); }
+  .go.alt:hover{ background:var(--red-tint); }
   .lede{ color:var(--gray-700); font-size:14px; margin:0 0 22px; max-width:70ch; line-height:1.5; }
   #gate-msg{ text-align:center; padding:80px 20px; color:var(--gray-700); }
   #gate-msg a{ color:var(--red); }
@@ -73,7 +76,8 @@
   <div id="body" hidden>
     <div class="mx-head">
       <h1>Mock Audition · fechas y horarios</h1>
-      <a class="go" href="/mock-audition">Ir a Mock Audition →</a>
+      <div class="gos"><a class="go" href="/mock-audition">Ir a Mock Audition →</a>
+        <a class="go alt" href="/simulacro?preview=1">Página de Aplicantes →</a></div>
     </div>
     <p class="lede">Las fechas fijas (último domingo de cada mes, 11 a. m.–3 p. m. hora Perú) siempre aparecen. Aquí agregas fechas extra o más horas a cualquier fecha, por ejemplo para las audiciones de postulantes. Todo en hora Perú, slots de 1 hora. Lo que marques aparece al instante en la página de Mock Audition para agendar.</p>
 
