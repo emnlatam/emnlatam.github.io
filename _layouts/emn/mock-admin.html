@@ -66,12 +66,20 @@
   .dy .acts{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
   .dy .acts button{ border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:5px 10px; font-size:12px; font-weight:600; cursor:pointer; }
   .dy .acts button:hover{ border-color:var(--red); color:var(--red); }
-  details.dow{ margin-top:10px; border-top:1px solid var(--gray-100); padding-top:10px; }
-  details.dow > summary{ cursor:pointer; font-weight:700; font-size:14px; color:var(--red); list-style:none; }
-  details.dow > summary::-webkit-details-marker{ display:none; }
-  details.dow > summary::before{ content:'▸ '; }
-  details.dow[open] > summary::before{ content:'▾ '; }
-  details.dow > p.hint{ margin:8px 0 6px; }
+  .dow{ margin-top:4px; border-top:1px solid var(--gray-100); padding-top:12px; }
+  .dow-head{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+  .dow-head strong{ font-size:14px; }
+  .dots{ display:flex; gap:6px; }
+  .dot{ width:32px; height:32px; border-radius:50%; border:1px solid var(--gray-300); background:var(--paper); font:inherit; font-size:12.5px; font-weight:700; color:var(--gray-700); cursor:pointer; padding:0; }
+  .dot:hover{ border-color:var(--red); }
+  .dot.chg{ background:#FFF1DC; border-color:#E8821E; color:#B45309; }
+  .dot.sel{ background:var(--red); border-color:var(--red); color:#fff; }
+  .dow p.hint{ margin:10px 0 4px; }
+  details.more{ margin-top:6px; }
+  details.more > summary{ cursor:pointer; font-weight:700; font-size:14px; color:var(--red); list-style:none; padding:8px 0; }
+  details.more > summary::-webkit-details-marker{ display:none; }
+  details.more > summary::before{ content:'▸ '; }
+  details.more[open] > summary::before{ content:'▾ '; }
   .dy .h.full{ opacity:.45; cursor:not-allowed; }
   @media (max-width:640px){ .dy{ grid-template-columns:minmax(0,1fr); } .dy .acts{ justify-content:flex-start; } }
   .row{ display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin-top:12px; }
@@ -104,11 +112,10 @@
       <p class="hint">Marca las horas en que puedes tomar audiciones. Cada hora se parte en dos turnos de 30 minutos. Cada postulante ve, con su link personal, solo los turnos libres desde el día de su invitación hasta 8 días después. El último domingo de 11 a 3 queda para el Mock Audition de alumnos.</p>
       <div class="wk"><strong>Lunes a viernes</strong><div class="hrs" id="wk-semana"></div></div>
       <div class="wk"><strong>Sábado y domingo</strong><div class="hrs" id="wk-finde"></div></div>
-      <details class="dow" id="dow-det">
-        <summary>Cambiar un día de la semana (por ejemplo, todos los sábados)</summary>
-        <p class="hint">Cambia el horario de un día de la semana para siempre: toca las horas de ese día (en naranja). "Sin horarios" lo cierra todas las semanas; "Volver al general" lo deja otra vez como lunes a viernes o sábado y domingo. Los cambios de un día puntual (abajo, en Día por día) siguen mandando sobre esto.</p>
+      <div class="dow">
+        <div class="dow-head"><strong>Cambiar un día de la semana</strong><div class="dots" id="dow-dots"></div></div>
         <div id="dow-box"></div>
-      </details>
+      </div>
       <div class="row"><label>Link de Meet para postulantes<input type="url" id="cfg-link" placeholder="https://meet.google.com/…"></label></div>
     </section>
 
@@ -134,7 +141,7 @@
     </section>
 
     <section class="card">
-      <h2>Próximas fechas (6 meses)</h2>
+      <h2>Próximas fechas</h2>
       <div class="legend"><span><i style="background:var(--ink)"></i>Hora fija</span><span><i style="background:var(--red)"></i>Hora extra (toca para quitar)</span><span><i style="background:#fff;border:2px solid #E8821E"></i>Ya tiene alumno agendado</span></div>
       <div id="days"></div>
     </section>
@@ -199,14 +206,17 @@ function renderCfg(){
   renderDow();
 }
 const DOW = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const INI = ['', 'L', 'M', 'M', 'J', 'V', 'S', 'D'];
+let selDow = null;   // día de la semana abierto (1-7) o null
 function renderDow(){
-  $('#dow-box').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(dw => {
+  $('#dow-dots').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(dw => `<button type="button" class="dot${dw in cfg.horas_dow ? ' chg' : ''}${selDow === dw ? ' sel' : ''}" data-wsel="${dw}" title="${DOW[dw]}${dw in cfg.horas_dow ? ' (cambiado)' : ''}" aria-pressed="${selDow === dw}">${INI[dw]}</button>`).join('');
+  $('#dow-box').innerHTML = selDow ? '<p class="hint">Toca las horas para cambiar este día todas las semanas. "Sin horarios" lo cierra; "Volver al general" lo deja como lunes a viernes o sábado y domingo. Un cambio en Día por día manda sobre esto.</p>' + [selDow].map(dw => {
     const chg = dw in cfg.horas_dow, hs = horasDow(dw);
     const st = chg ? (hs.length ? `Cambiado: todos los ${DOW[dw].toLowerCase()}${dw >= 6 ? 's' : ''}` : 'Sin horarios todas las semanas') : (dw >= 6 ? 'Igual que sábado y domingo' : 'Igual que lunes a viernes');
     return `<div class="dy${chg ? ' chg' : ''}"><div><strong>${DOW[dw]}</strong><span class="st">${st}</span></div>
       <div class="hrs">${ALL.map(h => `<button type="button" class="h${hs.includes(h) ? ' on' : ''}" data-wd="${dw}" data-wh="${h}">${h12(h)}</button>`).join('')}</div>
       <div class="acts">${hs.length ? `<button type="button" data-wnone="${dw}">Sin horarios</button>` : ''}${chg ? `<button type="button" data-wreset="${dw}">Volver al general</button>` : ''}</div></div>`;
-  }).join('');
+  }).join('') : '';
 }
 async function saveDow(dw, hs){   // hs = null -> volver al general
   const next = { ...cfg.horas_dow };
@@ -260,7 +270,8 @@ function dates(){
 }
 
 function render(){
-  $('#days').innerHTML = dates().map(k => {
+  const mesAct = key(limaNow()).slice(0, 7), wasOpen = !!$('#days details.more')?.open;
+  const card = k => {
     const fixed = isFixed(k), ex = extra[k] || [], bz = busy[k] || new Set();
     const hrs = ALL.map(h => {
       const isF = fixed && HORAS.includes(h), on = ex.includes(h), b = bz.has(h);
@@ -271,7 +282,10 @@ function render(){
       <span class="kind${fixed ? '' : ' x'}">${fixed ? 'Fija · último domingo' : 'Fecha extra'}</span>
       ${!fixed && !bz.size ? `<button type="button" class="rm" data-rm="${k}">Quitar fecha</button>` : ''}</div>
       <div class="hrs">${hrs}</div></div>`;
-  }).join('') || '<p class="none">No hay fechas.</p>';
+  };
+  const all = dates(), now = all.filter(k => k.slice(0, 7) === mesAct), rest = all.filter(k => k.slice(0, 7) !== mesAct);
+  $('#days').innerHTML = (now.length ? now.map(card).join('') : '<p class="none">No hay fechas este mes.</p>')
+    + (rest.length ? `<details class="more"${wasOpen ? ' open' : ''}><summary>Ver los próximos meses (${rest.length} fecha${rest.length === 1 ? '' : 's'})</summary>${rest.map(card).join('')}</details>` : '');
 }
 
 async function saveHoras(k, hs){
@@ -334,7 +348,10 @@ emnInit().then(async () => {
     const next = cfg[k].includes(h) ? cfg[k].filter(x => x !== h) : [...cfg[k], h].sort((x, y) => x - y);
     if(await saveCfg({ [k]: next })){ renderCfg(); renderDias(); }
   });
-  if(Object.keys(cfg.horas_dow).length) $('#dow-det').open = true;
+  $('#dow-dots').addEventListener('click', e => {
+    const d = e.target.closest('[data-wsel]'); if(!d) return;
+    const dw = Number(d.dataset.wsel); selDow = selDow === dw ? null : dw; renderDow();
+  });
   $('#dow-box').addEventListener('click', async e => {
     const r = e.target.closest('[data-wreset]'); if(r) return saveDow(Number(r.dataset.wreset), null);
     const n = e.target.closest('[data-wnone]');
