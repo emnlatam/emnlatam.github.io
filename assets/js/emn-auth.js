@@ -279,7 +279,7 @@ function emnGetTz(){
 }
 
 function emnOpenAccountModal(){
-  if(emnStudentProfile?._viewAs){ emnAlert('Estás viendo la web como ' + (emnStudentProfile.full_name || 'otra cuenta') + '. Vuelve a Admin ("Ver como") para editar tu cuenta.'); return; }
+  if(emnStudentProfile?._viewAs){ emnAlert('Estás viendo la web como ' + (emnStudentProfile.full_name || 'otra cuenta') + '. Vuelve a Admin (menú de rol a la izquierda del header) para editar tu cuenta.'); return; }
   emnEnsureModalStyles();
   const profile = emnRealProfile || emnStudentProfile || {};
   const overlay = document.createElement('div');
@@ -394,7 +394,7 @@ function emnInjectAdminMenu(st){
   nav.appendChild(link);
 }
 
-// Admin-only dropdown "Ver como": Admin / Profesor / Estudiante. Reloads the page in the chosen role.
+// Admin-only role dropdown (Admin / Profesor / Estudiante), first item of the nav. Reloads the page in the chosen role.
 // (Picking a specific professor is done from the dropdown inside Mi Aula.)
 function emnInjectViewAs(st){
   if(!st.admin) return;
@@ -404,13 +404,13 @@ function emnInjectViewAs(st){
   const w = document.createElement('label');
   w.setAttribute('data-emn-inj', '');
   w.className = 'emn-viewas' + (cur !== 'admin' ? ' is-on' : '');
-  w.innerHTML = '<span>Ver como</span><select aria-label="Ver la web como otro rol">' +
+  w.innerHTML = '<select aria-label="Ver la web como otro rol">' +
     [['admin', 'Admin'], ['professor', 'Profesor'], ['student', 'Estudiante']].map(([v, l]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
   w.querySelector('select').addEventListener('change', (e) => {
     try{ localStorage.removeItem(EMN_VIEWAS_ID_KEY); if(e.target.value === 'admin') localStorage.removeItem(EMN_VIEWAS_KEY); else localStorage.setItem(EMN_VIEWAS_KEY, e.target.value); }catch(err){}
     location.reload();
   });
-  nav.appendChild(w);
+  nav.prepend(w);   // far left of the nav, right before Practice Lab
 }
 
 // Phones: the Administrar sections open as their own pages; this puts a bar at the top to go back to the Administrar menu.
