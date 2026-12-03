@@ -66,6 +66,12 @@
   .dy .acts{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
   .dy .acts button{ border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:5px 10px; font-size:12px; font-weight:600; cursor:pointer; }
   .dy .acts button:hover{ border-color:var(--red); color:var(--red); }
+  details.dow{ margin-top:10px; border-top:1px solid var(--gray-100); padding-top:10px; }
+  details.dow > summary{ cursor:pointer; font-weight:700; font-size:14px; color:var(--red); list-style:none; }
+  details.dow > summary::-webkit-details-marker{ display:none; }
+  details.dow > summary::before{ content:'▸ '; }
+  details.dow[open] > summary::before{ content:'▾ '; }
+  details.dow > p.hint{ margin:8px 0 6px; }
   .dy .h.full{ opacity:.45; cursor:not-allowed; }
   @media (max-width:640px){ .dy{ grid-template-columns:minmax(0,1fr); } .dy .acts{ justify-content:flex-start; } }
   .row{ display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin-top:12px; }
@@ -98,6 +104,11 @@
       <p class="hint">Marca las horas en que puedes tomar audiciones. Cada hora se parte en dos turnos de 30 minutos. Cada postulante ve, con su link personal, solo los turnos libres desde el día de su invitación hasta 8 días después. El último domingo de 11 a 3 queda para el Mock Audition de alumnos.</p>
       <div class="wk"><strong>Lunes a viernes</strong><div class="hrs" id="wk-semana"></div></div>
       <div class="wk"><strong>Sábado y domingo</strong><div class="hrs" id="wk-finde"></div></div>
+      <details class="dow" id="dow-det">
+        <summary>Cambiar un día de la semana (por ejemplo, todos los sábados)</summary>
+        <p class="hint">Cambia el horario de un día de la semana para siempre: toca las horas de ese día (en naranja). "Sin horarios" lo cierra todas las semanas; "Volver al general" lo deja otra vez como lunes a viernes o sábado y domingo. Los cambios de un día puntual (abajo, en Día por día) siguen mandando sobre esto.</p>
+        <div id="dow-box"></div>
+      </details>
       <div class="row"><label>Link de Meet para postulantes<input type="url" id="cfg-link" placeholder="https://meet.google.com/…"></label></div>
     </section>
 
@@ -147,12 +158,15 @@ const h12 = h => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 
 let extra = {}, busy = {};   // extra[fecha] = [horas]; busy[fecha] = Set(horas con alumno)
 let dias = {};   // dias[fecha] = [horas] (horario propio de ese día para postulantes)
-let cfg = { horas_semana: [], horas_finde: [], link_postulantes: '', dias_ventana: 10 }, posts = [], postSlots = {};
+let cfg = { horas_semana: [], horas_finde: [], horas_dow: {}, link_postulantes: '', dias_ventana: 10 }, posts = [], postSlots = {};
 
 /* ---------- día por día (mock_dias_postulantes) ---------- */
 const NDIAS = 21;
 const isWeekend = k => { const [y, m, d] = k.split('-').map(Number); const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return w === 0 || w === 6; };
-const generalOf = k => (isWeekend(k) ? cfg.horas_finde : cfg.horas_semana);
+const isoDow = k => { const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay() || 7; };
+const groupOf = dw => (dw >= 6 ? cfg.horas_finde : cfg.horas_semana);
+const horasDow = dw => (cfg.horas_dow[dw] ?? groupOf(dw));
+const generalOf = k => horasDow(isoDow(k));
 const horasDe = k => (dias[k] ?? generalOf(k));
 function renderDias(){
   const hoy = limaNow(); const out = [];
@@ -182,6 +196,22 @@ function renderCfg(){
   $('#wk-semana').innerHTML = row('horas_semana');
   $('#wk-finde').innerHTML = row('horas_finde');
   $('#cfg-link').value = cfg.link_postulantes || '';
+  renderDow();
+}
+const DOW = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+function renderDow(){
+  $('#dow-box').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(dw => {
+    const chg = dw in cfg.horas_dow, hs = horasDow(dw);
+    const st = chg ? (hs.length ? `Cambiado: todos los ${DOW[dw].toLowerCase()}${dw >= 6 ? 's' : ''}` : 'Sin horarios todas las semanas') : (dw >= 6 ? 'Igual que sábado y domingo' : 'Igual que lunes a viernes');
+    return `<div class="dy${chg ? ' chg' : ''}"><div><strong>${DOW[dw]}</strong><span class="st">${st}</span></div>
+      <div class="hrs">${ALL.map(h => `<button type="button" class="h${hs.includes(h) ? ' on' : ''}" data-wd="${dw}" data-wh="${h}">${h12(h)}</button>`).join('')}</div>
+      <div class="acts">${hs.length ? `<button type="button" data-wnone="${dw}">Sin horarios</button>` : ''}${chg ? `<button type="button" data-wreset="${dw}">Volver al general</button>` : ''}</div></div>`;
+  }).join('');
+}
+async function saveDow(dw, hs){   // hs = null -> volver al general
+  const next = { ...cfg.horas_dow };
+  if(hs === null) delete next[dw]; else next[dw] = hs;
+  if(await saveCfg({ horas_dow: next })){ renderDow(); renderDias(); }
 }
 async function saveCfg(patch){
   const { error } = await emnSupabase.from('mock_config').update(patch).eq('id', 1);
@@ -282,7 +312,7 @@ emnInit().then(async () => {
   ]);
   (dp.data || []).forEach(x => { dias[x.fecha] = (x.horas || []).map(Number).sort((a, b) => a - b); });
   if(fe.error || sl.error || cf.error || po.error){ console.error(fe.error || sl.error || cf.error || po.error); gate.textContent = 'No se pudieron cargar las fechas.'; gate.style.display = 'block'; return; }
-  if(cf.data) cfg = { ...cfg, ...cf.data, horas_semana: (cf.data.horas_semana || []).map(Number), horas_finde: (cf.data.horas_finde || []).map(Number) };
+  if(cf.data) cfg = { ...cfg, ...cf.data, horas_semana: (cf.data.horas_semana || []).map(Number), horas_finde: (cf.data.horas_finde || []).map(Number), horas_dow: Object.fromEntries(Object.entries(cf.data.horas_dow || {}).map(([k, v]) => [Number(k), (v || []).map(Number).sort((a, b) => a - b)])) };
   posts = po.data || [];
   sl.data.forEach(s => { if(!postSlots[s.alumno_id]) postSlots[s.alumno_id] = s; });
   fe.data.forEach(f => { if(f.horas?.length) extra[f.fecha] = f.horas.map(Number).sort((a, b) => a - b); });
@@ -303,6 +333,17 @@ emnInit().then(async () => {
     const k = b.dataset.cfg, h = Number(b.dataset.h);
     const next = cfg[k].includes(h) ? cfg[k].filter(x => x !== h) : [...cfg[k], h].sort((x, y) => x - y);
     if(await saveCfg({ [k]: next })){ renderCfg(); renderDias(); }
+  });
+  if(Object.keys(cfg.horas_dow).length) $('#dow-det').open = true;
+  $('#dow-box').addEventListener('click', async e => {
+    const r = e.target.closest('[data-wreset]'); if(r) return saveDow(Number(r.dataset.wreset), null);
+    const n = e.target.closest('[data-wnone]');
+    if(n){ const dw = Number(n.dataset.wnone); if(await emnConfirm(`¿Dejar todos los ${DOW[dw].toLowerCase()}${dw >= 6 ? 's' : ''} sin horarios para postulantes?`, { yesLabel: 'Sin horarios' })) saveDow(dw, []); return; }
+    const b = e.target.closest('[data-wd]'); if(!b) return;
+    const dw = Number(b.dataset.wd), h = Number(b.dataset.wh), cur = horasDow(dw);
+    const next = cur.includes(h) ? cur.filter(x => x !== h) : [...cur, h].sort((x, y) => x - y);
+    const g = groupOf(dw), same = next.length === g.length && next.every((x, i) => x === g[i]);
+    saveDow(dw, same ? null : next);
   });
   $('#cfg-link').addEventListener('change', async e => {
     const v = e.target.value.trim();

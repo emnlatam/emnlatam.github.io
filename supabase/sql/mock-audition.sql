@@ -170,3 +170,8 @@ alter table public.mock_slots add constraint mock_slots_fecha_hora_minuto_key un
 -- 2026-12-03 (después): SIN cron. El recordatorio se programa al reservar en mock-audition-email (Zoho programado o Resend scheduled_at);
 --   columnas mock_slots.recordatorio_id / recordatorio_via; cron postulante-recordatorio eliminado; recordatorio_enviado ya no se usa.
 -- 2026-12-03: mock_dias_postulantes(fecha pk, horas smallint[]) = horario de ese día para postulantes (reemplaza al general; {} = cerrado). mock_turnos_libres lo usa.
+
+-- 2026-12-03: horario general por día de la semana (migración mock_config_horas_por_dia_semana).
+-- mock_config.horas_dow jsonb {"1".."7" (isodow) -> [horas]}. Orden en mock_turnos_libres:
+-- día puntual (mock_dias_postulantes) > día de la semana (horas_dow) > horas_semana / horas_finde; + mock_fechas.
+alter table public.mock_config add column if not exists horas_dow jsonb not null default '{}'::jsonb;
