@@ -36,6 +36,8 @@
   .chip:hover{ border-color:var(--red); }
   .chip.picked{ background:var(--red); border-color:var(--red); color:#fff; }
   .chip.picked i{ background:#fff; }
+  .pl{ font-size:10.5px; font-weight:700; background:#E8821E; color:#fff; border-radius:999px; padding:1px 8px; letter-spacing:.02em; }
+  .chip.picked .pl{ background:#fff; color:#E8821E; }
   .none{ color:var(--gray-500); font-size:13px; }
 
   .date{ background:var(--paper); border:1px solid var(--gray-300); border-radius:var(--radius); padding:16px 18px; margin-bottom:16px; }
@@ -249,7 +251,7 @@ const linkOf = k => fechas[k] ?? meetDefault ?? '';
 function renderPool(){
   const q = $('#q').value.trim().toLowerCase();
   const list = alumnos.filter(a => !q || a.nombre.toLowerCase().includes(q));
-  $('#pool-list').innerHTML = list.map(a => `<div class="chip${picked === a.id ? ' picked' : ''}" draggable="true" data-al="${a.id}" style="--c:${esc(a.color)}"><i></i>${esc(a.nombre)}</div>`).join('')
+  $('#pool-list').innerHTML = list.map(a => `<div class="chip${picked === a.id ? ' picked' : ''}" draggable="true" data-al="${a.id}" style="--c:${esc(a.color)}"><i></i>${esc(a.nombre)}${a.postulante ? '<span class="pl">Postulante</span>' : ''}</div>`).join('')
     || '<span class="none">No hay alumnos activos. Agrégalos en Comunidad.</span>';
 }
 
@@ -261,7 +263,7 @@ function slotHTML(k, h){
     const st = s.sending ? '<span class="st wait">Enviando correo…</span>'
       : s.correo_enviado ? '<span class="st ok">✓ Correo enviado</span>'
       : `<span class="st bad">${s.error ? '⚠ ' + esc(s.error) : '⚠ Correo sin enviar'}</span>`;
-    inner = `<span class="who" style="--c:${esc(al?.color || '')}"><i></i>${esc(s.nombre)}</span>${st}
+    inner = `<span class="who" style="--c:${esc(al?.color || '')}"><i></i>${esc(s.nombre)}${al?.postulante ? '<span class="pl">Postulante</span>' : ''}</span>${st}
       <span class="push">${s.sending ? '' : '<button type="button" class="mini" data-resend="' + s.id + '">' + (s.correo_enviado ? 'Reenviar' : 'Enviar correo') + '</button>'}
       <button type="button" class="mini" data-del="${s.id}" aria-label="Quitar a ${esc(s.nombre)} de este slot">✕</button></span>
       <a class="btn-test" href="/mock-audition-test?alumno=${encodeURIComponent(s.alumno_id)}">Iniciar test</a>`;
@@ -356,13 +358,15 @@ async function startStaff(){
   $('#staff').hidden = false;
   const hoy = key(limaNow());
   const [al, sl, fe, me] = await Promise.all([
-    emnSupabase.from('alumnos').select('id,nombre,correo,color,student_id,activo').order('nombre'),
+    emnSupabase.from('alumnos').select('id,nombre,correo,color,student_id,activo,postulante').order('nombre'),
     emnSupabase.from('mock_slots').select('*').gte('fecha', hoy),
     emnSupabase.from('mock_fechas').select('*'),
     emnSupabase.from('cursos_meet').select('link').eq('curso', 'Mock Audition').maybeSingle(),
   ]);
   if(al.error || sl.error || fe.error){ console.error(al.error || sl.error || fe.error); return emnAlert('No se pudieron cargar los datos.'); }
-  alumnos = al.data.filter(x => x.activo !== false);
+  // activos primero, luego postulantes (activo=false, postulante=true)
+  alumnos = al.data.filter(x => x.activo !== false || x.postulante)
+    .sort((a, b) => (!!a.postulante - !!b.postulante) || a.nombre.localeCompare(b.nombre));
   slots = sl.data;
   fe.data.forEach(f => { fechas[f.fecha] = f.link || ''; });
   meetDefault = me.data?.link || '';

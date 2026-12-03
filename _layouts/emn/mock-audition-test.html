@@ -716,12 +716,13 @@ emnInit().then(async () => {
   if(!emnSession) return show('Inicia sesión para continuar. <a href="/emn-login">Inicia sesión</a>');
   if(!['admin', 'professor'].includes(emnStudentProfile?.role)) return show('Esta página es solo para administradores y profesores. <a href="/mock-audition">Volver</a>');
 
-  const { data, error } = await emnSupabase.from('alumnos').select('id,nombre,correo,datos,activo').order('nombre');
+  const { data, error } = await emnSupabase.from('alumnos').select('id,nombre,correo,datos,activo,postulante').order('nombre');
   if(error){ console.error(error); return show('No se pudieron cargar los alumnos. <a href="/mock-audition">Volver</a>'); }
-  alumnos = data.filter(a => a.activo !== false);
+  alumnos = data.filter(a => a.activo !== false || a.postulante)
+    .sort((a, b) => (!!a.postulante - !!b.postulante) || a.nombre.localeCompare(b.nombre));
   evaluador = emnStudentProfile.full_name || emnSession.user.email;
 
-  $('#f-student').innerHTML = '<option value="">— Elige al alumno —</option>' + alumnos.map(a => `<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
+  $('#f-student').innerHTML = '<option value="">— Elige al alumno —</option>' + alumnos.map(a => `<option value="${esc(a.id)}">${esc(a.nombre)}${a.postulante ? ' · Postulante' : ''}</option>`).join('');
   $('#f-date').textContent = longDate(hoyKey());
   $('#f-evaluator').textContent = evaluador;
   $('#bar').hidden = false; $('#stage').hidden = false;
