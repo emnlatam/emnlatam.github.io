@@ -246,6 +246,7 @@
   }
   async function cancelar(){
     if(!(await emnConfirm('¿Cancelar tu horario? Quedará libre para otra persona y podrás elegir otro.', { yesLabel: 'Cancelar horario', noLabel: 'Mantenerlo' }))) return;
+    try{ await emnSupabase.functions.invoke('mock-audition-email', { body: { action: 'cancel', token } }); }catch(e){}   // borra su evento de Google Calendar
     const { error } = await emnSupabase.rpc('postulante_cancelar', { p_token: token });
     if(error) emnAlert(errMsg(error));
     load();

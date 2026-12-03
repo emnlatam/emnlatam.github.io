@@ -11,6 +11,11 @@
 //
 // POST { slot_id } -> { ok: true } | { ok: false, error }   (los fallos "esperables" vuelven con 200 y ok:false)
 // POST { slot_id, token } -> igual, sin sesión: el postulante que reservó con su link personal (/simulacro?r=token).
+// POST { action: 'cancel', token } -> el postulante cancela: borra su evento de Google Calendar (la fila la borra la RPC).
+//
+// Postulantes: además se crea un evento en Google Calendar (emnlatam@gmail.com, calendario principal) con Daniel
+// (ddavilaxr@gmail.com) y el postulante como invitados y el link de la llamada, para que suene la alarma de Nava Cel.
+// Usa los secrets de google-calendar-sync (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -26,6 +31,31 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 // h:mm con a. m./p. m.; recibe minutos del día (p. ej. 11*60+30)
+const DANIEL = 'ddavilaxr@gmail.com';
+const p2 = (n: number) => String(n).padStart(2, '0');
+// fecha + minutos del día -> "YYYY-MM-DDTHH:MM:00" (hora Lima, va con timeZone aparte)
+const local = (fecha: string, t: number) => {
+  const [y, m, d] = fecha.split('-').map(Number); const x = new Date(Date.UTC(y, m - 1, d, 0, t));
+  return `${x.getUTCFullYear()}-${p2(x.getUTCMonth() + 1)}-${p2(x.getUTCDate())}T${p2(x.getUTCHours())}:${p2(x.getUTCMinutes())}:00`;
+};
+async function gToken(): Promise<string> {
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: Deno.env.get('GOOGLE_CLIENT_ID')!, client_secret: Deno.env.get('GOOGLE_CLIENT_SECRET')!,
+      refresh_token: Deno.env.get('GOOGLE_REFRESH_TOKEN')!, grant_type: 'refresh_token',
+    }),
+  });
+  const j = await r.json();
+  if (!j.access_token) throw new Error('Google token: ' + JSON.stringify(j).slice(0, 200));
+  return j.access_token;
+}
+const CAL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+async function gDelete(id: string) {
+  const r = await fetch(`${CAL}/${id}?sendUpdates=none`, { method: 'DELETE', headers: { Authorization: `Bearer ${await gToken()}` } });
+  if (!r.ok && r.status !== 404 && r.status !== 410) throw new Error(`Google ${r.status}: ${(await r.text()).slice(0, 200)}`);
+}
+
 const hora12 = (t: number) => { const h = Math.floor(t / 60) % 24, m = t % 60; return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
 
 Deno.serve(async (req) => {
@@ -38,6 +68,19 @@ Deno.serve(async (req) => {
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: 'Invalid JSON body' }, 400); }
+
+  // ---- Cancelación del postulante: borrar su evento de Google antes de que la RPC borre el slot ----
+  if (body.action === 'cancel') {
+    const tk = typeof body.token === 'string' && /^[0-9a-f-]{36}$/i.test(body.token) ? body.token : null;
+    if (!tk) return json({ error: 'Not allowed' }, 403);
+    const { data: own } = await admin.from('alumnos').select('id').eq('reserva_token', tk).maybeSingle();
+    if (!own) return json({ error: 'Not allowed' }, 403);
+    const { data: sl } = await admin.from('mock_slots').select('id, google_event_id').eq('alumno_id', own.id).not('google_event_id', 'is', null);
+    try {
+      for (const x of sl || []) { await gDelete(x.google_event_id); await admin.from('mock_slots').update({ google_event_id: null }).eq('id', x.id); }
+    } catch (e) { return json({ ok: false, error: String((e as Error).message || e) }); }
+    return json({ ok: true });
+  }
 
   const { data: slot } = await admin.from('mock_slots').select('*').eq('id', body.slot_id).maybeSingle();
   if (!slot) return json({ ok: false, error: 'No encontré ese slot.' });
@@ -95,6 +138,30 @@ Deno.serve(async (req) => {
   const nombre = esc(al.nombre.split(' ')[0]);
   const safeLink = esc(link);
 
+  // ---- Postulante: evento en Google Calendar con Daniel invitado (alarma de Nava Cel). No frena el correo si falla. ----
+  let gcal: string | null = null;
+  if (post && !slot.google_event_id) {
+    try {
+      const nom = String(al.nombre).replace(/:+$/, '').trim();
+      const r = await fetch(`${CAL}?sendUpdates=none`, {
+        method: 'POST', headers: { Authorization: `Bearer ${await gToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          summary: `Audición EMN — ${nom}`,
+          location: link,
+          description: `Audición de admisión (postulante), ${dur} min, en inglés.\nVideollamada: ${link}\nCorreo: ${al.correo}\nEvaluar en https://emnlatam.com/mock-audition`,
+          start: { dateTime: local(String(slot.fecha), t0), timeZone: 'America/Lima' },
+          end: { dateTime: local(String(slot.fecha), t0 + dur), timeZone: 'America/Lima' },
+          attendees: [{ email: DANIEL }, { email: String(al.correo).trim() }],
+          reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 60 }, { method: 'popup', minutes: 10 }] },
+        }),
+      });
+      const ev = await r.json();
+      if (!r.ok) throw new Error(`Google ${r.status}: ${JSON.stringify(ev).slice(0, 200)}`);
+      await admin.from('mock_slots').update({ google_event_id: ev.id }).eq('id', slot.id);
+      gcal = ev.id;
+    } catch (e) { console.error('google calendar', e); gcal = 'error: ' + String((e as Error).message || e); }
+  }
+
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f4f5f6;font-family:Arial,Helvetica,sans-serif;color:#111">
 <div style="max-width:560px;margin:0 auto;padding:24px">
   <div style="background:#fff;border-radius:10px;overflow:hidden;border:1px solid #d8dbdf">
@@ -134,5 +201,5 @@ Deno.serve(async (req) => {
   if (!r.ok) return json({ ok: false, error: `Resend ${r.status}: ${(await r.text()).slice(0, 300)}` });
 
   await admin.from('mock_slots').update({ correo_enviado: true }).eq('id', slot.id);
-  return json({ ok: true });
+  return json({ ok: true, gcal });
 });
