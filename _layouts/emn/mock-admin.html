@@ -119,11 +119,6 @@
       <div class="row"><label>Link de Meet para postulantes<input type="url" id="cfg-link" placeholder="https://meet.google.com/…"></label></div>
     </section>
 
-    <section class="card">
-      <h2>Día por día (próximos 21 días)</h2>
-      <p class="hint">Cada día empieza con tu horario general. Toca las horas de un día para cambiarlo solo ese día (en naranja). "Sin horarios" lo cierra entero; "Volver al general" deshace el cambio. Lo que ya está reservado no cambia.</p>
-      <div id="dias-box"></div>
-    </section>
 
     <section class="card">
       <h2>Postulantes</h2>
@@ -164,38 +159,11 @@ function longDate(k){ const [y, m, d] = k.split('-').map(Number); return `${DIAS
 const h12 = h => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 
 let extra = {}, busy = {};   // extra[fecha] = [horas]; busy[fecha] = Set(horas con alumno)
-let dias = {};   // dias[fecha] = [horas] (horario propio de ese día para postulantes)
 let cfg = { horas_semana: [], horas_finde: [], horas_dow: {}, link_postulantes: '', dias_ventana: 10 }, posts = [], postSlots = {};
 
-/* ---------- día por día (mock_dias_postulantes) ---------- */
-const NDIAS = 21;
-const isWeekend = k => { const [y, m, d] = k.split('-').map(Number); const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return w === 0 || w === 6; };
-const isoDow = k => { const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay() || 7; };
+/* ---------- horario por día de la semana (mock_config.horas_dow) ---------- */
 const groupOf = dw => (dw >= 6 ? cfg.horas_finde : cfg.horas_semana);
 const horasDow = dw => (cfg.horas_dow[dw] ?? groupOf(dw));
-const generalOf = k => horasDow(isoDow(k));
-const horasDe = k => (dias[k] ?? generalOf(k));
-function renderDias(){
-  const hoy = limaNow(); const out = [];
-  for(let i = 0; i < NDIAS; i++){
-    const k = key(new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate() + i)));
-    const chg = k in dias, hs = horasDe(k), ocup = busy[k] || new Set();
-    const st = chg ? (hs.length ? 'Cambiado solo este día' : 'Sin horarios este día') : 'Horario general';
-    const [, , d] = k.split('-').map(Number);
-    out.push(`<div class="dy${chg ? ' chg' : ''}"><div><strong>${esc(longDate(k).replace(/ de \d{4}$/, ''))}</strong><span class="st">${st}${isFixed(k) ? ' · Mock alumnos 11–3' : ''}</span></div>
-      <div class="hrs">${ALL.map(h => `<button type="button" class="h${hs.includes(h) ? ' on' : ''}${ocup.has(h) ? ' full' : ''}" data-dk="${k}" data-dh="${h}"${ocup.has(h) ? ' disabled title="Ya hay alguien agendado a esa hora"' : ''}>${h12(h)}</button>`).join('')}</div>
-      <div class="acts">${hs.length ? `<button type="button" data-dnone="${k}">Sin horarios</button>` : ''}${chg ? `<button type="button" data-dreset="${k}">Volver al general</button>` : ''}</div></div>`);
-  }
-  $('#dias-box').innerHTML = out.join('');
-}
-async function saveDia(k, hs){   // hs = null -> volver al general
-  const q = hs === null ? emnSupabase.from('mock_dias_postulantes').delete().eq('fecha', k)
-    : emnSupabase.from('mock_dias_postulantes').upsert({ fecha: k, horas: hs, updated_at: new Date().toISOString() });
-  const { error } = await q;
-  if(error){ console.error(error); emnAlert('No se pudo guardar: ' + error.message); return false; }
-  if(hs === null) delete dias[k]; else dias[k] = hs;
-  return true;
-}
 
 /* ---------- horario general (mock_config) ---------- */
 function renderCfg(){
@@ -210,7 +178,7 @@ const INI = ['', 'L', 'M', 'M', 'J', 'V', 'S', 'D'];
 let selDow = null;   // día de la semana abierto (1-7) o null
 function renderDow(){
   $('#dow-dots').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(dw => `<button type="button" class="dot${dw in cfg.horas_dow ? ' chg' : ''}${selDow === dw ? ' sel' : ''}" data-wsel="${dw}" title="${DOW[dw]}${dw in cfg.horas_dow ? ' (cambiado)' : ''}" aria-pressed="${selDow === dw}">${INI[dw]}</button>`).join('');
-  $('#dow-box').innerHTML = selDow ? '<p class="hint">Toca las horas para cambiar este día todas las semanas. "Sin horarios" lo cierra; "Volver al general" lo deja como lunes a viernes o sábado y domingo. Un cambio en Día por día manda sobre esto.</p>' + [selDow].map(dw => {
+  $('#dow-box').innerHTML = selDow ? '<p class="hint">Toca las horas para cambiar este día todas las semanas. "Sin horarios" lo cierra; "Volver al general" lo deja como lunes a viernes o sábado y domingo.</p>' + [selDow].map(dw => {
     const chg = dw in cfg.horas_dow, hs = horasDow(dw);
     const st = chg ? (hs.length ? `Cambiado: todos los ${DOW[dw].toLowerCase()}${dw >= 6 ? 's' : ''}` : 'Sin horarios todas las semanas') : (dw >= 6 ? 'Igual que sábado y domingo' : 'Igual que lunes a viernes');
     return `<div class="dy${chg ? ' chg' : ''}"><div><strong>${DOW[dw]}</strong><span class="st">${st}</span></div>
@@ -221,7 +189,7 @@ function renderDow(){
 async function saveDow(dw, hs){   // hs = null -> volver al general
   const next = { ...cfg.horas_dow };
   if(hs === null) delete next[dw]; else next[dw] = hs;
-  if(await saveCfg({ horas_dow: next })){ renderDow(); renderDias(); }
+  if(await saveCfg({ horas_dow: next })){ renderDow(); }
 }
 async function saveCfg(patch){
   const { error } = await emnSupabase.from('mock_config').update(patch).eq('id', 1);
@@ -317,36 +285,24 @@ emnInit().then(async () => {
   if(!emnSession){ gate.innerHTML = 'Inicia sesión para continuar. <a href="/emn-login">Inicia sesión</a>'; gate.style.display = 'block'; return; }
   if(emnStudentProfile?.role !== 'admin'){ gate.textContent = 'Esta página es solo para administradores.'; gate.style.display = 'block'; return; }
   const hoy = key(limaNow());
-  const [fe, sl, cf, po, dp] = await Promise.all([
+  const [fe, sl, cf, po] = await Promise.all([
     emnSupabase.from('mock_fechas').select('fecha,horas').gte('fecha', hoy),
     emnSupabase.from('mock_slots').select('fecha,hora,minuto,alumno_id').gte('fecha', hoy),
     emnSupabase.from('mock_config').select('*').eq('id', 1).maybeSingle(),
     emnSupabase.from('alumnos').select('id,nombre,correo,reserva_token,invitado_at,created_at').eq('postulante', true).neq('activo', true).order('created_at', { ascending: false }),
-    emnSupabase.from('mock_dias_postulantes').select('fecha,horas').gte('fecha', hoy),
   ]);
-  (dp.data || []).forEach(x => { dias[x.fecha] = (x.horas || []).map(Number).sort((a, b) => a - b); });
   if(fe.error || sl.error || cf.error || po.error){ console.error(fe.error || sl.error || cf.error || po.error); gate.textContent = 'No se pudieron cargar las fechas.'; gate.style.display = 'block'; return; }
   if(cf.data) cfg = { ...cfg, ...cf.data, horas_semana: (cf.data.horas_semana || []).map(Number), horas_finde: (cf.data.horas_finde || []).map(Number), horas_dow: Object.fromEntries(Object.entries(cf.data.horas_dow || {}).map(([k, v]) => [Number(k), (v || []).map(Number).sort((a, b) => a - b)])) };
   posts = po.data || [];
   sl.data.forEach(s => { if(!postSlots[s.alumno_id]) postSlots[s.alumno_id] = s; });
   fe.data.forEach(f => { if(f.horas?.length) extra[f.fecha] = f.horas.map(Number).sort((a, b) => a - b); });
   sl.data.forEach(s => { (busy[s.fecha] ||= new Set()).add(Number(s.hora)); });   // hora ocupada (aunque sea un turno de 30 min)
-  $('#body').hidden = false; render(); renderCfg(); renderDias(); renderPosts();
-  $('#dias-box').addEventListener('click', async e => {
-    const r = e.target.closest('[data-dreset]'); if(r){ if(await saveDia(r.dataset.dreset, null)) renderDias(); return; }
-    const n = e.target.closest('[data-dnone]');
-    if(n){ if(await emnConfirm(`¿Dejar el ${longDate(n.dataset.dnone)} sin horarios para postulantes?`, { yesLabel: 'Sin horarios' }) && await saveDia(n.dataset.dnone, [])) renderDias(); return; }
-    const b = e.target.closest('[data-dk]'); if(!b || b.disabled) return;
-    const k = b.dataset.dk, h = Number(b.dataset.dh), cur = horasDe(k);
-    const next = cur.includes(h) ? cur.filter(x => x !== h) : [...cur, h].sort((x, y) => x - y);
-    const same = next.length === generalOf(k).length && next.every((x, i) => x === generalOf(k)[i]);
-    if(await saveDia(k, same ? null : next)) renderDias();
-  });
+  $('#body').hidden = false; render(); renderCfg(); renderPosts();
   document.querySelector('.card').addEventListener('click', async e => {
     const b = e.target.closest('[data-cfg]'); if(!b) return;
     const k = b.dataset.cfg, h = Number(b.dataset.h);
     const next = cfg[k].includes(h) ? cfg[k].filter(x => x !== h) : [...cfg[k], h].sort((x, y) => x - y);
-    if(await saveCfg({ [k]: next })){ renderCfg(); renderDias(); }
+    if(await saveCfg({ [k]: next })){ renderCfg(); }
   });
   $('#dow-dots').addEventListener('click', e => {
     const d = e.target.closest('[data-wsel]'); if(!d) return;
