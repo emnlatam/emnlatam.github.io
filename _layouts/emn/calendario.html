@@ -355,7 +355,7 @@ function mockDe(alId, k){
   if(!esMock(k, alId)) return null;
   const sl = mockSlots.find(x => x.fecha === k && x.alumno_id === alId);   // turno reservado (hora de Perú)
   return { id: 'mock-' + k, mock: true, alumno_id: alId, curso: MOCK, fecha: k,
-           hora: sl ? String(sl.hora).padStart(2, '0') + ':00:00' : null, link: mockFechas[k] || meet[MOCK] || null };
+           hora: sl ? String(sl.hora).padStart(2, '0') + ':' + String(sl.minuto || 0).padStart(2, '0') + ':00' : null, link: mockFechas[k] || meet[MOCK] || null };
 }
 
 /* ---------- ventana flotante con los datos de la clase ---------- */
@@ -448,7 +448,7 @@ async function boot(){
     emnSupabase.from('alumnos').select('*').order('created_at'),
     emnSupabase.from('clases').select('*').order('fecha'),
     emnSupabase.from('cursos_meet').select('*'),
-    emnSupabase.from('mock_slots').select('fecha,hora,alumno_id'),
+    emnSupabase.from('mock_slots').select('fecha,hora,minuto,alumno_id'),
     emnSupabase.from('mock_fechas').select('fecha,link'),
   ]);
   if(a.error || c.error || m.error){ console.error(a.error || c.error || m.error); gate.textContent = 'No se pudo cargar el calendario.'; gate.style.display = 'block'; return; }

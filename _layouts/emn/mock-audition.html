@@ -220,14 +220,14 @@ const key = d => d.toISOString().slice(0, 10);
 const limaNow = () => new Date(Date.now() - PE * 3600e3);   // usar getters UTC sobre esto
 function lastSunday(y, m){ const d = new Date(Date.UTC(y, m + 1, 0)); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return key(d); }
 function longDate(k){ const [y, m, d] = k.split('-').map(Number); return `${DIAS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} de ${MESES[m - 1]} de ${y}`; }
-function instant(k, h){ const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, h + PE)); }
+function instant(k, h){ const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, PE, Math.round(h * 60))); }   // h puede ser 11.5 = 11:30
 const tFmt = (dt, tz) => dt.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit', timeZone: tz });
 const dFmt = (dt, tz) => dt.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz });
 function tzShort(dt){ try{ return new Intl.DateTimeFormat('es', { timeZoneName: 'short' }).formatToParts(dt).find(p => p.type === 'timeZoneName')?.value || ''; }catch(e){ return ''; } }
 
 // Texto de un slot: hora Perú y, al lado, la hora del país donde estás (según tu dispositivo).
-function slotTime(k, h){
-  const a = instant(k, h), b = instant(k, h + 1);
+function slotTime(k, h, dur = 60){
+  const a = instant(k, h), b = instant(k, h + dur / 60);
   const peru = `${tFmt(a, 'America/Lima')} – ${tFmt(b, 'America/Lima')}`;
   const loc = `${tFmt(a)} – ${tFmt(b)}`;
   const otherDay = dFmt(a) !== dFmt(a, 'America/Lima') ? `, ${dFmt(a)}` : '';
@@ -252,10 +252,14 @@ function upcoming(){
   slots.forEach(s => { if(s.fecha >= hoy) out.add(s.fecha); });
   return [...out].sort();
 }
+// Turnos de una fecha, en minutos del día: las horas fijas son de 1 h; cada hora extra son dos turnos de 30 min.
+const tOf = s => s.hora * 60 + (s.minuto || 0);
 function hoursOf(k){
-  const hs = new Set([...(isFixed(k) ? HORAS : []), ...(extraHoras[k] || [])]);
-  slots.forEach(s => { if(s.fecha === k) hs.add(s.hora); });
-  return [...hs].sort((a, b) => a - b);
+  const pos = new Map();
+  if(isFixed(k)) HORAS.forEach(h => pos.set(h * 60, 60));
+  (extraHoras[k] || []).forEach(h => { if(!pos.has(h * 60)){ pos.set(h * 60, 30); pos.set(h * 60 + 30, 30); } });
+  slots.forEach(s => { if(s.fecha === k) pos.set(tOf(s), s.duracion || 60); });
+  return [...pos].sort((a, b) => a[0] - b[0]).map(([t, dur]) => ({ t, dur }));
 }
 const linkOf = k => fechas[k] ?? meetDefault ?? '';
 
@@ -266,8 +270,8 @@ function renderPool(){
     || '<span class="none">No hay alumnos activos. Agrégalos en Comunidad.</span>';
 }
 
-function slotHTML(k, h){
-  const s = slots.find(x => x.fecha === k && x.hora === h);
+function slotHTML(k, p){
+  const s = slots.find(x => x.fecha === k && tOf(x) === p.t);
   const al = s && alumnos.find(a => a.id === s.alumno_id);
   let inner;
   if(s){
@@ -281,7 +285,7 @@ function slotHTML(k, h){
   } else {
     inner = picked ? 'Toca para agendar aquí' : 'Arrastra un alumno aquí';
   }
-  return `<div class="slot">${slotTime(k, h)}<div class="drop${s ? ' filled' : ''}${!s && picked ? ' armed' : ''}" data-f="${k}" data-h="${h}">${inner}</div></div>`;
+  return `<div class="slot">${slotTime(k, p.t / 60, p.dur)}<div class="drop${s ? ' filled' : ''}${!s && picked ? ' armed' : ''}" data-f="${k}" data-t="${p.t}" data-dur="${p.dur}">${inner}</div></div>`;
 }
 
 function renderDates(){
@@ -290,7 +294,7 @@ function renderDates(){
     return `<section class="date" data-date="${k}">
       <div class="date-head"><h3>${longDate(k)}${isFixed(k) ? '' : ' <span class="xtra">Fecha extra</span>'}</h3>
         <label class="date-link">Link de la llamada<input type="url" data-link="${k}" value="${esc(l)}" placeholder="https://meet.google.com/…" class="${l ? '' : 'missing'}"></label></div>
-      ${hoursOf(k).map(h => slotHTML(k, h)).join('')}
+      ${hoursOf(k).map(p => slotHTML(k, p)).join('')}
     </section>`;
   }).join('') || '<p class="none">No hay fechas en los próximos 6 meses.</p>';
 }
@@ -310,13 +314,13 @@ async function sendMail(id){
   if(msg) emnAlert(`${s.nombre} quedó agendado, pero ${msg.charAt(0).toLowerCase() + msg.slice(1)}`);
 }
 
-async function assign(k, h, alId){
+async function assign(k, t, dur, alId){
   const a = alumnos.find(x => x.id === alId); if(!a) return;
-  if(slots.some(s => s.fecha === k && s.hora === h)) return;
+  if(slots.some(s => s.fecha === k && tOf(s) === t)) return;
   if(slots.some(s => s.fecha === k && s.alumno_id === alId)) return emnAlert(`${a.nombre} ya tiene un slot ese día.`);
   if(!linkOf(k)) return emnAlert('Pon primero el link de la llamada de esa fecha (arriba de sus slots): es el que se envía por correo.');
   if(!a.correo && !(await emnConfirm(`${a.nombre} no tiene correo guardado, así que no recibirá la confirmación. ¿Agendarlo de todos modos?`))) return;
-  const { data, error } = await emnSupabase.from('mock_slots').insert({ fecha: k, hora: h, alumno_id: alId, nombre: a.nombre, student_id: a.student_id || null }).select().single();
+  const { data, error } = await emnSupabase.from('mock_slots').insert({ fecha: k, hora: Math.floor(t / 60), minuto: t % 60, duracion: dur, alumno_id: alId, nombre: a.nombre, student_id: a.student_id || null }).select().single();
   if(error){ console.error(error); return emnAlert('No se pudo agendar: ' + error.message); }
   slots.push(data); picked = null; renderAll();
   if(a.correo) sendMail(data.id);
@@ -347,13 +351,13 @@ function wireStaff(){
     const d = e.target.closest('.drop'); if(!d) return;
     e.preventDefault(); d.classList.remove('over');
     const id = e.dataTransfer.getData('text/plain');
-    if(id && !d.classList.contains('filled')) assign(d.dataset.f, Number(d.dataset.h), id);
+    if(id && !d.classList.contains('filled')) assign(d.dataset.f, Number(d.dataset.t), Number(d.dataset.dur), id);
   });
   dates.addEventListener('click', e => {
     const del = e.target.closest('[data-del]'); if(del) return removeSlot(del.dataset.del);
     const re = e.target.closest('[data-resend]'); if(re) return sendMail(re.dataset.resend);
     const d = e.target.closest('.drop');
-    if(d && picked && !d.classList.contains('filled')) assign(d.dataset.f, Number(d.dataset.h), picked);
+    if(d && picked && !d.classList.contains('filled')) assign(d.dataset.f, Number(d.dataset.t), Number(d.dataset.dur), picked);
   });
   dates.addEventListener('change', async e => {
     const inp = e.target.closest('[data-link]'); if(!inp) return;
@@ -391,12 +395,12 @@ const errMsg = e => String(e?.message || e || '').replace(/^.*?(Solo puedes|Ese 
 async function startStudent(){
   const t = limaNow(); nextKey = lastSunday(t.getUTCFullYear(), t.getUTCMonth() + 1);
   const k = nextKey, box = $('#student'); box.hidden = false;
-  const { data, error } = await emnSupabase.from('mock_slots').select('id,hora,nombre,student_id').eq('fecha', k);
+  const { data, error } = await emnSupabase.from('mock_slots').select('id,hora,minuto,nombre,student_id').eq('fecha', k);
   if(error){ console.error(error); box.innerHTML = '<p class="none">No se pudieron cargar los slots.</p>'; return; }
   const me = emnSession?.user?.id;
   const mineSlot = data.find(x => me && x.student_id === me);
   const rows = HORAS.map(h => {
-    const s = data.find(x => x.hora === h), mine = !!s && s === mineSlot;
+    const s = data.find(x => x.hora === h && !x.minuto), mine = !!s && s === mineSlot;
     let who;
     if(!s) who = `<div class="who-row free">Disponible${mineSlot ? '' : ` <button type="button" class="btn-res" data-reservar="${h}">Reservar</button>`}</div>`;
     else who = `<div class="who-row${mine ? ' mine' : ''}">${esc(s.nombre)}${mine ? `<span class="tag">Tu slot</span> <button type="button" class="mini" data-cancelar="${s.id}">Cancelar mi reserva</button>` : ''}</div>`;

@@ -148,3 +148,11 @@ create policy "mock_reports_staff" on storage.objects for all to authenticated
 -- 2026-12-03: horas extra -> el check de mock_slots.hora pasa a 0-23 en tablas ya creadas.
 alter table public.mock_slots drop constraint if exists mock_slots_hora_check;
 alter table public.mock_slots add constraint mock_slots_hora_check check (hora between 0 and 23);
+
+-- 2026-12-03: turnos de 30 min para postulantes. Las horas extra (mock_fechas.horas) se parten en dos
+-- turnos (hh:00 y hh:30). Las horas fijas siguen siendo de 60 min.
+alter table public.mock_slots add column if not exists minuto smallint not null default 0 check (minuto in (0, 30));
+alter table public.mock_slots add column if not exists duracion smallint not null default 60 check (duracion in (30, 60));
+alter table public.mock_slots drop constraint if exists mock_slots_fecha_hora_key;
+alter table public.mock_slots drop constraint if exists mock_slots_fecha_hora_minuto_key;
+alter table public.mock_slots add constraint mock_slots_fecha_hora_minuto_key unique (fecha, hora, minuto);

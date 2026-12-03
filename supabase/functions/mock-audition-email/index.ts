@@ -24,7 +24,8 @@ const json = (body: unknown, status = 200) =>
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const hora12 = (h: number) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? 'a. m.' : 'p. m.'}`;
+// h:mm con a. m./p. m.; recibe minutos del día (p. ej. 11*60+30)
+const hora12 = (t: number) => { const h = Math.floor(t / 60) % 24, m = t % 60; return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -49,7 +50,7 @@ Deno.serve(async (req) => {
   if (!slot) return json({ ok: false, error: 'No encontré ese slot.' });
   if (!isStaff && slot.student_id !== user.id) return json({ error: 'Not allowed' }, 403);
 
-  const { data: al } = await admin.from('alumnos').select('nombre, correo').eq('id', slot.alumno_id).maybeSingle();
+  const { data: al } = await admin.from('alumnos').select('nombre, correo, postulante').eq('id', slot.alumno_id).maybeSingle();
   if (!al?.correo) return json({ ok: false, error: `${al?.nombre || 'El alumno'} no tiene correo guardado: agrégalo en Comunidad.` });
 
   // Link de la llamada: el de esa fecha; si no hay, el de Mock Audition del Calendario.
@@ -68,17 +69,28 @@ Deno.serve(async (req) => {
   const [y, mo, d] = String(slot.fecha).split('-').map(Number);
   const dow = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
   const fecha = `${DIAS[dow]} ${d} de ${MESES[mo - 1]} de ${y}`;
-  const inicio = hora12(slot.hora), fin = hora12(slot.hora + 1);
+  const t0 = slot.hora * 60 + (slot.minuto || 0), dur = slot.duracion || 60;
+  const inicio = hora12(t0), fin = hora12(t0 + dur);
+  // Postulantes: audición de admisión (30 min, en inglés), sin cuenta en la web.
+  const post = !!al.postulante;
+  const titulo = post ? 'Tu audición con EMN' : 'Berklee Mock Audition · EMN';
+  const nombreEv = post ? 'audición con EMN' : 'Berklee Mock Audition';
+  const prepHtml = post
+    ? `Para prepararte: <a href="https://emnlatam.com/sight-melody" style="color:#c8102e">lectura y ear training</a>, <a href="https://emnlatam.com/improvisation-lab" style="color:#c8102e">improvisación</a> y <a href="https://emnlatam.com/interview-prep" style="color:#c8102e">entrevista</a>. Recuerda que la audición es en inglés y dura ${dur} minutos.`
+    : `Encuentra cómo prepararte, qué tener listo y las preguntas frecuentes en <a href="https://emnlatam.com/mock-audition" style="color:#c8102e">emnlatam.com/mock-audition</a> (con tu cuenta).`;
+  const prepText = post
+    ? `Para prepararte: https://emnlatam.com/sight-melody · https://emnlatam.com/improvisation-lab · https://emnlatam.com/interview-prep (la audición es en inglés y dura ${dur} minutos).`
+    : 'Cómo prepararte: https://emnlatam.com/mock-audition';
   const nombre = esc(al.nombre.split(' ')[0]);
   const safeLink = esc(link);
 
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f4f5f6;font-family:Arial,Helvetica,sans-serif;color:#111">
 <div style="max-width:560px;margin:0 auto;padding:24px">
   <div style="background:#fff;border-radius:10px;overflow:hidden;border:1px solid #d8dbdf">
-    <div style="background:#c8102e;color:#fff;padding:18px 24px;font-size:18px;font-weight:700">Berklee Mock Audition · EMN</div>
+    <div style="background:#c8102e;color:#fff;padding:18px 24px;font-size:18px;font-weight:700">${titulo}</div>
     <div style="padding:24px;line-height:1.55;font-size:15px">
       <p style="margin:0 0 14px">Hola ${nombre},</p>
-      <p style="margin:0 0 14px">Tu slot del <strong>Berklee Mock Audition</strong> está confirmado:</p>
+      <p style="margin:0 0 14px">Tu horario de <strong>${nombreEv}</strong> está confirmado:</p>
       <div style="background:#fce9eb;border-radius:8px;padding:14px 16px;margin:0 0 18px">
         <div style="font-size:17px;font-weight:700;text-transform:capitalize">${esc(fecha)}</div>
         <div style="font-size:17px;margin-top:2px">${inicio} – ${fin} <span style="color:#4b5563;font-size:14px">(hora de Perú)</span></div>
@@ -90,15 +102,15 @@ Deno.serve(async (req) => {
         <li>Sé puntual: pasada la hora de tu slot (${fin}, hora de Perú) <strong>no podremos evaluarte</strong>.</li>
         <li>Ten tu instrumento afinado, tu partitura y tu backing track listos, y prueba cámara y audio antes de entrar.</li>
       </ul>
-      <p style="margin:0 0 14px">Encuentra cómo prepararte, qué tener listo y las preguntas frecuentes en <a href="https://emnlatam.github.io/mock-audition" style="color:#c8102e">emnlatam.github.io/mock-audition</a> (con tu cuenta).</p>
+      <p style="margin:0 0 14px">${prepHtml}</p>
       <p style="margin:0">¡Nos vemos ahí!<br>Equipo EMN</p>
     </div>
   </div>
 </div></body></html>`;
-  const text = `Hola ${al.nombre.split(' ')[0]},\n\nTu slot del Berklee Mock Audition está confirmado:\n${fecha}, ${inicio} – ${fin} (hora de Perú)\n\nLlamada: ${link}\n\nImportante: conéctate unos minutos antes. Pasada la hora de tu slot (${fin}, hora de Perú) no podremos evaluarte.\n\nCómo prepararte: https://emnlatam.github.io/mock-audition\n\nEquipo EMN`;
+  const text = `Hola ${al.nombre.split(' ')[0]},\n\nTu horario de ${nombreEv} está confirmado:\n${fecha}, ${inicio} – ${fin} (hora de Perú)\n\nLlamada: ${link}\n\nImportante: conéctate unos minutos antes. Pasada la hora de tu slot (${fin}, hora de Perú) no podremos evaluarte.\n\n${prepText}\n\nEquipo EMN`;
 
   const payload: Record<string, unknown> = {
-    from, to: [al.correo], subject: `Tu slot del Berklee Mock Audition: ${DIAS[dow]} ${d}/${mo}, ${inicio} (hora de Perú)`, html, text,
+    from, to: [al.correo], subject: `Tu slot ${post ? 'de tu audición con EMN' : 'del Berklee Mock Audition'}: ${DIAS[dow]} ${d}/${mo}, ${inicio} (hora de Perú)`, html, text,
   };
   const reply = Deno.env.get('MAIL_REPLY_TO');
   if (reply) payload.reply_to = reply;
