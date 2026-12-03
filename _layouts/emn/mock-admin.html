@@ -76,6 +76,9 @@
   .dot.sel{ background:var(--red); border-color:var(--red); color:#fff; }
   .dow p.hint{ margin:10px 0 4px; }
   details.more{ margin-top:6px; }
+  details.lnk{ margin-top:8px; border-top:1px solid var(--gray-100); padding-top:4px; }
+  details.lnk .row{ margin-top:4px; }
+  details.lnk p.hint{ margin:8px 0 0; }
   details.more > summary{ cursor:pointer; font-weight:700; font-size:14px; color:var(--red); list-style:none; padding:8px 0; }
   details.more > summary::-webkit-details-marker{ display:none; }
   details.more > summary::before{ content:'▸ '; }
@@ -116,7 +119,10 @@
         <div class="dow-head"><strong>Cambiar un día de la semana</strong><div class="dots" id="dow-dots"></div></div>
         <div id="dow-box"></div>
       </div>
-      <div class="row"><label>Link de Meet para postulantes<input type="url" id="cfg-link" placeholder="https://meet.google.com/…"></label></div>
+      <details class="more lnk"><summary>Link de Meet para postulantes</summary>
+        <div class="row"><label>Cambiar link<input type="url" id="cfg-link" placeholder="https://meet.google.com/…"></label></div>
+        <p class="hint">Se guarda al salir del campo. Vale para las reservas nuevas; las que ya están hechas siguen con el link anterior.</p>
+      </details>
     </section>
 
 
