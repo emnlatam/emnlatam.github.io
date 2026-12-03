@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es" class="emn-landing">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% include emn-favicon.html %}
+<title>EMN — Simulacro de Audición</title>
+<meta name="description" content="Así es una audición de Berklee: pieza, lectura a primera vista, ear training, improvisación y entrevista. Cómo prepararte para tu audición con EMN.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+<style>
+  /* Página pública (sin login): cómo es la audición de admisión de EMN, igual a una de Berklee. */
+  body{ background:var(--gray-100); font-family:var(--font-body); color:var(--ink); margin:0; }
+  .sim{ max-width:900px; margin:0 auto; padding:40px 24px 80px; }
+  .sim h1{ font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:clamp(32px,4.6vw,48px); letter-spacing:-.02em; margin:0 0 8px; }
+  .sim .lede{ margin:0 0 18px; color:var(--gray-700); max-width:62ch; font-size:16.5px; line-height:1.55; }
+  .sim .eyebrow{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--red); margin:0 0 8px; }
+  .facts{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 8px; }
+  .fact{ font-size:13px; font-weight:600; border:1px solid var(--gray-300); background:var(--paper); padding:6px 14px; border-radius:999px; }
+  .prep{ margin-top:44px; display:flex; flex-direction:column; gap:44px; }
+  .prep h2{ font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:clamp(24px,3.2vw,34px); letter-spacing:-.015em; margin:0 0 16px; }
+  .parts{ list-style:none; margin:0; padding:0; border-top:1px solid var(--gray-300); }
+  .part{ display:grid; grid-template-columns:48px minmax(0,1fr); gap:16px; padding:18px 0; border-bottom:1px solid var(--gray-300); }
+  .mark{ width:44px; height:44px; display:grid; place-items:center; border:2px solid var(--red); color:var(--red); border-radius:6px; font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:21px; }
+  .part h3{ margin:0; font-size:17px; }
+  .part .en{ display:block; font-size:11.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--gray-500); margin:2px 0 6px; }
+  .part p{ margin:0; line-height:1.55; }
+  .part ul{ margin:8px 0 0; padding-left:18px; color:var(--gray-700); line-height:1.5; }
+  .part a.practice{ display:inline-block; margin-top:10px; font-size:13.5px; font-weight:700; color:var(--red); text-decoration:none; border:1.5px solid var(--red); border-radius:999px; padding:6px 14px; }
+  .part a.practice:hover{ background:var(--red); color:#fff; }
+  .check{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
+  .check li{ background:var(--paper); border:1px solid var(--gray-300); border-radius:10px; padding:13px 15px; display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:start; }
+  .check input{ margin-top:4px; width:18px; height:18px; accent-color:var(--red); }
+  .check label{ cursor:pointer; }
+  .check strong{ display:block; }
+  .check span{ color:var(--gray-700); font-size:14px; line-height:1.45; }
+  .tip{ margin:16px 0 0; background:var(--red-tint); border-radius:10px; padding:14px 18px; line-height:1.55; }
+  details.faq{ border-bottom:1px solid var(--gray-300); }
+  details.faq:first-of-type{ border-top:1px solid var(--gray-300); }
+  details.faq summary{ cursor:pointer; list-style:none; padding:15px 34px 15px 0; font-weight:700; position:relative; }
+  details.faq summary::-webkit-details-marker{ display:none; }
+  details.faq summary::after{ content:"+"; position:absolute; right:4px; top:10px; font-size:24px; color:var(--red); transition:transform .2s; }
+  details.faq[open] summary::after{ transform:rotate(45deg); }
+  details.faq summary:focus-visible{ outline:2px solid var(--red); outline-offset:3px; border-radius:4px; }
+  details.faq > div{ padding:0 0 16px; color:var(--gray-700); max-width:64ch; line-height:1.6; }
+  details.faq a{ color:var(--red); font-weight:600; }
+  @media (prefers-reduced-motion:reduce){ details.faq summary::after{ transition:none; } }
+  .cta{ background:var(--ink); color:#fff; border-radius:var(--radius); padding:26px 28px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px 24px; }
+  .cta h2{ color:#fff; margin:0 0 4px !important; font-size:26px !important; }
+  .cta p{ margin:0; color:#c9ccd4; }
+  .cta a{ background:var(--red); color:#fff; text-decoration:none; font-weight:700; border-radius:999px; padding:12px 24px; }
+  .cta a:hover{ background:var(--red-dark); }
+</style>
+</head>
+<body>
+
+{% include emn-header.html %}
+
+<main class="sim">
+  <p class="eyebrow">EMN · Simulacro de Audición</p>
+  <h1>Así es una audición de Berklee</h1>
+  <p class="lede">Nuestra audición de admisión es igual a una de Berklee: las mismas 5 pruebas, en inglés y en tiempo real. Aquí ves qué vas a hacer y cómo prepararte.</p>
+  <div class="facts">
+    <span class="fact">30 minutos</span>
+    <span class="fact">En inglés</span>
+    <span class="fact">Por Google Meet</span>
+    <span class="fact">Con el director Daniel Dávila</span>
+    <span class="fact">Sin costo</span>
+  </div>
+
+  <div class="prep">
+    <section>
+      <p class="eyebrow">Lo que vas a hacer</p>
+      <h2>Las 5 partes de la audición</h2>
+      <ol class="parts">
+        <li class="part"><span class="mark">A</span><div>
+          <h3>Pieza preparada</h3><span class="en">Prepared piece</span>
+          <p>Una pieza de al menos 3 minutos que muestre lo mejor de tu técnica de instrumento. Elige algo que domines, no lo que crees que el jurado quiere oír.</p>
+          <ul><li>Tócala de principio a fin varias veces, sin parar ante errores.</li><li>Ten listo el backing track si lo necesitas.</li></ul>
+        </div></li>
+        <li class="part"><span class="mark">B</span><div>
+          <h3>Lectura a primera vista</h3><span class="en">Sight-reading</span>
+          <p>Te mostraremos una partitura que no conoces. Los ejercicios van de fáciles a difíciles.</p>
+          <ul><li>Antes de tocar, mira compás, tonalidad y ritmos difíciles.</li><li>Mantén el pulso aunque falles una nota: el ritmo pesa más.</li></ul>
+          <a class="practice" href="/sight-melody">Practica aquí →</a>
+        </div></li>
+        <li class="part"><span class="mark">C</span><div>
+          <h3>Ear training</h3><span class="en">Call &amp; response</span>
+          <p>Repetición y reconocimiento de melodía, ritmo y armonía.</p>
+          <ul><li>Practica intervalos, acordes y dictados cortos cada día.</li><li>Canta lo que escuchas antes de tocarlo.</li></ul>
+          <a class="practice" href="/sight-melody">Practica aquí →</a>
+        </div></li>
+        <li class="part"><span class="mark">D</span><div>
+          <h3>Improvisación</h3><span class="en">Improvisation</span>
+          <p>Improvisarás sobre una pista. Se valora la musicalidad, no la velocidad.</p>
+          <ul><li>Repasa escalas mayores y sus modos, y arpegios.</li><li>Practica sobre blues y standards con backing tracks.</li><li>Cuenta una idea clara: frases cortas, espacio y desarrollo.</li></ul>
+          <a class="practice" href="/improvisation-lab">Practica con estas pistas →</a>
+        </div></li>
+        <li class="part"><span class="mark">E</span><div>
+          <h3>Entrevista</h3><span class="en">Interview</span>
+          <p>Una conversación en inglés sobre tu historia, tus metas y por qué quieres estudiar música.</p>
+          <ul><li>Prepara tus historias, no respuestas memorizadas.</li><li>Practica respondiendo en voz alta, en inglés.</li></ul>
+          <a class="practice" href="/interview-prep">Practica aquí →</a>
+        </div></li>
+      </ol>
+    </section>
+
+    <section>
+      <p class="eyebrow">Antes de tu audición</p>
+      <h2>Qué tener listo</h2>
+      <ul class="check" id="checklist">
+        <li><input type="checkbox" id="c1"><label for="c1"><strong>Instrumento afinado</strong><span>Cuerdas, parches, cañas o lo que uses, en buen estado y con repuestos.</span></label></li>
+        <li><input type="checkbox" id="c3"><label for="c3"><strong>Backing track</strong><span>Descargado en tu dispositivo, no dependas de internet.</span></label></li>
+        <li><input type="checkbox" id="c4"><label for="c4"><strong>Conexión y audio probados</strong><span>Cámara, micrófono y audífonos funcionando antes de conectarte.</span></label></li>
+        <li><input type="checkbox" id="c5"><label for="c5"><strong>Espacio tranquilo</strong><span>Sin ruido ni interrupciones durante la audición.</span></label></li>
+        <li><input type="checkbox" id="c6"><label for="c6"><strong>Calentamiento hecho</strong><span>Entra con 10–15 minutos de calentamiento previos.</span></label></li>
+        <li><input type="checkbox" id="c7"><label for="c7"><strong>Agua a la mano</strong><span>Y algo para anotar.</span></label></li>
+        <li><input type="checkbox" id="c8"><label for="c8"><strong>5 minutos antes</strong><span>Conéctate antes de que empiece tu horario.</span></label></li>
+      </ul>
+      <p class="tip"><strong>Trátalo como el día real.</strong> Vístete como irías a la audición, no pares si te equivocas y sigue tocando.</p>
+    </section>
+
+    <section>
+      <p class="eyebrow">Preguntas frecuentes</p>
+      <h2>FAQ</h2>
+      <div>
+        <details class="faq"><summary>¿Cómo reservo mi horario?</summary><div>Si pasaste el primer filtro, te llegó un correo de admisiones@emnlatam.com. Respóndelo con tus días y horas disponibles (hora Perú) y te confirmamos tu horario por correo, con el link de la llamada.</div></details>
+        <details class="faq"><summary>¿Cuánto dura y qué incluye?</summary><div>Dura 30 minutos e incluye las 5 partes: pieza, lectura a primera vista, ear training, improvisación y entrevista. Es por Google Meet, con el director Daniel Dávila.</div></details>
+        <details class="faq"><summary>¿Tiene algún costo?</summary><div>No, la audición no tiene costo.</div></details>
+        <details class="faq"><summary>¿Necesito una cuenta en la web de EMN?</summary><div>No. Todo llega por correo y las páginas de práctica están abiertas para ti.</div></details>
+        <details class="faq"><summary>¿Qué pieza debería tocar?</summary><div>Una de al menos 3 minutos que muestre lo mejor de tu técnica y que domines bien.</div></details>
+        <details class="faq"><summary>Soy baterista, ¿cómo funciona la improvisación para mí?</summary><div>Se espera que mantengas el groove sobre la forma de la canción y que hagas fills y solos con sentido musical. Practica tocando sobre la forma completa de un tema y llevando la cuenta de los compases.</div></details>
+        <details class="faq"><summary>¿Toda la audición es en inglés?</summary><div>Sí, como en Berklee. Si en algún momento te bloqueas, sigue adelante: lo importante es que te comuniques.</div></details>
+        <details class="faq"><summary>¿Qué pasa si me equivoco?</summary><div>Nada. Sigue tocando como lo harías en la audición real: recuperarte de un error también se evalúa.</div></details>
+        <details class="faq"><summary>¿Qué pasa después de la audición?</summary><div>Revisamos tus resultados y te escribimos con los siguientes pasos: el programa que mejor se ajusta a tu nivel y su costo final.</div></details>
+        <details class="faq"><summary>¿Y si no puedo asistir a mi horario?</summary><div>Escríbenos a <a href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a> lo antes posible para cambiarlo.</div></details>
+        <details class="faq"><summary>Vivo fuera de Perú, ¿qué hora es para mí?</summary><div>Los horarios siempre se publican en hora Perú (UTC−5). Conviértelos a tu zona horaria con anticipación.</div></details>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div><h2>¿Quieres audicionar con nosotros?</h2><p>Postula a EMN y te contactamos.</p></div>
+      <a href="https://forms.gle/mseXETCgZFccR4dKA" target="_blank" rel="noopener">Postula aquí</a>
+    </section>
+  </div>
+</main>
+
+<script>
+// Checklist: se recuerda en este navegador. La página es pública: no pide sesión.
+(function(){
+  const KEY = 'emn.simulacro.check';
+  let saved = [];
+  try{ saved = JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){}
+  document.querySelectorAll('#checklist input').forEach(i => {
+    i.checked = saved.includes(i.id);
+    i.addEventListener('change', () => {
+      const on = [...document.querySelectorAll('#checklist input:checked')].map(x => x.id);
+      try{ localStorage.setItem(KEY, JSON.stringify(on)); }catch(e){}
+    });
+  });
+  if(typeof emnInit === 'function') emnInit().catch(() => {});
+})();
+</script>
+</body>
+</html>
