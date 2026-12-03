@@ -98,7 +98,7 @@ function setView(v, query){
   adm.classList.toggle('in-view', !!v);
   document.querySelectorAll('[data-v]').forEach(b => { if(b.classList.contains('btn-a')) b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
   if(v){
-    const q = new URLSearchParams(query || ''); q.set('embed', '1');
+    const q = new URLSearchParams(query || ''); q.set('embed', '1'); q.set('v', '{{ site.time | date: '%s' }}');
     const src = `/${v}?${q}`;
     if(!frame.src.endsWith(src)) frame.src = src;
     scrollTo(0, 0); fit();
