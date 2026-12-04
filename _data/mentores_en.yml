@@ -1,0 +1,132 @@
+# English version of _data/mentores.yml — shown on /en/ and /en/mentores.
+# Same ids, same order and same photos (assets/img/mentores/<id>.*) as the Spanish file.
+# When you add or change a mentor in mentores.yml, do the same here.
+
+- id: diego-herrera
+  name: Diego Herrera
+  role: Music Mentor
+  summary: Peruvian saxophonist, composer and artist based in Boston. He studies at Berklee College of Music and is a Berklee Ambassador.
+  sections:
+    - title: Education
+      text: |
+        Diego Herrera is a Peruvian saxophonist, composer and artist based in Boston, known for a musical voice that blends contemporary jazz with Afro-Peruvian influences, Latin rhythms, smooth jazz and funk, building a sound of his own that balances cultural identity, harmonic sophistication and emotional connection.
+
+        He is currently studying at Berklee College of Music, where he develops composition and performance projects that fuse his Peruvian roots with a global vision of modern jazz. His academic training has strengthened his creative approach, allowing him to apply advanced concepts of harmony and arranging both in his original music and in ensemble and big band settings.
+    - title: Artistic Career
+      text: |
+        Diego Herrera's artistic career stands out for its early international reach and a direct connection with diverse audiences, establishing his presence on both academic and professional stages. He has completed two sold-out tours of Peru, confirming the strength of his music and his ability to draw an audience.
+
+        Internationally, he was selected to take part in Donald Glover's creative camp, an experience that strengthened his interdisciplinary approach and his understanding of the creative process at the highest artistic level. He is also a scholarship member of the Latin Grammy Cultural Foundation, a recognition given to musicians with artistic excellence and global potential.
+
+        His path includes a standout performance at the Ecuador Jazz Festival, one of the most important jazz gatherings in the region, where he shared the stage with top-level artists and presented music that unites cultural identity with a contemporary language.
+
+        Diego has been named a Berklee College of Music Ambassador, a role in which he represents the institution and actively helps spread high-level music education, supporting new generations of musicians in their training and career choices.
+
+- id: pia-ella
+  name: Pía Ella
+  role: Music Mentor
+  summary: Peruvian bassist, composer, arranger and music producer. She is in her final semester at Berklee College of Music and is an ambassador of the Latin Grammy Cultural Foundation.
+  sections:
+    - title: Education
+      text: |
+        Pia Ella is a Peruvian bassist, composer, arranger and music producer, known for her versatility and creativity in blending musical styles. She is currently in her final semester at Berklee College of Music, majoring in Contemporary Writing and Production, where she has developed a unique approach that combines sonic innovation with deep emotional expression.
+
+        Her training includes masterclasses and mentorships with outstanding bassists such as Luis Linares and Linda May Han Oh, as well as with Alexander Clements, composer and arranger for Cirque du Soleil shows, an experience that has enriched her artistic vision and her ability to turn every show into an impactful, memorable musical experience.
+    - title: Artistic Career
+      text: |
+        She has been recognized for her academic and artistic excellence as a Berklee College of Music scholarship recipient, and was selected two years in a row by the Latin Grammy Cultural Foundation, of which she is an ambassador. Her career combines live performance and studio work, establishing her as a model of professionalism and creativity in the contemporary music scene.
+
+        Committed to making women in music more visible, she is part of the first all-female Afro-Peruvian jazz band in Peru, and volunteers and teaches at Warmi Rock Camp, helping new generations of women musicians grow with excellence and passion.
+
+        With every composition and show, Pia Ella demonstrates exceptional technical and artistic mastery, building a musical language of her own that brings together innovation, identity and professional excellence.
+
+- id: mauricio-felix
+  name: Mauricio Félix
+  role: Music Mentor
+  photo_position: 36% top
+  summary: Composer, arranger and bassist from Lima, based in Boston. He graduated from Berklee College of Music in 2025 with a dual degree.
+  sections:
+    - title: Education
+      text: |
+        Mauricio Félix is a composer, arranger and bassist from Lima, Peru, who currently lives in Boston, Massachusetts. He works in styles such as Afro-Peruvian, Latin, folk, jazz and orchestral music, aiming to fuse his training with these genres to create a unique sound. He started playing electric bass at age 11 and studied with outstanding musicians in Lima. In 2021 he entered Berklee College of Music, where he trained in arranging, production and film scoring, while refining his technique with renowned bassists including Oscar Stagnaro and Lincoln Goines, among others.
+    - title: Artistic Career
+      text: |
+        He has composed music for the video games “The Oracle's Curse” (2023) and “Sprout” (2022), and has performed with many artists, including a show at Lake Eola Park for Tony Succar, playing with singer Isabel Iñigo. He has also taken part in festivals, tours and recordings for musicians such as Diego Herrera, Omar Valenzuela and Anticucho Studios, among others. He graduated from Berklee College of Music in 2025 with a dual degree in Contemporary Writing and Production and Film Scoring.
+
+- id: santiago-blanco
+  name: Santiago Blanco
+  role: Theory Teacher
+  summary: Argentine guitarist, composer and performer working across rock-pop, jazz and classical music. He is pursuing a Master's in Composition at UCA.
+  sections:
+    - title: Education
+      text: |
+        Santiago is an Argentine guitarist, composer and performer, known for his musical sensitivity and his constant search for a sonic identity within rock-pop, jazz and classical music.
+
+        He began studying classical guitar at age 8, a path that has been essential in shaping his musicality, his technique and his expressive relationship with sound.
+
+        He graduated from EMC (Escuela de Música Contemporánea) as a Professional Musician – Guitarist, training that consolidated his technical foundation, his stylistic language and his artistic judgment in contemporary music.
+
+        He is currently in the third year of a Master's in Composition at UCA, where he is deepening his work in music writing, orchestration and the development of his own compositional voice, focused on complete artistic creation.
+    - title: Artistic Career
+      text: |
+        His career brings together live performance, creative studio production and steady compositional work, shaping a guitar identity defined by a balance of energy, expressive refinement and depth of sound. He has more than six years of professional activity as a performer and more than five years of continuous teaching, experience that has strengthened both his artistic practice and his teaching.
+
+        Through his work as a composer and performer, Santiago explores the intersection between the language of contemporary rock and the harmonic sophistication of jazz, resulting in music with strong aesthetic and emotional character.
+
+        Committed to long-term artistic creation, he is currently producing and mixing songs for several projects in Buenos Aires and across Argentina, focusing his work on original pieces that integrate technique, formal design and musical storytelling, consolidating a coherent personal voice in today's contemporary music scene.
+
+- id: nicole-la-rosa
+  name: Nicole La Rosa
+  role: Music Mentor
+  summary: Singer and musician born in Callao, Peru. She received Berklee's Presidential Scholarship in 2024 and studies Performance.
+  sections:
+    - title: Education
+      text: |
+        Nicole La Rosa is a singer and musician born in the constitutional province of Callao, Peru. Since age 12 she has competed in singing competitions such as Perú Tiene Talento (finalist), Yo Soy Kids (finalist), Los 4 Finalistas (semifinalist) and La Voz Kids Perú (finalist).
+    - title: Artistic Career
+      text: |
+        She has experience singing jazz in big bands such as Doo Bah Jazz, in choirs such as Coro Cantaré, and collaborating with orchestras such as Zaperoko. Her most recent TV appearance was on the international competition Yo Me Llamo (Caracol, Colombia), performing as Amy Winehouse. She holds two technical degrees, one in music performance with a voice major and another in audio editing and recording, both from EMMAT (Berklee Global Partner, Bogotá, Colombia). In 2024 she received Berklee's Presidential Scholarship, one of its most important scholarships, and she is currently majoring in Performance.
+
+- id: jose-nakamine
+  name: Jose Nakamine
+  role: Music Mentor
+  summary: Guitarist and arranger from Trujillo, based in Boston. He studies Contemporary Writing & Production and Music Production & Engineering at Berklee College of Music.
+  sections:
+    - title: Education
+      text: |
+        Jose Nakamine is a guitarist and arranger from Trujillo, Peru, based in Boston. His artistic voice builds bridges between Peruvian and Latin American music and a solid classical background, developing a versatile, structured and expressive musical approach.
+
+        His academic training combines technical rigor with contemporary exploration. He is currently studying at Berklee College of Music, majoring in Contemporary Writing & Production and Music Production & Engineering. There he is deepening his work in contemporary writing, arranging, music production and sound design, integrating advanced technical tools with a clear aesthetic vision.
+
+        This training has given him a complete understanding of musical language, covering performance as well as composition, orchestration and production.
+    - title: Artistic Career
+      text: |
+        Professionally, Jose has built a career that combines live performance, studio work and interdisciplinary collaboration. He has performed many times with the Trujillo Symphony Orchestra, an experience that strengthened his reading, stylistic adaptability and ensemble playing.
+
+        His international reach includes performances on iconic stages such as Times Square, as well as recordings and productions with a range of musical projects, broadening his experience in the contemporary circuit.
+
+        His work stands out for an identity that combines Latin American roots, compositional sensitivity and technical mastery, shaping an artistic voice that connects tradition and modernity, both on stage and in the studio.
+
+- id: luz-yepez
+  name: Luz Yepez
+  role: Music Mentor
+  summary: Peruvian musician and producer from Cusco. On a full scholarship from Berklee, she studies Music Production & Engineering in Boston.
+  sections:
+    - title: Education
+      text: |
+        Luz Mayin, a Peruvian musician and producer, began her relationship with music at a very young age, encouraged by her father's support and her schooling, where she started on the violin. Her musical growth continued at the Leandro Alviña Music Institute in her hometown of Cusco, where she added singing to her artistic training.
+    - title: Artistic Career
+      text: |
+        At 15 she began preparing for Berklee College of Music. After not being accepted on her first attempt, she decided to strengthen her training by moving to Bogotá to study at Emmat, a Berklee Global Partner, where she graduated in performance and music production. After several years of preparation, she earned a full scholarship on her fourth application and moved to Boston, where she is currently in her fifth semester of the Music Production & Engineering (MP&E) program.
+
+- id: tania-garcia
+  name: Tania García
+  role: Music Mentor
+  summary: Vocalist, songwriter and performer born in Tenerife, Spain, trained in Spain and the United States.
+  sections:
+    - title: Education
+      text: |
+        Tania is a vocalist, songwriter and performer whose career began at age four in Tenerife, Spain. She grew up immersed in music, studying piano, percussion and voice while performing in choirs, orchestras and classical ensembles. As a teenager she was already singing with the Tenerife Youth Philharmonic Orchestra “Miguel Jaubert” and the Auditorio de Tenerife Choir, winning awards at international competitions in Portugal and Gran Canaria.
+    - title: Artistic Career
+      text: |
+        Born in Tenerife and trained in Spain and the United States, Tania has performed internationally with ensembles such as the Barcelona World's Music Ensemble and on stages such as the Berklee Performance Center. She combines all her influences, including jazz, soul and world music, with pop, creating a unique sound that crosses borders. Her vision as an artist is to deliver productions on par with today's leading pop artists, with a deep message about female empowerment and love in life, themes central to her work.

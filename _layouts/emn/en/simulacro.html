@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" class="emn-landing">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% include emn-favicon.html %}
+<title>EMN — Mock Audition</title>
+<meta name="description" content="This is what a Berklee audition is like: piece, sight-reading, ear training, improvisation and interview. How to prepare for your audition with EMN.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+<style>
+  /* Página pública (sin login): cómo es la audición de admisión de EMN, igual a una de Berklee. */
+  body{ background:var(--gray-100); font-family:var(--font-body); color:var(--ink); margin:0; }
+  .sim{ max-width:900px; margin:0 auto; padding:40px 24px 80px; }
+  .sim h1{ font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:clamp(32px,4.6vw,48px); letter-spacing:-.02em; margin:0 0 8px; }
+  .sim .lede{ margin:0 0 18px; color:var(--gray-700); max-width:62ch; font-size:16.5px; line-height:1.55; }
+  .sim .eyebrow{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--red); margin:0 0 8px; }
+  .facts{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 8px; }
+  .fact{ font-size:13px; font-weight:600; border:1px solid var(--gray-300); background:var(--paper); padding:6px 14px; border-radius:999px; }
+  .prep{ margin-top:44px; display:flex; flex-direction:column; gap:44px; }
+  .prep h2{ font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:clamp(24px,3.2vw,34px); letter-spacing:-.015em; margin:0 0 16px; }
+  .parts{ list-style:none; margin:0; padding:0; border-top:1px solid var(--gray-300); }
+  .part{ display:grid; grid-template-columns:48px minmax(0,1fr); gap:16px; padding:18px 0; border-bottom:1px solid var(--gray-300); }
+  .mark{ width:44px; height:44px; display:grid; place-items:center; border:2px solid var(--red); color:var(--red); border-radius:6px; font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:21px; }
+  .part h3{ margin:0; font-size:17px; }
+  .part .en{ display:block; font-size:11.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--gray-500); margin:2px 0 6px; }
+  .part p{ margin:0; line-height:1.55; }
+  .part ul{ margin:8px 0 0; padding-left:18px; color:var(--gray-700); line-height:1.5; }
+  .part a.practice{ display:inline-block; margin-top:10px; font-size:13.5px; font-weight:700; color:var(--red); text-decoration:none; border:1.5px solid var(--red); border-radius:999px; padding:6px 14px; }
+  .part a.practice:hover{ background:var(--red); color:#fff; }
+  .check{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
+  .check li{ background:var(--paper); border:1px solid var(--gray-300); border-radius:10px; padding:13px 15px; display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:start; }
+  .check input{ margin-top:4px; width:18px; height:18px; accent-color:var(--red); }
+  .check label{ cursor:pointer; }
+  .check strong{ display:block; }
+  .check span{ color:var(--gray-700); font-size:14px; line-height:1.45; }
+  .tip{ margin:16px 0 0; background:var(--red-tint); border-radius:10px; padding:14px 18px; line-height:1.55; }
+  details.faq{ border-bottom:1px solid var(--gray-300); }
+  details.faq:first-of-type{ border-top:1px solid var(--gray-300); }
+  details.faq summary{ cursor:pointer; list-style:none; padding:15px 34px 15px 0; font-weight:700; position:relative; }
+  details.faq summary::-webkit-details-marker{ display:none; }
+  details.faq summary::after{ content:"+"; position:absolute; right:4px; top:10px; font-size:24px; color:var(--red); transition:transform .2s; }
+  details.faq[open] summary::after{ transform:rotate(45deg); }
+  details.faq summary:focus-visible{ outline:2px solid var(--red); outline-offset:3px; border-radius:4px; }
+  details.faq > div{ padding:0 0 16px; color:var(--gray-700); max-width:64ch; line-height:1.6; }
+  details.faq a{ color:var(--red); font-weight:600; }
+  @media (prefers-reduced-motion:reduce){ details.faq summary::after{ transition:none; } }
+  [hidden]{ display:none !important; }
+  /* ---- reserva con link personal (?r=token) ---- */
+  .book{ margin-top:28px; background:var(--paper); border:2px solid var(--red); border-radius:var(--radius); padding:22px 24px; }
+  .book h2{ font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:26px; margin:0 0 4px; }
+  .book .sub{ margin:0 0 16px; color:var(--gray-700); font-size:14.5px; line-height:1.5; }
+  .bday{ padding:12px 0; border-top:1px solid var(--gray-100); }
+  .bday h3{ margin:0 0 8px; font-size:15px; }
+  .bday h3::first-letter{ text-transform:uppercase; }
+  .turns{ display:flex; flex-wrap:wrap; gap:8px; }
+  .turn{ border:1.5px solid var(--gray-300); background:var(--paper); border-radius:10px; padding:8px 12px; cursor:pointer; text-align:left; font-family:inherit; }
+  .turn:hover{ border-color:var(--red); }
+  .turn strong{ display:block; font-size:14.5px; }
+  .turn span{ display:block; font-size:11.5px; color:var(--gray-500); }
+  .mine{ background:var(--red-tint); border-radius:10px; padding:16px 18px; }
+  .mine strong{ font-size:18px; display:inline-block; }
+  .mine strong::first-letter{ text-transform:uppercase; }
+  .mine button{ margin-top:12px; border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:7px 14px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .mine button:hover{ border-color:var(--red); color:var(--red); }
+  .bmsg{ color:var(--gray-700); }
+  .welcome{ margin:0 0 18px; padding:0 0 16px; border-bottom:1px solid var(--gray-100); }
+  .welcome .kick{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--red); margin:0 0 6px; }
+  .welcome h2{ margin:0 0 8px; }
+  .welcome p{ margin:0 0 8px; line-height:1.55; color:var(--ink); }
+  .prev-note{ margin:0 0 14px; background:#FFF8E1; border:1px solid #E8C200; border-radius:8px; padding:8px 12px; font-size:13px; }
+</style>
+</head>
+<body>
+<!-- English copy of _layouts/emn/simulacro.html — keep both in sync. -->
+
+{% include emn-header.html %}
+
+<main class="sim">
+  <p class="eyebrow">EMN · Mock Audition</p>
+  <h1>This is what a Berklee audition is like</h1>
+  <p class="lede">Our admission audition is just like a Berklee one: the same 5 parts, in English and in real time. Here you can see what you will do and how to prepare.</p>
+  <div class="facts">
+    <span class="fact">30 minutes</span>
+    <span class="fact">In English</span>
+    <span class="fact">On Google Meet</span>
+    <span class="fact">With director Daniel Dávila</span>
+    <span class="fact">Free of charge</span>
+  </div>
+
+  <!-- Solo con link personal (?r=…): el postulante elige su horario -->
+  <section class="book" id="book" hidden></section>
+
+  <div class="prep">
+    <section>
+      <p class="eyebrow">What you will do</p>
+      <h2>The 5 parts of the audition</h2>
+      <ol class="parts">
+        <li class="part"><span class="mark">A</span><div>
+          <h3>Prepared piece</h3>
+          <p>A piece of at least 3 minutes that shows the best of your instrumental technique. Choose something you have mastered, not what you think the panel wants to hear.</p>
+          <ul><li>Play it from start to finish several times, without stopping for mistakes.</li><li>Have your backing track ready if you need one.</li></ul>
+        </div></li>
+        <li class="part"><span class="mark">B</span><div>
+          <h3>Sight-reading</h3>
+          <p>We will show you a score you have never seen. The exercises go from easy to hard.</p>
+          <ul><li>Before playing, check the time signature, key and tricky rhythms.</li><li>Keep the pulse even if you miss a note: rhythm matters more.</li></ul>
+          <a class="practice" href="/sight-melody">Practice here →</a>
+        </div></li>
+        <li class="part"><span class="mark">C</span><div>
+          <h3>Ear training</h3><span class="en">Call &amp; response</span>
+          <p>Repeating and recognizing melody, rhythm and harmony.</p>
+          <ul><li>Practice intervals, chords and short dictations every day.</li><li>Sing what you hear before you play it.</li></ul>
+          <a class="practice" href="/sight-melody">Practice here →</a>
+        </div></li>
+        <li class="part"><span class="mark">D</span><div>
+          <h3>Improvisation</h3>
+          <p>You will improvise over a track. Musicality is what counts, not speed.</p>
+          <ul><li>Review major scales, their modes, and arpeggios.</li><li>Practice over blues and standards with backing tracks.</li><li>Tell one clear idea: short phrases, space and development.</li></ul>
+          <a class="practice" href="/improvisation-lab">Practice with these tracks →</a>
+        </div></li>
+        <li class="part"><span class="mark">E</span><div>
+          <h3>Interview</h3>
+          <p>A conversation in English about your story, your goals and why you want to study music.</p>
+          <ul><li>Prepare your stories, not memorized answers.</li><li>Practice answering out loud, in English.</li></ul>
+          <a class="practice" href="/interview-prep">Practice here →</a>
+        </div></li>
+      </ol>
+    </section>
+
+    <section>
+      <p class="eyebrow">Before your audition</p>
+      <h2>What to have ready</h2>
+      <ul class="check" id="checklist">
+        <li><input type="checkbox" id="c1"><label for="c1"><strong>Instrument in tune</strong><span>Strings, drumheads, reeds or whatever you use, in good shape and with spares.</span></label></li>
+        <li><input type="checkbox" id="c3"><label for="c3"><strong>Backing track</strong><span>Downloaded to your device; don't depend on the internet.</span></label></li>
+        <li><input type="checkbox" id="c4"><label for="c4"><strong>Connection and audio tested</strong><span>Camera, microphone and headphones working before you join.</span></label></li>
+        <li><input type="checkbox" id="c5"><label for="c5"><strong>A quiet space</strong><span>No noise or interruptions during the audition.</span></label></li>
+        <li><input type="checkbox" id="c6"><label for="c6"><strong>Warm-up done</strong><span>Join after a 10–15 minute warm-up.</span></label></li>
+        <li><input type="checkbox" id="c7"><label for="c7"><strong>Water at hand</strong><span>And something to take notes with.</span></label></li>
+        <li><input type="checkbox" id="c8"><label for="c8"><strong>5 minutes early</strong><span>Join before your time slot starts.</span></label></li>
+      </ul>
+      <p class="tip"><strong>Treat it like the real day.</strong> Dress as you would for the audition, don't stop if you make a mistake, and keep playing.</p>
+    </section>
+
+    <section>
+      <p class="eyebrow">Frequently asked questions</p>
+      <h2>FAQ</h2>
+      <div>
+        <details class="faq"><summary>How do I book my time slot?</summary><div>If you passed the first filter, you received an email from admisiones@emnlatam.com with your personal link. Open it, choose a free time slot and you will get a confirmation email with the call link. You must book within 8 days of your invitation.</div></details>
+        <details class="faq"><summary>How long is it and what does it include?</summary><div>It lasts 30 minutes and includes all 5 parts: piece, sight-reading, ear training, improvisation and interview. It takes place on Google Meet, with director Daniel Dávila.</div></details>
+        <details class="faq"><summary>Does it cost anything?</summary><div>No, the audition is free.</div></details>
+        <details class="faq"><summary>Do I need an account on the EMN website?</summary><div>No. Everything arrives by email and the practice pages are open to you.</div></details>
+        <details class="faq"><summary>Which piece should I play?</summary><div>One of at least 3 minutes that shows the best of your technique and that you know well.</div></details>
+        <details class="faq"><summary>I am a drummer. How does improvisation work for me?</summary><div>You are expected to hold the groove over the form of the song and play fills and solos that make musical sense. Practice playing over the full form of a tune while keeping track of the bars.</div></details>
+        <details class="faq"><summary>Is the whole audition in English?</summary><div>Yes, just like at Berklee. If you get stuck at some point, keep going: what matters is that you communicate.</div></details>
+        <details class="faq"><summary>What if I make a mistake?</summary><div>Nothing happens. Keep playing as you would in the real audition: recovering from a mistake is also evaluated.</div></details>
+        <details class="faq"><summary>What happens after the audition?</summary><div>We review your results and write to you with the next steps: the program that best fits your level and its final cost.</div></details>
+        <details class="faq"><summary>What if I can't make my time slot?</summary><div>Open your personal link again, cancel your slot and choose another free one. If there are no slots left, email us at <a href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a>.</div></details>
+        <details class="faq"><summary>I live outside Peru. What time is it for me?</summary><div>Times are always published in Peru time (UTC−5). Convert them to your time zone in advance.</div></details>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+// Checklist: se recuerda en este navegador. La página es pública: no pide sesión.
+(function(){
+  const KEY = 'emn.simulacro.check';
+  let saved = [];
+  try{ saved = JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){}
+  document.querySelectorAll('#checklist input').forEach(i => {
+    i.checked = saved.includes(i.id);
+    i.addEventListener('change', () => {
+      const on = [...document.querySelectorAll('#checklist input:checked')].map(x => x.id);
+      try{ localStorage.setItem(KEY, JSON.stringify(on)); }catch(e){}
+    });
+  });
+  if(typeof emnInit === 'function') emnInit().catch(() => {});
+})();
+
+/* ---------- reserva con link personal: /simulacro?r=<token> ---------- */
+(function(){
+  const qs = new URLSearchParams(location.search);
+  const preview = qs.get('preview') === '1';            // vista previa para el equipo (Administrar > Mock Audition)
+  const token = qs.get('r');
+  if(!preview && (!token || !/^[0-9a-f-]{36}$/i.test(token))) return;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const PE = 5, DUR = 30;
+  const DIAS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MESES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const longDate = k => { const [y, m, d] = k.split('-').map(Number); return `${DIAS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${MESES[m - 1]} ${d}`; };
+  const instant = (k, h, mi) => { const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, h + PE, mi)); };
+  const tFmt = (dt, tz) => dt.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit', timeZone: tz });
+  const sameAsPeru = dt => tFmt(dt) === tFmt(dt, 'America/Lima') && dt.toLocaleDateString('en') === dt.toLocaleDateString('en', { timeZone: 'America/Lima' });
+  const box = $('#book'); box.hidden = false;
+  const errMsg = e => String(e?.message || e || 'Something went wrong.');
+  let st = null;
+
+  async function load(){
+    box.innerHTML = '<p class="bmsg">Loading your time slots…</p>';
+    const { data, error } = preview ? await emnSupabase.rpc('postulante_preview') : await emnSupabase.rpc('postulante_turnos', { p_token: token });
+    if(error){ box.innerHTML = `<p class="bmsg">${esc(errMsg(error))}</p>`; return; }
+    st = data; render();
+  }
+  // Bienvenida: se felicita de nuevo y se recuerda que todo el equipo de EMN es exalumno de Berklee.
+  const welcome = first => `${preview ? '<p class="prev-note"><strong>Preview:</strong> this is what an applicant invited today sees. The buttons do not book anything.</p>' : ''}
+    <div class="welcome"><p class="kick">EMN Admissions</p>
+      <h2>Congratulations, ${first}!</h2>
+      <p>You have started your path to Berklee. You passed the first filter and the next step is your audition with us.</p>
+      <p>Everyone at EMN is a Berklee alum: we went through this same process and we will be with you every step of the way.</p></div>`;
+  function render(){
+    const first = esc(String(st.nombre || '').split(' ')[0]);
+    if(st.mi){
+      const a = instant(st.mi.fecha, st.mi.hora, st.mi.minuto), b = new Date(a.getTime() + (st.mi.duracion || DUR) * 60e3);
+      box.innerHTML = welcome(first) + `<h2>Your audition is booked</h2><p class="sub"> The confirmation with the call link will arrive by email.</p>
+        <div class="mine"><strong>${esc(longDate(st.mi.fecha))}</strong><br>${tFmt(a, 'America/Lima')} – ${tFmt(b, 'America/Lima')} Peru time${sameAsPeru(a) ? '' : ` · your time: ${tFmt(a)} – ${tFmt(b)}`}
+        <br><button type="button" id="b-cancel">Cancel and choose another slot</button></div>`;
+      return;
+    }
+    if(st.vencido){ box.innerHTML = welcome(first) + `<p class="sub">The deadline to choose your slot has passed. Email us at <a href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a> and we will give you new dates.</p>`; return; }
+    const byDay = {};
+    (st.turnos || []).forEach(t => { (byDay[t.fecha] ||= []).push(t); });
+    const days = Object.keys(byDay).sort();
+    box.innerHTML = welcome(first) + `<h2>Choose your time slot</h2>
+      <p class="sub">Your audition lasts 30 minutes. You can choose until ${esc(longDate(st.hasta))}. Times are in Peru time, with your local time below.</p>
+      ${days.length ? days.map(k => `<div class="bday"><h3>${esc(longDate(k))}</h3><div class="turns">${byDay[k].map(t => {
+        const a = instant(k, t.hora, t.minuto);
+        return `<button type="button" class="turn" data-k="${k}" data-h="${t.hora}" data-m="${t.minuto}"><strong>${tFmt(a, 'America/Lima')}</strong>${sameAsPeru(a) ? '' : `<span>Your time: ${tFmt(a)}</span>`}</button>`;
+      }).join('')}</div></div>`).join('') : '<p class="bmsg">There are no free slots right now. Email us at <a href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a> and we will help you.</p>'}`;
+  }
+  async function reservar(k, h, m){
+    const a = instant(k, h, m);
+    if(preview) return emnAlert(`Preview: here the applicant would confirm ${longDate(k)} at ${tFmt(a, 'America/Lima')} (Peru time) and receive the confirmation email.`);
+    if(!(await emnConfirm(`Book your audition on ${longDate(k)} at ${tFmt(a, 'America/Lima')} (Peru time)?`, { yesLabel: 'Book', noLabel: 'Cancel' }))) return;
+    const { data, error } = await emnSupabase.rpc('postulante_reservar', { p_token: token, p_fecha: k, p_hora: h, p_minuto: m });
+    if(error){ await load(); return emnAlert(errMsg(error)); }
+    let sent = false;
+    try{ const r = await emnSupabase.functions.invoke('mock-audition-email', { body: { slot_id: data.id, token } }); sent = !!r.data?.ok; }catch(e){}
+    await load();
+    emnAlert(sent ? 'Done! We sent you an email with your time slot and the call link.'
+                  : 'Done! Your slot is booked. We could not send the confirmation email right now; we will write to you with the call link.');
+  }
+  async function cancelar(){
+    if(!(await emnConfirm('Cancel your slot? It will be freed for someone else and you can choose another one.', { yesLabel: 'Cancel slot', noLabel: 'Keep it' }))) return;
+    try{ await emnSupabase.functions.invoke('mock-audition-email', { body: { action: 'cancel', token } }); }catch(e){}   // borra su evento de Google Calendar
+    const { error } = await emnSupabase.rpc('postulante_cancelar', { p_token: token });
+    if(error) emnAlert(errMsg(error));
+    load();
+  }
+  box.addEventListener('click', e => {
+    const t = e.target.closest('.turn'); if(t) return reservar(t.dataset.k, Number(t.dataset.h), Number(t.dataset.m));
+    if(e.target.closest('#b-cancel')) cancelar();
+  });
+  load();
+})();
+</script>
+</body>
+</html>

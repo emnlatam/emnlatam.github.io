@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en" class="emn-landing">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% include emn-favicon.html %}
+<title>EMN: School of Music and Business</title>
+<meta name="description" content="EMN: School of Music and Business — free tools to prepare for Berklee with a scholarship.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+</head>
+<body>
+<div class="wrap">
+
+{% include emn-header.html variant="dark" %}
+
+  {% comment %} English copy of _layouts/emn/index.html — keep both in sync. Fondo del inicio: el video assets/videos/emnvideohead.mp4 (si no existe, el primer .mp4 de esa carpeta) y, mientras carga, la imagen assets/img/hero-poster.jpg. Sin nada de eso queda el degradado. {% endcomment %}
+  {% assign hero_video = site.static_files | where: "basename", "emnvideohead" | first %}
+  {% unless hero_video %}{% assign hero_video = site.static_files | where: "extname", ".mp4" | where_exp: "f", "f.path contains '/assets/videos/'" | first %}{% endunless %}
+  {% assign hero_poster = site.static_files | where: "basename", "hero-poster" | first %}
+  <section class="hero-dark{% if hero_video or hero_poster %} hero-dark--media{% endif %}"{% if hero_poster %} style="--hero-poster: url('{{ hero_poster.path }}')"{% endif %}>
+    {% if hero_video %}<video class="hero-dark__video" data-src="{{ hero_video.path | uri_escape }}" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>{% endif %}
+    <div class="hero-dark__inner">
+      <p class="hero-dark__eyebrow">Berklee scholarship students helping you win yours too.</p>
+      <h1>Be one of them.</h1>
+      <p class="hero-dark__sub">The first online academy that prepares you to apply to Berklee, created by Berklee students and graduates.</p>
+    </div>
+    {% assign hero_photo = site.static_files | where: "path", "/assets/img/hero.png" | first %}
+    {% if hero_photo %}<img class="hero-dark__photo" src="/assets/img/hero.png" alt="">{% endif %}
+  </section>
+
+  <div class="cta-bar" role="region" aria-label="Free assessment">
+    <p>Get a free assessment and a work plan for your Berklee audition.</p>
+    <a href="https://calendly.com/emnperu/30min" class="cta-bar__btn" target="_blank" rel="noopener">Book now</a>
+  </div>
+
+  <main>
+
+    <section class="section section--wide">
+      <div class="section--wide__text">
+      <p class="section__eyebrow">The numbers don't lie.</p>
+      <h2 class="section__title section__title--feature">The cost of not preparing properly for Berklee</h2>
+      <div class="stats">
+        <div class="stat">
+          <p class="stat__label">Cost of the full degree</p>
+          <p class="stat__figure stat__figure--muted">$418,400</p>
+        </div>
+        <div class="stat__arrow" aria-hidden="true">→</div>
+        <div class="stat">
+          <p class="stat__label">With complete preparation</p>
+          <p class="stat__figure stat__figure--red">$14,000</p>
+        </div>
+      </div>
+      <p class="section__body">The total cost of a Berklee degree can reach $418,400. However, complete, personalized preparation can help you significantly reduce the final cost of your education. See how the right strategy can make the difference.</p>
+      </div>
+      <figure>
+        <img src="/assets/img/berkleeCost.png" alt="Cost comparison: a full Berklee degree versus the cost with a scholarship.">
+      </figure>
+    </section>
+
+    <div class="m-bleed">
+      {% include emn-mentores.html title="Mentors" subtitle="Meet the people who will prepare you to get into your dream university" %}
+    </div>
+
+    <div class="band--gray band--wide">
+      <section class="section section--wide section--audition">
+        <div class="section--wide__text">
+          <p class="section__eyebrow">The most important part</p>
+          <h2 class="section__title section__title--feature">The audition</h2>
+          <p class="section__body">That is where you will have the chance to win the biggest scholarship of your whole career. We explain it to you.</p>
+        </div>
+        <figure>
+          <img src="/assets/img/auditionParts.png" alt="The 5 parts of the Berklee audition: Piece Presentation, Ear Training, Sight-Reading, Improvisation and Interview.">
+        </figure>
+      </section>
+    </div>
+
+    <div class="sim-banner">
+      <p class="sim-banner__text">See what a Berklee audition would be like here</p>
+      <a href="/en/simulacro" class="sim-banner__btn">Mock Audition</a>
+    </div>
+
+    <section class="apps-banner" aria-label="EMN apps">
+      <div class="apps-banner__inner">
+        <p class="apps-banner__text">EMN built its own apps to modernize music education in Latin America. <strong>Start practicing right now with our apps!</strong></p>
+        <a href="/en/practice-lab" class="apps-banner__btn">Go to Practice Lab</a>
+      </div>
+    </section>
+
+    <section class="section section--services">
+      <p class="section__eyebrow">What we offer</p>
+      <h2 class="section__title section__title--feature">Specialized classes and mentoring</h2>
+      <p class="section__body">We offer classes and mentoring built around each stage of the Berklee admission process. We guide our students step by step, developing the skills they need to strengthen their profile and prepare them to compete for a scholarship.</p>
+
+      <div class="services">
+        <article class="service">
+          <h3>Audio &amp; Sight-Read</h3>
+          <p class="service__tag">Private or group class</p>
+          <p>We train your ear for the skills you will need in your audition, along with your sight-reading. You will also get access to our web app to complement and reinforce your training.</p>
+        </article>
+        <article class="service">
+          <h3>Piece Preparation &amp; Improvisation</h3>
+          <p class="service__tag">Clase individual</p>
+          <p>Together we choose the right piece, using the criteria that will make your performance shine. We also develop your jazz improvisation skills and teach you to apply them to the style of music you choose.</p>
+        </article>
+        <article class="service">
+          <h3>Interview Preparation</h3>
+          <p class="service__tag">Clase individual</p>
+          <p>Using our question bank based on the interview process, we prepare you step by step to share your story, goals and experience in an authentic, clear and solid way, showing your artistic potential.</p>
+        </article>
+        <article class="service">
+          <h3>Individual Advising</h3>
+          <p>We work on the complete development of your artist profile, including social media, press, TV, your CV, volunteering and other experiences relevant to your admission. We also answer your questions about Berklee, life in Boston, costs, scholarships and every other part of the process.</p>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  {% comment %} Partners: datos en _data/partners.yml, logos en assets/img/partners/<id>.png {% endcomment %}
+  <section class="partners" aria-labelledby="partners-title">
+    <h2 id="partners-title" class="partners__title">Our partners</h2>
+    <ul class="partners__list">
+      {% for p in site.data.partners %}
+      {% assign logo_name = p.logo | default: p.id %}
+      {% assign logo = site.static_files | where: "basename", logo_name | where_exp: "f", "f.path contains '/assets/img/'" | first %}
+      <li class="partner">
+        {% if p.url %}<a class="partner__link" href="{{ p.url }}" target="_blank" rel="noopener" aria-label="{{ p.name }}">{% else %}<div class="partner__link">{% endif %}
+          {% if logo %}<span class="partner__logo"><img src="{{ logo.path }}" alt="" loading="lazy"></span>{% endif %}
+          <span class="partner__name">{{ p.name }}</span>
+          <span class="partner__desc">{{ p.description_en | default: p.description }}</span>
+        {% if p.url %}</a>{% else %}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% comment %} Fondo del cierre: la imagen assets/img/boston.(avif/jpg/png/webp). Sin imagen queda el degradado. {% endcomment %}
+  {% assign boston = site.static_files | where: "basename", "boston" | first %}
+  <section class="end-cta" aria-labelledby="end-cta-title"{% if boston %} style="--end-img: url('{{ boston.path }}')"{% endif %}>
+    <div class="end-cta__inner">
+      <h2 id="end-cta-title" class="end-cta__title">The audition can change your life forever.</h2>
+      <p class="end-cta__ask">Are you ready?</p>
+      <button type="button" class="end-cta__btn" data-open-apply>Apply</button>
+      <div class="end-cta__contact">
+        <a class="end-cta__mail" href="mailto:admisiones@emnlatam.com">admisiones@emnlatam.com</a>
+        <ul class="end-cta__social" aria-label="EMN social media">
+          <li><a href="https://www.instagram.com/emn.latam/" target="_blank" rel="noopener" aria-label="EMN on Instagram">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+          </a></li>
+          <li><a href="https://www.linkedin.com/company/110436624/" target="_blank" rel="noopener" aria-label="EMN on LinkedIn">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.94 5a2 2 0 1 1-4-.002 2 2 0 0 1 4 .002zM7 8.48H3V21h4V8.48zm6.32 0H9.34V21h3.94v-6.57c0-3.66 4.77-4 4.77 0V21H22v-7.93c0-6.17-7.06-5.94-8.72-2.91l.04-1.68z"/></svg>
+          </a></li>
+          <li><a href="https://www.tiktok.com/@emn.latam" target="_blank" rel="noopener" aria-label="EMN on TikTok">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+          </a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <dialog class="apply" id="apply" aria-labelledby="apply-title">
+    <form class="apply__form" id="apply-form" novalidate>
+      <button type="button" class="apply__close" data-close-apply aria-label="Close">✕</button>
+      <h2 id="apply-title" class="apply__title">Apply to EMN</h2>
+      <p class="apply__lead">Fill in these details and we will contact you with your free assessment.</p>
+
+      <label class="apply__field"><span>First and last name</span>
+        <input type="text" name="nombre" autocomplete="name" maxlength="120" required></label>
+      <label class="apply__field"><span>Email</span>
+        <input type="email" name="correo" autocomplete="email" maxlength="200" required></label>
+      <label class="apply__field"><span>WhatsApp</span>
+        <input type="tel" name="whatsapp" autocomplete="tel" maxlength="40" placeholder="+51 986 658 866" required></label>
+      <label class="apply__field"><span>Video of you playing</span>
+        <input type="text" name="video" maxlength="500" placeholder="Paste a link to a video of you playing (YouTube, Drive…)" required></label>
+      <input type="text" name="sitio" class="apply__hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <p class="apply__msg" id="apply-msg" role="alert" hidden></p>
+      <button type="submit" class="apply__submit" id="apply-submit">Send application</button>
+      <p class="apply__note">We will only use your details to contact you.</p>
+    </form>
+
+    <div class="apply__done" id="apply-done" hidden>
+      <p class="apply__check" aria-hidden="true">✓</p>
+      <h2 class="apply__title">We received your application!</h2>
+      <p class="apply__lead">Thank you for applying. We will message you soon on the WhatsApp number you gave us.</p>
+      <button type="button" class="apply__submit" data-close-apply>Close</button>
+    </div>
+  </dialog>
+
+  {% include emn-footer.html %}
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const items = document.querySelectorAll('.emn-nav__item');
+
+  items.forEach((item) => {
+    const caret = item.querySelector('.emn-nav__caret');
+    if (!caret) return;
+
+    caret.addEventListener('click', (e) => {
+      e.preventDefault();
+      const isOpen = item.classList.contains('is-open');
+      items.forEach((i) => i.classList.remove('is-open'));
+      if (!isOpen) {
+        item.classList.add('is-open');
+        caret.setAttribute('aria-expanded', 'true');
+      } else {
+        caret.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    items.forEach((item) => {
+      if (!item.contains(e.target)) {
+        item.classList.remove('is-open');
+        const caret = item.querySelector('.emn-nav__caret');
+        if (caret) caret.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      items.forEach((item) => item.classList.remove('is-open'));
+    }
+  });
+});
+
+// The hero video is heavy (~34 MB): phones, "reduce motion" and data-saver
+// users skip it and just get the dark gradient.
+(() => {
+  const v = document.querySelector('.hero-dark__video');
+  if (!v) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(min-width: 760px)').matches || navigator.connection?.saveData) return;
+  v.addEventListener('playing', () => v.classList.add('is-ready'), { once: true });
+  v.src = v.dataset.src;
+  v.play().catch(() => {});
+})();
+
+// "Postula" opens a short form; each postulación is saved in Supabase
+// (table `postulaciones`, insert-only for visitors).
+(() => {
+  const dlg = document.getElementById('apply');
+  const openers = document.querySelectorAll('[data-open-apply]');
+  if (!dlg) return;
+  // Very old browsers without <dialog>: keep the old destination.
+  if (typeof dlg.showModal !== 'function') {
+    openers.forEach((b) => b.addEventListener('click', () => { location.href = '/feedback'; }));
+    return;
+  }
+  const form = document.getElementById('apply-form'), done = document.getElementById('apply-done');
+  const msg = document.getElementById('apply-msg'), submit = document.getElementById('apply-submit');
+  const fail = (t, field) => { msg.textContent = t; msg.hidden = false; if (field) form.elements[field].focus(); };
+
+  openers.forEach((b) => b.addEventListener('click', () => {
+    form.hidden = false; done.hidden = true; msg.hidden = true;
+    dlg.showModal();
+    form.elements.nombre.focus();
+  }));
+  dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-close-apply]')) dlg.close(); });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msg.hidden = true;
+    const f = Object.fromEntries(new FormData(form));
+    const nombre = f.nombre.trim(), correo = f.correo.trim(), whatsapp = f.whatsapp.trim();
+    let video = f.video.trim();
+    if (!/\S+\s+\S+/.test(nombre)) return fail('Please enter your first and last name.', 'nombre');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return fail('Please enter a valid email.', 'correo');
+    if (whatsapp.replace(/\D/g, '').length < 7) return fail('Please enter your WhatsApp number, with your country code.', 'whatsapp');
+    if (video.length < 3) return fail('Please paste the link to your video playing.', 'video');
+    if (!/^https?:\/\//i.test(video) && /^[\w.-]+\.[a-z]{2,}/i.test(video)) video = 'https://' + video;
+
+    if (f.sitio) { form.hidden = true; done.hidden = false; return; } // honeypot: bots get a fake success
+    submit.disabled = true; submit.textContent = 'Sending…';
+    const { error } = await emnSupabase.from('postulaciones').insert({ nombre, correo, whatsapp, video });
+    submit.disabled = false; submit.textContent = 'Send application';
+    if (error) {
+      console.error(error);
+      return fail('We could not send your application. Please try again or message us on WhatsApp.');
+    }
+    form.reset(); form.hidden = true; done.hidden = false;
+  });
+})();
+
+emnInit();
+</script>
+</body>
+</html>

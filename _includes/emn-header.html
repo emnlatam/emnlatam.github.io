@@ -1,27 +1,43 @@
+{% comment %}
+  Header compartido. Idioma: las páginas en inglés llevan `lang: en` y `es_url` en su front matter;
+  las páginas en español con versión en inglés llevan `en_url`. El botón ES / EN salta a la otra versión
+  (sin versión en inglés, EN lleva al inicio en inglés /en/).
+{% endcomment %}
+{% if page.lang == 'en' %}{% assign en = true %}{% else %}{% assign en = false %}{% endif %}
 <header class="emn-header{% if include.variant == 'dark' %} emn-header--dark{% endif %}">
   <div class="emn-header__inner">
-    <a href="/emn" class="emn-logo" aria-label="EMN — Inicio">
+    <a href="{% if en %}/en/{% else %}/emn{% endif %}" class="emn-logo" aria-label="{% if en %}EMN — Home{% else %}EMN — Inicio{% endif %}">
       <img src="/assets/img/emn-logo.png" alt="EMN logo">
     </a>
     <div class="emn-m-bar">
       <span class="emn-m-name"></span>
     </div>
-    <button type="button" class="emn-burger" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span><span></span></button>
+    <div class="emn-lang" role="group" aria-label="{% if en %}Language{% else %}Idioma{% endif %}">
+      {% if en %}<a href="{{ page.es_url | default: '/emn/' }}" class="emn-lang__opt" lang="es" hreflang="es" data-emn-lang="es">ES</a>{% else %}<span class="emn-lang__opt is-active" aria-current="true">ES</span>{% endif %}
+      <span class="emn-lang__sep" aria-hidden="true">/</span>
+      {% if en %}<span class="emn-lang__opt is-active" aria-current="true">EN</span>{% else %}<a href="{{ page.en_url | default: '/en/' }}" class="emn-lang__opt" lang="en" hreflang="en" data-emn-lang="en">EN</a>{% endif %}
+    </div>
+    <button type="button" class="emn-burger" aria-label="{% if en %}Open menu{% else %}Abrir menú{% endif %}" aria-expanded="false"><span></span><span></span><span></span></button>
     <nav class="emn-nav">
       <div class="emn-nav__item emn-nav__item--pl">
-        <a href="/practice-lab" class="emn-nav__link{% if page.url == '/practice-lab' or page.url == '/feedback' or page.url == '/improvisation-lab' %} is-active{% endif %}">Practice Lab</a>
-        <button class="emn-nav__caret" aria-label="Abrir submenú de Practice Lab" aria-expanded="false">&#9662;</button>
+        <a href="{% if en %}/en/practice-lab{% else %}/practice-lab{% endif %}" class="emn-nav__link{% if page.url == '/practice-lab' or page.url == '/en/practice-lab' or page.url == '/feedback' or page.url == '/improvisation-lab' %} is-active{% endif %}">Practice Lab</a>
+        <button class="emn-nav__caret" aria-label="{% if en %}Open Practice Lab submenu{% else %}Abrir submenú de Practice Lab{% endif %}" aria-expanded="false">&#9662;</button>
         <div class="emn-nav__dropdown">
           <a href="/sight-melody" class="emn-nav__dropdown-item">Sight-Read &amp; Audio Practice</a>
           <a href="/interview-prep" class="emn-nav__dropdown-item">Interview Prep</a>
           <a href="/improvisation-lab" class="emn-nav__dropdown-item">Improvisation Lab</a>
-          <span class="emn-nav__dropdown-item is-disabled">Berklee Piece <span class="soon">Pronto</span></span>
-          <a href="/feedback" class="emn-nav__dropdown-item">Obtén Feedback</a>
+          <span class="emn-nav__dropdown-item is-disabled">Berklee Piece <span class="soon">{% if en %}Soon{% else %}Pronto{% endif %}</span></span>
+          <a href="/feedback" class="emn-nav__dropdown-item">{% if en %}Get Feedback{% else %}Obtén Feedback{% endif %}</a>
         </div>
       </div>
+      {% if en %}
+      <a href="/en/mentores" class="emn-nav__link{% if page.url == '/en/mentores' %} is-active{% endif %}">Mentors</a>
+      <a href="/en/nosotros" class="emn-nav__link{% if page.url == '/en/nosotros' %} is-active{% endif %}">About us</a>
+      {% else %}
       <a href="/mentores" class="emn-nav__link{% if page.url == '/mentores' %} is-active{% endif %}">Mentores</a>
       <a href="/nosotros" class="emn-nav__link{% if page.url == '/nosotros' %} is-active{% endif %}">Nosotros</a>
-      <a href="/cursos" class="emn-nav__link emn-nav__link--cta" hidden>Cursos</a>
+      {% endif %}
+      <a href="/cursos" class="emn-nav__link emn-nav__link--cta" hidden>{% if en %}Courses{% else %}Cursos{% endif %}</a>
     </nav>
   </div>
 </header>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" class="emn-landing">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% include emn-favicon.html %}
+<title>About us — EMN</title>
+<meta name="description" content="The story of Daniel Dávila, founder of Berklee Peru and EMN: how the alliances with Berklee, MIT and Harvard were built, and why we want more Latinos to get into Berklee with a scholarship.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+</head>
+<body>
+<!-- English copy of _layouts/emn/nosotros.html — keep both in sync. -->
+<div class="wrap">
+
+  {% comment %} Fondo del banner: assets/img/nosotros-hero.jpg (versión liviana de berkleeperu_gente.png). {% endcomment %}
+  {% assign hero = site.static_files | where: "basename", "nosotros-hero" | first %}
+  <div class="m-hero m-hero--story"{% if hero %} style="--m-hero-img: url('{{ hero.path }}')"{% endif %}>
+    {% include emn-header.html variant="dark" %}
+    <div class="m-hero__inner">
+      <p class="m-hero__lead">About us</p>
+      <h1>From Berklee Peru to EMN</h1>
+      <a href="#historia" class="m-hero__btn">Read the story</a>
+    </div>
+  </div>
+
+  <main class="m-main n-main">
+
+    {% comment %} Foto: guarda assets/img/danyfoto2.png (o .jpg / .jpeg / .png / .webp). Sin foto se muestran las iniciales. {% endcomment %}
+    {% assign foto = site.static_files | where: "basename", "danyfoto2" | first %}
+    <section class="n-intro" id="presentacion">
+      <div class="n-intro__photo">
+        {% if foto %}<img src="{{ foto.path }}" alt="Daniel Dávila, founder of EMN">{% else %}<span aria-hidden="true">DD</span>{% endif %}
+      </div>
+      <div class="n-intro__text">
+        <p class="n-kicker">Introduction</p>
+        <h2 class="n-title">Daniel Dávila</h2>
+        <p class="n-intro__role">Founder and CEO of EMN · Founder of Berklee Peru</p>
+        <div class="n-prose">
+          <p>I am Peruvian and a graduate of Berklee College of Music in Boston, where I studied Music Business Management and XR Electronic Production &amp; Sound Design. Today I lead the School of Music and Business (EMN) and AMBRA Live Productions, and I am a mentor at MIT's E for All.</p>
+          <p>My mission is simple: help more Latin musicians get into Berklee with a scholarship and grow as professionals.</p>
+        </div>
+        <ul class="n-intro__tags">
+          <li>Berklee College of Music</li>
+          <li>MIT · E for All</li>
+          <li>Harvard XR</li>
+          <li>AMBRA Live</li>
+        </ul>
+      </div>
+    </section>
+
+    {% comment %} Primeros colaboradores: se editan en _data/colaboradores.yml; fotos en assets/img/<id>.* {% endcomment %}
+    <section class="n-story n-collab">
+      <p class="n-kicker">First collaborators</p>
+      <h2 class="n-title n-title--sm">The people who pushed the initiative forward in its first steps</h2>
+      <div class="n-collab__list">
+        {% for c in site.data.colaboradores %}
+        {% assign foto = site.static_files | where: "basename", c.id | first %}
+        <article class="n-person">
+          <div class="n-person__photo">{% if foto %}<img src="{{ foto.path }}" alt="{{ c.name }}" loading="lazy">{% else %}<span aria-hidden="true">{{ c.name | slice: 0, 1 }}</span>{% endif %}</div>
+          <div>
+            <h3>{{ c.name }}</h3>
+            <p class="n-person__role">{{ c.role_en | default: c.role }}</p>
+            <p>{{ c.bio_en | default: c.bio }}</p>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="n-story" id="historia">
+      <p class="n-kicker">Our story</p>
+      <h2 class="n-title">It all started with one idea: bringing Berklee's Latin community together</h2>
+      <div class="n-prose">
+        <p>I am Daniel Dávila, founder of EMN. I came to Berklee College of Music in Boston to study Music Business Management and XR Electronic Production &amp; Sound Design, and I soon realized something: there was enormous Latin talent, but it was scattered. Everyone had arrived on their own, with no community connecting them to the opportunities Boston offers. And something else was missing: a business mindset that would put that talent to work alongside companies, clubs and organizations, both in Peru and abroad.</p>
+        <p>That is why, in 2022, I founded Berklee Peru. What started as a group of friends became, with a team of 12 people, the largest Latin American club at Berklee. With it we organized events, built our own marketing strategy and even made it onto national TV in Peru. From the start I saw it as a business platform, not just a club: a place where students, companies and organizations could work together.</p>
+      </div>
+    </section>
+
+    <section class="n-block n-block--alt">
+      <div class="n-block__inner">
+        <img class="n-block__logo" src="/assets/img/berkleeperulogo.png" alt="Berklee Peru logo" loading="lazy">
+        <div>
+          <p class="n-kicker">2022 – 2024</p>
+          <h2 class="n-title n-title--sm">Berklee Peru and the Latin clubs</h2>
+          <div class="n-prose">
+            <p>Being close to Berklee's Latin clubs taught me that a united community opens doors no student can open alone. We learned to work together, to share contacts and to support each other across countries.</p>
+            <p>That same path led me to build bridges outside Berklee: we created alliances with Harvard and MIT, two universities just minutes away that almost never connected with the Latin music community. That is how I learned that business, at home and abroad, is built when companies, clubs and organizations all work together.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="n-story">
+      <p class="n-kicker">Our path in Boston</p>
+      <h2 class="n-title n-title--sm">Collaborations with Berklee, Harvard and MIT</h2>
+      <div class="n-cards">
+        <article class="n-card">
+          <h3>MIT</h3>
+          <p>Mentor at E for All, supporting Latino-led startups with product strategy, sales and growth. I was also a judge and mentor at MIT Reality Hack, alongside leaders from Apple, Meta and STYLY.</p>
+        </article>
+        <article class="n-card">
+          <h3>Harvard</h3>
+          <p>Co-organizer of the Harvard XR event: speaker outreach, university partnerships and programming around AI, XR and emerging technologies.</p>
+        </article>
+        <article class="n-card">
+          <h3>Berklee</h3>
+          <p>I worked in Berklee's Music Business office on PR strategy and marketing campaigns for artists, and today I run AMBRA Live Productions, with ensembles of Berklee talent for corporate and cultural events.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="n-block n-block--dark">
+      <div class="n-block__inner n-block__inner--center">
+        <p class="n-kicker n-kicker--light">Today</p>
+        <h2 class="n-title n-title--sm n-title--light">More Latinos getting into Berklee, with a scholarship</h2>
+        <div class="n-prose n-prose--light">
+          <p>Those alliances showed me that the problem is not talent, but access. That is why, in 2026, I founded the School of Music and Business (EMN): a preparation system for applying to Berklee, with personalized online mentoring, created by Berklee students and graduates.</p>
+          <p>We want more Latin musicians to get into Berklee with a scholarship, grow as professionals and, together with companies, clubs and organizations at home and abroad, improve the Latin music industry. Every student who gets in opens the way for the next one.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="n-cta">
+      <h2 class="n-title n-title--sm">Do you want to be next?</h2>
+      <p>Let's talk about your process. The first assessment is free.</p>
+      <div class="n-cta__btns">
+        <a class="n-btn n-btn--red" href="https://calendly.com/emnperu/30min" target="_blank" rel="noopener">Book a free assessment</a>
+        <a class="n-btn" href="/en/mentores">Meet the mentors</a>
+      </div>
+    </section>
+
+  </main>
+
+  {% include emn-footer.html %}
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const items = document.querySelectorAll('.emn-nav__item');
+  items.forEach((item) => {
+    const caret = item.querySelector('.emn-nav__caret');
+    if (!caret) return;
+    caret.addEventListener('click', (e) => {
+      e.preventDefault();
+      const isOpen = item.classList.contains('is-open');
+      items.forEach((i) => i.classList.remove('is-open'));
+      item.classList.toggle('is-open', !isOpen);
+      caret.setAttribute('aria-expanded', String(!isOpen));
+    });
+  });
+  document.addEventListener('click', (e) => {
+    items.forEach((item) => { if (!item.contains(e.target)) item.classList.remove('is-open'); });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') items.forEach((i) => i.classList.remove('is-open'));
+  });
+});
+
+emnInit();
+</script>
+</body>
+</html>

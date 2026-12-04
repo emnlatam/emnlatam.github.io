@@ -6,20 +6,24 @@
 #   o .svg). Si todavía no hay logo, se muestra el nombre en texto grande.
 #   logo (opcional): nombre del archivo del logo, sin extensión, si no es igual al
 #     id (ejemplo: logo: berkleeperulogo busca assets/img/berkleeperulogo.png).
+#   description_en: la descripción en inglés (para /en/).
 #   url (opcional): si la pones, toda la tarjeta es un enlace.
 
 - id: garcia-consulting
   name: Garcia Consulting
   description: Empresa especializada en asesoría migratoria y papeleos para estudiar en Boston y Estados Unidos.
+  description_en: Immigration advisory and paperwork for studying in Boston and the United States.
   url: https://www.instagram.com/garciaconsultingllc/
 
 - id: berklee-peru
   name: Berklee Peru
   logo: berkleeperulogo
   description: Club oficial peruano de Berklee.
+  description_en: Berklee's official Peruvian club.
   url: https://www.instagram.com/berkleeperu/
 
 - id: labs
   name: Labs
   description: Club oficial latino de Berklee.
+  description_en: Berklee's official Latin club.
   url: https://www.instagram.com/labsberklee/

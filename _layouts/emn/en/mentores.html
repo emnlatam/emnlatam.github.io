@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" class="emn-landing">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% include emn-favicon.html %}
+<title>Mentors — EMN</title>
+<meta name="description" content="Meet the EMN mentors: Berklee students and graduates who will prepare you through your process.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+</head>
+<body>
+<!-- English copy of _layouts/emn/mentores.html — keep both in sync. -->
+<div class="wrap">
+
+  {% comment %} Fondo del banner: guarda una imagen como assets/img/mentores-hero.jpg (o .png / .webp). {% endcomment %}
+  {% assign hero = site.static_files | where: "basename", "mentores-hero" | first %}
+  <div class="m-hero"{% if hero %} style="--m-hero-img: url('{{ hero.path }}')"{% endif %}>
+    {% include emn-header.html variant="dark" %}
+    <div class="m-hero__inner">
+      <h1 class="m-hero__title">Meet the mentors who will prepare you through your process</h1>
+      <a href="#mentores" class="m-hero__btn">Meet all the mentors</a>
+    </div>
+  </div>
+
+  <main class="m-main">
+    {% include emn-mentores.html %}
+  </main>
+
+  {% include emn-footer.html %}
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const items = document.querySelectorAll('.emn-nav__item');
+  items.forEach((item) => {
+    const caret = item.querySelector('.emn-nav__caret');
+    if (!caret) return;
+    caret.addEventListener('click', (e) => {
+      e.preventDefault();
+      const isOpen = item.classList.contains('is-open');
+      items.forEach((i) => i.classList.remove('is-open'));
+      item.classList.toggle('is-open', !isOpen);
+      caret.setAttribute('aria-expanded', String(!isOpen));
+    });
+  });
+  document.addEventListener('click', (e) => {
+    items.forEach((item) => { if (!item.contains(e.target)) item.classList.remove('is-open'); });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') items.forEach((i) => i.classList.remove('is-open'));
+  });
+});
+
+emnInit();
+</script>
+</body>
+</html>

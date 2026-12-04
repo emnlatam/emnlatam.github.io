@@ -3,18 +3,19 @@
   y en /mentores. Parámetro opcional: title (el título de la sección). Los datos están en _data/mentores.yml; la foto de cada uno
   va en assets/img/mentores/<id>.jpg (o .png / .webp).
 {% endcomment %}
+{% if page.lang == 'en' %}{% assign en = true %}{% assign m_list = site.data.mentores_en %}{% else %}{% assign en = false %}{% assign m_list = site.data.mentores %}{% endif %}
 <section class="m-team" id="mentores" aria-labelledby="m-team-title">
-  <h2 id="m-team-title" class="m-team__title{% if include.subtitle %} m-team__title--feature{% endif %}">{{ include.title | default: "Nuestros mentores" }}</h2>
+  <h2 id="m-team-title" class="m-team__title{% if include.subtitle %} m-team__title--feature{% endif %}">{% if en %}{{ include.title | default: "Our mentors" }}{% else %}{{ include.title | default: "Nuestros mentores" }}{% endif %}</h2>
   {% if include.subtitle %}<p class="m-team__sub">{{ include.subtitle }}</p>{% endif %}
 
   <div class="m-grid" id="mentor-grid">
-    {% for m in site.data.mentores %}
+    {% for m in m_list %}
     {% assign photo = site.static_files | where: "basename", m.id | where_exp: "f", "f.path contains '/assets/img/mentores/'" | first %}
     {% assign parts = m.name | split: " " %}
     {% capture initials %}{{ parts.first | slice: 0 }}{{ parts.last | slice: 0 }}{% endcapture %}
     <article class="mentor" id="{{ m.id }}">
       <div class="mentor__photo">
-        {% if photo %}<img src="{{ photo.path }}" alt="Foto de {{ m.name }}" loading="lazy"{% if m.photo_position %} style="object-position: {{ m.photo_position }}"{% endif %}>{% else %}<span class="mentor__initials" aria-hidden="true">{{ initials }}</span>{% endif %}
+        {% if photo %}<img src="{{ photo.path }}" alt="{% if en %}Photo of{% else %}Foto de{% endif %} {{ m.name }}" loading="lazy"{% if m.photo_position %} style="object-position: {{ m.photo_position }}"{% endif %}>{% else %}<span class="mentor__initials" aria-hidden="true">{{ initials }}</span>{% endif %}
         <div class="mentor__caption">
           <h3>{{ m.name }}</h3>
           <p>{{ m.role }}</p>
@@ -22,12 +23,12 @@
       </div>
       <div class="mentor__body">
         <p>{{ m.summary }}</p>
-        <button type="button" class="mentor__btn" aria-expanded="false" aria-controls="mentor-panel">Ver biografía</button>
+        <button type="button" class="mentor__btn" aria-expanded="false" aria-controls="mentor-panel">{% if en %}View biography{% else %}Ver biografía{% endif %}</button>
       </div>
       <template>
         <div class="m-panel__photo">{% if photo %}<img src="{{ photo.path }}" alt=""{% if m.photo_position %} style="object-position: {{ m.photo_position }}"{% endif %}>{% else %}<span aria-hidden="true">{{ initials }}</span>{% endif %}</div>
         <div class="m-panel__body">
-          <button type="button" class="m-panel__close" data-close>✕ Cerrar</button>
+          <button type="button" class="m-panel__close" data-close>✕ {% if en %}Close{% else %}Cerrar{% endif %}</button>
           <p class="m-panel__role">{{ m.role }}</p>
           <h3 class="m-panel__name">{{ m.name }}</h3>
           {% for s in m.sections %}
@@ -41,12 +42,14 @@
     </article>
     {% endfor %}
 
-    <div class="m-panel" id="mentor-panel" role="region" aria-label="Biografía del mentor" tabindex="-1" hidden></div>
+    <div class="m-panel" id="mentor-panel" role="region" aria-label="{% if en %}Mentor biography{% else %}Biografía del mentor{% endif %}" tabindex="-1" hidden></div>
   </div>
 </section>
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+  const EN = document.documentElement.lang === 'en';
+  const T = EN ? { show: 'View biography', hide: 'Hide biography', of: 'Biography of ' } : { show: 'Ver biografía', hide: 'Ocultar biografía', of: 'Biografía de ' };
   // One shared panel. Opening a mentor drops it in right under the row that
   // mentor sits in (the cards that share its top edge), whatever the screen
   // width and however many cards fit per row.
@@ -68,7 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const card = current; current = null;
     card.classList.remove('is-open');
     toggleBtn(card).setAttribute('aria-expanded', 'false');
-    toggleBtn(card).textContent = 'Ver biografía';
+    toggleBtn(card).textContent = T.show;
     panel.hidden = true; panel.replaceChildren();
     if (returnFocus) toggleBtn(card).focus();
   }
@@ -79,9 +82,9 @@ document.addEventListener('DOMContentLoaded', () => {
     current = card;
     card.classList.add('is-open');
     toggleBtn(card).setAttribute('aria-expanded', 'true');
-    toggleBtn(card).textContent = 'Ocultar biografía';
+    toggleBtn(card).textContent = T.hide;
     panel.replaceChildren(card.querySelector('template').content.cloneNode(true));
-    panel.setAttribute('aria-label', 'Biografía de ' + card.querySelector('h3').textContent);
+    panel.setAttribute('aria-label', T.of + card.querySelector('h3').textContent);
     place(card);
     panel.hidden = false;
     panel.focus({ preventScroll: true });

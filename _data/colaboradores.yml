@@ -1,11 +1,18 @@
-# Primeros colaboradores — aparecen en /nosotros. Para agregar a alguien: copia un bloque.
+# Primeros colaboradores — aparecen en /nosotros (y role_en / bio_en en /en/nosotros). Para agregar a alguien: copia un bloque.
 # La foto va en assets/img/<id>.jpg (o .jpeg / .png / .webp); sin foto se muestran las iniciales.
 - id: abarreda
   name: Alessandro Barreda
   role: Marketing y contenido · Berklee Perú
+  role_en: Marketing & content · Berklee Peru
   bio: >-
     Estudiante de Berklee College of Music en Boston, con doble especialización en Contemporary Writing & Production
     y Music Business (graduación prevista en mayo de 2029). Productor audiovisual desde Lima, ha dirigido grabaciones
     multicámara de ensayos y presentaciones en vivo, y edita video para artistas independientes. Desde 2025 forma parte
     del equipo de marketing y contenido de Berklee Perú. Recibió un reconocimiento del Congreso de la República del Perú
     por su aporte artístico al desarrollo de la juventud y ganó dos veces la Batalla de CULS, como mejor banda y mejor intérprete.
+  bio_en: >-
+    Student at Berklee College of Music in Boston, with a dual major in Contemporary Writing & Production
+    and Music Business (expected graduation May 2029). An audiovisual producer from Lima, he has directed multi-camera
+    recordings of rehearsals and live performances, and edits video for independent artists. Since 2025 he has been part
+    of the Berklee Peru marketing and content team. He received an award from the Congress of the Republic of Peru
+    for his artistic contribution to youth development, and twice won the Batalla de CULS, as best band and best performer.

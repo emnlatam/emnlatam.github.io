@@ -106,7 +106,7 @@ function emnInjectAuthLink(st){
     authLink.setAttribute('data-emn-inj', '');
     authLink.className = 'emn-nav__link';
     authLink.href = '/emn-login';
-    authLink.textContent = 'Iniciar sesión';
+    authLink.textContent = document.documentElement.lang === 'en' ? 'Log in' : 'Iniciar sesión';
     nav.appendChild(authLink);
     return;
   }
@@ -208,7 +208,7 @@ const emnEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;',
 // In-page replacement for window.confirm() — returns a Promise<boolean>.
 // House rule: every popup on this site is one of these in-page modals, never
 // the browser's native alert()/confirm()/prompt().
-function emnConfirm(message, { yesLabel = 'Sí', noLabel = 'Cancelar' } = {}){
+function emnConfirm(message, { yesLabel = document.documentElement.lang === 'en' ? 'Yes' : 'Sí', noLabel = document.documentElement.lang === 'en' ? 'Cancel' : 'Cancelar' } = {}){
   emnEnsureModalStyles();
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
@@ -234,7 +234,7 @@ function emnConfirm(message, { yesLabel = 'Sí', noLabel = 'Cancelar' } = {}){
 }
 
 // In-page replacement for window.alert() — resolves when dismissed.
-function emnAlert(message, { okLabel = 'Entendido' } = {}){
+function emnAlert(message, { okLabel = document.documentElement.lang === 'en' ? 'Got it' : 'Entendido' } = {}){
   emnEnsureModalStyles();
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
@@ -454,7 +454,7 @@ function emnInjectAskBerklee(st){
     const s = document.createElement('span');
     s.setAttribute('data-emn-inj', '');
     s.className = 'emn-nav__link emn-nav__link--soon';
-    s.innerHTML = 'Ask Berkli Bot <span class="soon">Pronto</span>';
+    s.innerHTML = 'Ask Berkli Bot <span class="soon">' + (document.documentElement.lang === 'en' ? 'Soon' : 'Pronto') + '</span>';
     nav.appendChild(s);
     return;
   }
