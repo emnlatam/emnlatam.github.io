@@ -3769,11 +3769,11 @@
 .emn-landing .emn-header--dark .emn-lang { color: rgba(255, 255, 255, .55); }
 .emn-landing .emn-header--dark .emn-lang__opt.is-active { color: #fff; }
 .emn-landing .emn-header--dark a.emn-lang__opt:hover { color: #fff; }
-@media (min-width: 641px) {
-  .emn-landing .emn-header__inner > .emn-nav { margin-left: auto; }
-  .emn-landing .emn-header__inner > .emn-lang { order: 5; margin-left: -8px; }
-}
+/* Sits on the left, right after the logo; the nav stays on the right. */
+.emn-landing .emn-header__inner > .emn-nav { margin-left: auto; }
+.emn-landing .emn-header__inner > .emn-lang { margin-left: -4px; }
 @media (max-width: 640px) {
-  .emn-landing .emn-lang { order: 1; font-size: 13px; }
+  .emn-landing .emn-lang { font-size: 13px; margin-left: 2px; }
+  .emn-landing .emn-m-bar { order: 1; }
   .emn-landing .emn-burger { order: 2; margin-left: 0; }
 }
