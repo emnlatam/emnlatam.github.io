@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Racha en días con semanas off (Mi Aula, 2026-11-25).
 -- Cada semana (lunes a domingo) con >= 5 h cuenta +7 días. Cada 4 semanas cumplidas se gana 1 semana off.
 -- Esta tabla guarda la decisión del alumno sobre una semana que no llegó a la meta:

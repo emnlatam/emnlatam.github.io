@@ -1,3 +1,8 @@
+/*!
+ * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+ * Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+ * this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+ */
 // Berkli Bot: answers questions about Berklee admissions using ONLY the saved page texts
 // (tables berkli_pages / berkli_links) and always returns the links the answer came from.
 // Signed-in users only. Gemini key: Deno.env GEMINI_API_KEY (same secret as emn-interview-summarize).

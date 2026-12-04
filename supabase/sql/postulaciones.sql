@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Postulaciones — formulario corto del botón "Postula" del inicio (/emn/).
 -- Ya está aplicado en Supabase (proyecto gpoddvcrsdkpgfmyniqu); este archivo es
 -- el registro, por si hay que recrear la tabla.

@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Alertas para el tablero visual de EMN (nuevas postulaciones, etc.).
 -- Escrito el 2026-10-14. NO aplicado todavía: ejecutar en el SQL Editor del
 -- proyecto gpoddvcrsdkpgfmyniqu cuando se quiera activar.

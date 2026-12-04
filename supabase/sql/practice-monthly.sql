@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Actividad step 3 (applied 2026-11-28): compact closed months into practice_monthly, read through practice_range().
 -- Requires public.emn_mis_alumnos_ids() (practice-activity-scope.sql) and the pg_cron extension.
 -- Applied versions: practice_monthly_compaction + compact_practice_drop_temp_first (the function below is the final one).

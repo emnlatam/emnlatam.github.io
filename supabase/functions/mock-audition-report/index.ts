@@ -1,3 +1,8 @@
+/*!
+ * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+ * Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+ * this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+ */
 // EMN — mock-audition-report Edge Function
 //
 // Envía al alumno, por correo, el PDF del Mock Audition Evaluation Report que admin/profesor generó

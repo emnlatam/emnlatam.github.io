@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Actividad step 1 (applied 2026-11-28): each professor sees only their own students' practice_activity.
 -- Requires public.mi_aula_mis_alumnos() (jsonb of {id, nombre}).
 

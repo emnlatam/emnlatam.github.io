@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Mi Aula (/mi-aula): resumen del alumno para su dashboard.
 -- Los alumnos no pueden leer alumnos/clases/cursos_meet (RLS solo staff), así que este RPC
 -- (security definer) devuelve solo SUS datos. El staff puede pasar p_student para ver a otro alumno.

@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Actividad step 2 (applied 2026-11-28): one session per app + atomic practice tick.
 create table if not exists public.app_sessions (
   student_id uuid not null references public.students(id) on delete cascade,

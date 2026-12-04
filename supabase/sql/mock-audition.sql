@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Berklee Mock Audition (/mock-audition): el último domingo de cada mes, 4 slots de 1 hora
 -- (11–12, 12–1, 1–2 y 2–3 hora Perú). Admin/profesor agendan; los alumnos con cuenta ven los slots
 -- y los nombres del mes siguiente. Escritura solo staff (public.emn_is_staff(), definida en cursos.sql).

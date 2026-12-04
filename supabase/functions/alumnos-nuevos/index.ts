@@ -1,3 +1,8 @@
+/*!
+ * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+ * Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+ * this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+ */
 // EMN - alumnos-nuevos Edge Function (read-only)
 //
 // Answers one question for NAVA: which rows of Airtable "Students Info" are not yet on the site (table alumnos)?

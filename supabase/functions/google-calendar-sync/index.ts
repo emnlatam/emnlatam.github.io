@@ -1,3 +1,8 @@
+/*!
+ * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+ * Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+ * this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+ */
 // EMN — google-calendar-sync Edge Function
 //
 // Espejo en UNA dirección: lo que se agenda en /calendario se crea en Google Calendar de emnlatam@gmail.com.

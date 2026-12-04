@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Vista del profesor en Mi Aula (2026-11-28)
 -- 1) Link de Drive por profesor (lo asigna el admin en Comunidad -> editar profesor). Solo vive en Supabase, no va a Airtable.
 alter table public.profesores add column if not exists drive_link text;

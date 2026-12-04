@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- SingSync etapa 2 (antes Collaba; los objetos conservan el prefijo collaba_): pistas de audio en la nube + canal de tiempo real de la sala.
 -- Requiere collaba.sql (collaba_acceso).
 --

@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Jobiut: private job-offer comparator (/jobiut). Each row belongs to one signed-in staff user.
 create table if not exists public.jobiut_offers (
   id uuid primary key default gen_random_uuid(),

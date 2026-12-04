@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- SingSync (antes Collaba; los objetos de base de datos conservan el prefijo collaba_): acceso a la sala privada de cada clase.
 -- Requiere mi-aula.sql (profesores.correo) y alumnos.sql (clases, alumnos, profes_curso).
 --

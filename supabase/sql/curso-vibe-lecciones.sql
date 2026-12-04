@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Vibe Tools course: 8 sections, one video each. Run in Supabase SQL Editor.
 -- Rewrites the course outline by lesson id (the original six lessons) and
 -- inserts sections 5-8 only when absent. Safe to rerun.

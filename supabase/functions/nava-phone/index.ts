@@ -1,3 +1,8 @@
+/*!
+ * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+ * Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+ * this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+ */
 // NAVA - nava-phone Edge Function: the channel from NAVA (PC hub) to the Nava Cel phone app.
 //
 // Auth: header `x-nava-secret` must equal NAVA_NUEVOS_SECRET (same shared secret as alumnos-nuevos; verify_jwt = false).

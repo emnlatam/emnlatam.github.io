@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- Límite de intentos de "¿Olvidaste tu contraseña?" (Edge Function password-reset).
 -- Cada intento fallido (correo no registrado) o envío de link queda registrado con la IP de quien lo hizo;
 -- con 4 en la última hora, esa IP queda bloqueada hasta que el más antiguo cumpla una hora.

@@ -1,3 +1,9 @@
+/*!
+ * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+ * Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+ * this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+ */
+try{ console.info('%c© 2026 Escuela de Música y Negocios (EMN). All rights reserved.%c This code is proprietary. Copying, cloning or reusing it without written permission is prohibited — see https://emnlatam.com/LICENSE.txt', 'font-weight:bold;color:#c8102e', ''); }catch(e){}
 // Shared Supabase client + optional sign-in for EMN pages.
 // Own Supabase project, separate from AMBRA's — separate URL, separate anon
 // key, separate database. Never mix these two.

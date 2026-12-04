@@ -1,3 +1,8 @@
+/*!
+ * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+ * Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+ * this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+ */
 // Summarizes a student's Interview Prep answers using Google Gemini (free tier).
 // Two modes:
 //   - "prelim": summarizes one preliminary Spanish answer into a short conclusion.

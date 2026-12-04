@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- RLS for the student tables (fixes Supabase advisor "rls_disabled_in_public", 2026-11-04).
 -- Rule: a student reads/writes only their own rows; staff (admin/professor, public.emn_is_staff()) everything.
 -- Requires public.emn_is_staff() from cursos.sql.

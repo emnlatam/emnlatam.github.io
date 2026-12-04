@@ -1,3 +1,8 @@
+/*!
+ * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+ * Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+ * this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+ */
 // EMN — password-reset Edge Function
 //
 // Lo llama /emn-login (sin sesión) para "¿Olvidaste tu contraseña?". Solo trabaja con correos que

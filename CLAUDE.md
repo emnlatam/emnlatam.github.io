@@ -42,6 +42,8 @@ Edge Functions (deploy with `supabase functions deploy <name> --project-ref gpod
 
 ## Notable features
 
+- **Copyright / license**: everything is proprietary (`LICENSE.txt` at the root, served at `/LICENSE.txt`; "Intellectual property" section in `/terms`). Every code file starts with the © notice (HTML comment after the doctype, `/*! */` in JS/TS/CSS, `--` in SQL), every page head gets `<meta name="copyright">` from `_includes/emn-favicon.html`, and `emn-auth.js` prints the notice in the browser console. **Add the same © header to any new file.** No secret keys live in the repo: Edge Functions read them with `Deno.env.get` (Supabase secrets); the only key in the code is the public anon key, which is safe by design because RLS protects the data.
+
 - **English version (ES / EN)**: the public pages have English copies under `/en/` — `/en/` (home), `/en/mentores`, `/en/nosotros`, `/en/practice-lab`, `/en/simulacro` — with layouts in `_layouts/emn/en/` (copies of the Spanish layouts: **when you change a public page's text or structure, change both**). English pages set `lang: en` + `es_url` in their front matter (`pages/en/`); the Spanish ones set `en_url`. `_includes/emn-header.html` shows the **ES / EN** switch and English nav labels when `page.lang == 'en'` (a page with no English version links EN to `/en/`). English data: `_data/mentores_en.yml` (same ids/order as `mentores.yml`), `role_en`/`bio_en` in `colaboradores.yml`, `description_en` in `partners.yml`. `emn-auth.js` reads `<html lang="en">` for its few public strings (Log in, Soon, modal buttons). Logged-in pages and the practice tools stay Spanish-only. Images are shared with the Spanish pages.
 
 

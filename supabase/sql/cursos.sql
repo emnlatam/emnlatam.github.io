@@ -1,3 +1,7 @@
+-- © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+-- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+-- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+
 -- EMN Cursos — tablas para los cursos en video (/cursos).
 -- Ejecutar una sola vez en Supabase → SQL Editor (proyecto gpoddvcrsdkpgfmyniqu).
 --

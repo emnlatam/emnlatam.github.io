@@ -1,3 +1,8 @@
+/*!
+ * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+ * Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+ * this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+ */
 // SingSync (antes Collaba; la función y el bucket conservan el nombre collaba): borra los archivos de las salas ya cerradas (clase + 12 h). La clase no existe -> también se borra.
 // Idempotente y sin parámetros: solo toca salas vencidas, así que no necesita sesión (la llama pg_cron cada hora).
 // Storage no permite borrar archivos con SQL, por eso se hace aquí con la service role.
