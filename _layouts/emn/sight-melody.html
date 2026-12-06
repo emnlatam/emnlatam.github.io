@@ -2543,6 +2543,11 @@ window.addEventListener('load', generate);
      exists (from signing in via the Practice Lab nav) — doesn't change
      anything about how the tool works either way. -->
 <script>
+  // En la sala la cabecera de la app va oculta: la ruedita de settings pasa a la izquierda del menú Melody / Rhythm / Harmony.
+  if(emnRoom.on){
+    const row = document.querySelector('.mode-toggle-row');
+    if(row) row.insertBefore(document.getElementById('gearBtn'), row.firstChild);
+  }
   emnInit().then(() => {
     // Dentro de la sala de SingSync: mismo modo En Vivo, pero sin código; el canal es la propia sala.
     if(emnRoom.on){ liveJoinRoom(); return; }

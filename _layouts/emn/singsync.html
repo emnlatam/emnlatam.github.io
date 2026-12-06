@@ -209,16 +209,23 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 }
 
 /* ---- herramientas dentro de la sala (Sight Melody, Improvisation Lab, Interview Prep) ---- */
-.cb-rail{ position:fixed; left:10px; top:84px; z-index:55; display:flex; flex-direction:column; gap:8px; padding:8px; background:#fff; border:1px solid var(--g2,#E8E8EA); border-radius:16px; box-shadow:0 8px 26px rgba(20,20,30,.16); font-family:Inter,system-ui,sans-serif; }
+.cb-rail{ position:fixed; left:0; top:84px; z-index:55; display:flex; flex-direction:column; gap:8px; padding:8px 8px 8px 8px; background:#fff; border:1px solid var(--g2,#E8E8EA); border-left:0; border-radius:0 16px 16px 0; box-shadow:0 8px 26px rgba(20,20,30,.16); font-family:Inter,system-ui,sans-serif; transform:translateX(calc(-100% + 16px)); transition:transform .18s ease; }
+/* oculta: solo asoma una tira con una flechita; al poner el mouse encima se abre sola */
+.cb-rail::after{ content:'›'; position:absolute; right:0; top:0; bottom:0; width:16px; display:flex; align-items:center; justify-content:center; color:#C8102E; font:700 18px/1 Inter,system-ui,sans-serif; transition:opacity .12s; }
+.cb-rail > button{ opacity:0; transition:opacity .12s; }
+.cb-rail:hover, .cb-rail:focus-within{ transform:none; }
+.cb-rail:hover::after, .cb-rail:focus-within::after{ opacity:0; }
+.cb-rail:hover > button, .cb-rail:focus-within > button{ opacity:1; }
+@media (hover:none){ .cb-rail{ transform:none; } .cb-rail::after{ display:none; } .cb-rail > button{ opacity:1; } body.has-rail .cb{ margin-left:84px; } .cb-stage{ padding-left:84px; } }
 .cb-rail[hidden]{ display:none; }
 .cb-rail button{ width:62px; padding:9px 4px 7px; border:1px solid #E8E8EA; border-radius:11px; background:#fff; color:#1A1A1D; font:600 10.5px/1.15 Inter,system-ui,sans-serif; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; transition:.12s; }
 .cb-rail button svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .cb-rail button:hover{ background:#F5F5F6; }
 .cb-rail button.on{ background:#C8102E; border-color:#C8102E; color:#fff; }
-body.has-rail .cb{ margin-left:84px; margin-right:auto; }
+body.has-rail .cb{ margin-left:28px; margin-right:auto; }
 @media (max-width:1400px){ body.has-rail .cb{ max-width:none; margin-right:0; } }
 /* pantalla blanca completa debajo de la herramienta: SingSync no se asoma por ningún lado; la barra de la izquierda y la llamada quedan encima */
-.cb-stage{ position:fixed; z-index:50; left:0; right:0; bottom:0; box-sizing:border-box; padding-left:84px; display:flex; flex-direction:column; background:#fff; overflow:hidden; font-family:Inter,system-ui,sans-serif; }
+.cb-stage{ position:fixed; z-index:50; left:0; right:0; bottom:0; box-sizing:border-box; padding-left:16px; display:flex; flex-direction:column; background:#fff; overflow:hidden; font-family:Inter,system-ui,sans-serif; }
 .cb-stage[hidden]{ display:none; }
 .cb-stage iframe{ flex:1; width:100%; border:0; background:#fff; }
 .cb-stage iframe[hidden]{ display:none; }
