@@ -8,7 +8,7 @@
  * No abre ningún canal propio: habla con SingSync por postMessage y SingSync reenvía
  * cada mensaje por el canal privado de la sala (el mismo de la llamada), así que no hace falta código.
  *
- * window.emnRoom = { on, lead, tool, send(ev, payload), on(ev, fn), onAny(fn), sync(getState, applyState) }
+ * window.emnRoom = { on (bool), lead, tool, send(ev, payload), sub(ev, fn), onAny(fn), sync(getState, applyState) }
  */
 (function(){
   var q = new URLSearchParams(location.search);
@@ -23,9 +23,17 @@
   st.textContent = '.is-room .topbar, .is-room .brandline-below, .is-room footer, .is-room .emn-header, .is-room .live-link{ display:none !important; } .is-room body{ min-height:0; }';
   document.head.appendChild(st);
 
+  // Sight Melody: la ruedita de settings va a la izquierda del menú Melody / Rhythm / Harmony (la cabecera de la app queda oculta)
+  function moveGear(){
+    var g = document.getElementById('gearBtn'), row = document.querySelector('.mode-toggle-row');
+    if(g && row && g.parentNode !== row) row.insertBefore(g, row.firstChild);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', moveGear); else moveGear();
+  window.addEventListener('load', moveGear);
+
   var handlers = {}, any = [];
   R.send = function(ev, payload){ try{ parent.postMessage({ emnRoom: 1, tool: R.tool, ev: ev, p: payload }, location.origin); }catch(e){} };
-  R.on = function(ev, fn){ (handlers[ev] = handlers[ev] || []).push(fn); };
+  R.sub = function(ev, fn){ (handlers[ev] = handlers[ev] || []).push(fn); };
   R.onAny = function(fn){ any.push(fn); };
   window.addEventListener('message', function(e){
     if(e.origin !== location.origin || e.source !== parent) return;
@@ -56,11 +64,11 @@
       clearTimeout(timer);
       timer = setTimeout(function(){ if(JSON.stringify(getState()) !== last) now(); }, 350);
     }
-    R.on('state', function(s){
+    R.sub('state', function(s){
       applying = true; clearTimeout(timer);
       try{ last = JSON.stringify(s); applyState(s); } finally { applying = false; }
     });
-    R.on('hello', function(){ if(R.lead) now(); });
+    R.sub('hello', function(){ if(R.lead) now(); });
     if(R.lead) setTimeout(now, 1200); else R.send('hello');
     return push;
   };

@@ -395,7 +395,7 @@ async function loadTarget(){
   const sb = emnSupabase, tid = S.target;
   S.resumen = null; S.practice = []; S.offs = {}; S.career = null;
   try{
-    const { data, error } = await sb.rpc('mi_aula_resumen', { p_student: tid === S.me ? null : tid });
+    const { data, error } = await sb.rpc('mi_aula_resumen', { p_student: (tid === S.me && !emnStudentProfile?._viewAs) ? null : tid });   // admin "viendo como" un alumno: S.me es el alumno, pero la sesión real es la del admin, así que hay que pedir ese alumno por id
     if(error) throw error;
     S.resumen = data;
   }catch(e){ console.error('mi_aula_resumen', e); }

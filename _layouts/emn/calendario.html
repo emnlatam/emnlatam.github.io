@@ -247,6 +247,7 @@ function renderSide(){
         : 'No hay clase agendada: las tareas quedan guardadas y se enganchan solas a la próxima que agendes.'}</p>
       <textarea class="in" id="tkText" placeholder="Ej: repasar compases 12–24 con metrónomo a 80…"></textarea>
       <button type="button" class="add" id="tkAdd">Agregar tarea</button>
+      <button type="button" class="add" id="tkAll" title="Agrega esta misma tarea a todos los alumnos activos que llevan ${esc(curso)}" style="background:#fff;color:var(--red);border:1.5px solid var(--red);margin-left:6px">+ A todos</button>
       ${pend.map(t => `<div class="tk" data-t="${esc(t.id)}"><input type="checkbox" aria-label="Hecha"><span>${esc(t.texto)}</span><button type="button" data-tdel aria-label="Quitar tarea">×</button></div>`).join('')}
       ${hechas.map(t => `<div class="tk done" data-t="${esc(t.id)}"><input type="checkbox" checked aria-label="Hecha"><span>${esc(t.texto)}${t.hecha_por === 'alumno' ? ' <small class="by">· lo marcó el alumno</small>' : ''}</span><button type="button" data-tdel aria-label="Quitar tarea">×</button></div>`).join('')}
     </div>` : '';
@@ -294,6 +295,19 @@ $('#side').addEventListener('click', async e => {
     const ta = $('#tkText'), texto = ta.value.trim(); if(!texto) return;
     const list = [...(a0.datos?._tareas || []), { id: crypto.randomUUID(), curso, texto, hecha: false }];
     if(await saveTareas(a0, list)) renderAll();
+    return;
+  }
+  if(e.target.id === 'tkAll'){
+    const ta = $('#tkText'), texto = ta.value.trim(); if(!texto) return;
+    const dest = alumnos.filter(x => [...(x.cursos || []), TUTORING].includes(curso));
+    if(!dest.length) return;
+    if(!await emnConfirm(`¿Agregar esta tarea de ${curso} a ${dest.length} alumno${dest.length === 1 ? '' : 's'}?`, { yesLabel: 'Agregar a todos' })) return;
+    let ok = 0;
+    for(const x of dest){
+      if(await saveTareas(x, [...(x.datos?._tareas || []), { id: crypto.randomUUID(), curso, texto, hecha: false }])) ok++;
+    }
+    ta.value = ''; renderAll();
+    if(ok < dest.length) await emnAlert(`Se agregó a ${ok} de ${dest.length} alumnos.`);
     return;
   }
   if(e.target.closest('[data-tdel]')){

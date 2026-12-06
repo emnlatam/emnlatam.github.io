@@ -209,21 +209,19 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 }
 
 /* ---- herramientas dentro de la sala (Sight Melody, Improvisation Lab, Interview Prep) ---- */
-.cb-rail{ position:fixed; left:0; top:84px; z-index:55; display:flex; flex-direction:column; gap:8px; padding:8px 8px 8px 8px; background:#fff; border:1px solid var(--g2,#E8E8EA); border-left:0; border-radius:0 16px 16px 0; box-shadow:0 8px 26px rgba(20,20,30,.16); font-family:Inter,system-ui,sans-serif; transform:translateX(calc(-100% + 16px)); transition:transform .18s ease; }
+.cb-rail{ position:fixed; left:0; top:116px; z-index:55; display:flex; flex-direction:column; gap:8px; padding:8px 8px 8px 8px; background:#fff; border:1px solid var(--g2,#E8E8EA); border-left:0; border-radius:0 16px 16px 0; box-shadow:0 8px 26px rgba(20,20,30,.16); font-family:Inter,system-ui,sans-serif; transform:translateX(calc(-100% + 16px)); transition:transform .18s ease; }
 /* oculta: solo asoma una tira con una flechita; al poner el mouse encima se abre sola */
 .cb-rail::after{ content:'›'; position:absolute; right:0; top:0; bottom:0; width:16px; display:flex; align-items:center; justify-content:center; color:#C8102E; font:700 18px/1 Inter,system-ui,sans-serif; transition:opacity .12s; }
 .cb-rail > button{ opacity:0; transition:opacity .12s; }
 .cb-rail:hover, .cb-rail:focus-within{ transform:none; }
 .cb-rail:hover::after, .cb-rail:focus-within::after{ opacity:0; }
 .cb-rail:hover > button, .cb-rail:focus-within > button{ opacity:1; }
-@media (hover:none){ .cb-rail{ transform:none; } .cb-rail::after{ display:none; } .cb-rail > button{ opacity:1; } body.has-rail .cb{ margin-left:84px; } .cb-stage{ padding-left:84px; } }
+@media (hover:none){ .cb-rail{ transform:none; } .cb-rail::after{ display:none; } .cb-rail > button{ opacity:1; } .cb-stage{ padding-left:84px; } }
 .cb-rail[hidden]{ display:none; }
 .cb-rail button{ width:62px; padding:9px 4px 7px; border:1px solid #E8E8EA; border-radius:11px; background:#fff; color:#1A1A1D; font:600 10.5px/1.15 Inter,system-ui,sans-serif; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; transition:.12s; }
 .cb-rail button svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .cb-rail button:hover{ background:#F5F5F6; }
 .cb-rail button.on{ background:#C8102E; border-color:#C8102E; color:#fff; }
-body.has-rail .cb{ margin-left:28px; margin-right:auto; }
-@media (max-width:1400px){ body.has-rail .cb{ max-width:none; margin-right:0; } }
 /* pantalla blanca completa debajo de la herramienta: SingSync no se asoma por ningún lado; la barra de la izquierda y la llamada quedan encima */
 .cb-stage{ position:fixed; z-index:50; left:0; right:0; bottom:0; box-sizing:border-box; padding-left:16px; display:flex; flex-direction:column; background:#fff; overflow:hidden; font-family:Inter,system-ui,sans-serif; }
 .cb-stage[hidden]{ display:none; }
@@ -420,7 +418,7 @@ body.has-rail .cb{ margin-left:28px; margin-right:auto; }
 
 <!-- Herramientas dentro de la sala: SingSync (arriba) + 3 apps. Lo que elige uno se abre igual en la otra computadora. -->
 <nav class="cb-rail" id="toolRail" hidden aria-label="Herramientas de la sala">
-  <button type="button" data-tool="" class="on" title="SingSync: pantalla principal"><svg viewBox="0 0 24 24"><path d="M9 3v11.3A3.5 3.5 0 1 0 11 17.5V8.2l8-1.7v6.8a3.5 3.5 0 1 0 2 3.2V3.5z"/></svg>SingSync</button>
+  <button type="button" data-tool="" class="on" title="SingSync: pantalla principal"><svg viewBox="0 0 24 24"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg>SingSync</button>
   <button type="button" data-tool="read" title="Sight Read"><svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>Sight Read</button>
   <button type="button" data-tool="sight" title="Sight Melody"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 10h18M3 13h18M3 16h18M3 19h18"/><ellipse cx="9" cy="16" rx="2.4" ry="1.7" fill="currentColor"/><path d="M11.4 16V6"/></svg>Sight Melody</button>
   <button type="button" data-tool="impro" title="Improvisation Lab"><svg viewBox="0 0 24 24"><path d="M4 18c2-9 4-9 6-3s4 6 6-6 3-3 4-1"/></svg>Improv Lab</button>
@@ -785,7 +783,7 @@ $('btnTap').onclick = () => {
 //    pausa, la posición y la velocidad van sincronizados por un canal privado. Los archivos se borran cuando la sala
 //    se cierra (singsync-limpiar) o cuando alguien los quita.
 // La velocidad conserva el tono (preservesPitch). El tono se cambia aparte con SoundTouch y también va sincronizado.
-const MAX_PISTAS = 5, MAX_MB = 25, BUCKET = 'collaba';
+const MAX_PISTAS = 5, MAX_MB = 25, MAX_MB_WAV = 100, BUCKET = 'collaba';
 const ROOM_NOTE = 'La voz va directo entre ustedes, sin pasar por un servidor. Usen audífonos: el eco no se cancela para no recortar el sonido.';
 const ROOM = { on:false, clase:null, rol:null, ch:null, ready:false, offset:0, samples:[], peerAt:0, ref:'alumno', delay:150, trim:0, peerCap:40 };
 const CALL = { pc:null, stream:null, raw:null, graph:null, joined:false, peerReady:false, replied:false, offered:false, pending:[], remoteSet:false, live:false, lat:0, statT:null, lvlT:null, an:null, rmtAn:null, muted:false, tries:0, sender:null };
@@ -895,7 +893,9 @@ async function uploadFiles(files){
   if(libres <= 0){ say('La sala ya tiene ' + MAX_PISTAS + ' pistas. Quita una para subir otra.'); return; }
   for(const f of list){
     if(libres <= 0){ say('Solo caben ' + MAX_PISTAS + ' pistas por clase'); break; }
-    if(f.size > MAX_MB * 1048576){ say('"' + f.name + '" pesa más de ' + MAX_MB + ' MB'); continue; }
+    const esWav = /\.wav?$/i.test(f.name) || /wav/i.test(f.type || '');
+    const maxMb = esWav ? MAX_MB_WAV : MAX_MB;
+    if(f.size > maxMb * 1048576){ say('"' + f.name + '" pesa más de ' + maxMb + ' MB' + (esWav ? '' : ' (los WAV aceptan hasta ' + MAX_MB_WAV + ' MB)')); continue; }
     say('Subiendo ' + f.name + '…');
     const ext = ((f.name.match(/\.[A-Za-z0-9]+$/) || ['.mp3'])[0]).toLowerCase();
     const base = f.name.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'pista';
@@ -1065,7 +1065,7 @@ async function joinRoom(info, clase){
   $('syncRow').hidden = false; $('refBox').hidden = false; $('trkMax').hidden = false; $('trkUpTxt').textContent = 'Subir pista';
   $('callJoinTxt').textContent = 'Entrar a la llamada'; $('callNote').textContent = ROOM_NOTE; callUi();
   $('trkNote').textContent = '';
-  drawRef(); drawTracks(); drawTransport();
+  drawRef(); drawTracks(); drawTransport(); restoreTool();
   await refreshList();
   try{ await emnSupabase.realtime.setAuth(); }catch(e){}
   const ch = emnSupabase.channel('collaba:' + clase, { config: { private: true, broadcast: { self: false } } });
@@ -1509,10 +1509,11 @@ function showTool(k, fromRemote){
   if(k && k !== 'read' && !TOOL.frames[k]){
     const f = document.createElement('iframe');
     f.title = k; f.allow = 'autoplay; microphone';
-    f.src = TOOLS[k] + '?embed=1&room=1&tool=' + k + '&rol=' + encodeURIComponent(ROOM.rol || 'alumno');
+    f.src = TOOLS[k] + '?embed=1&room=1&tool=' + k + '&rol=' + encodeURIComponent(ROOM.rol || 'alumno') + '&v=' + Date.now();
     $('toolStage').appendChild(f); TOOL.frames[k] = f;
   }
   TOOL.cur = k;
+  try{ sessionStorage.setItem('singsync.tool.' + ROOM.clase, k || ''); }catch(e){}
   Object.keys(TOOL.frames).forEach(n => { TOOL.frames[n].hidden = n !== k; });
   $('srPanel').hidden = k !== 'read'; if(k === 'read') srDraw();
   $('toolStage').hidden = !k;
@@ -1521,6 +1522,8 @@ function showTool(k, fromRemote){
   if(!fromRemote){ send({ t: 'tool', tool: k }); if(k === 'read') send({ t: 'sr', k: SR.k, i: SR.i }); }
 }
 function enableTools(){ $('toolRail').hidden = false; document.body.classList.add('has-rail'); }
+// al recargar la página de la sala se vuelve a la misma herramienta (si el otro ya está en otra, su respuesta al 'hello' manda)
+function restoreTool(){ let k = null; try{ k = sessionStorage.getItem('singsync.tool.' + ROOM.clase); }catch(e){} if(k && (TOOLS[k] || k === 'read')) showTool(k, true); }
 document.querySelectorAll('#toolRail button').forEach(b => b.onclick = () => { showTool(b.dataset.tool || null); b.blur(); });
 window.addEventListener('resize', toolLayout);
 window.addEventListener('scroll', toolLayout, { passive: true });

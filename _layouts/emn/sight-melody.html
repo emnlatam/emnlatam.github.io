@@ -173,6 +173,7 @@
       <select id="measureCount" class="field">
         <option value="1">1 measure</option>
         <option value="2">2 measures</option>
+        <option value="3">3 measures</option>
         <option value="4" selected>4 measures</option>
         <option value="8">8 measures</option>
       </select>
@@ -1092,7 +1093,10 @@ const staffWrap = document.getElementById('staff-wrap');
 let remoteDictation = false;   // the other side (staff) has Dictation on in Harmony
 let lastDictSent = null;
 let lastLiveChord = null;      // { k, pc, midis, label } -- last chord sounded in the live session
-const isStaffUser = () => ['admin', 'professor'].includes(emnStudentProfile?.role);
+// En la sala de SingSync "staff" es quien lleva el rol de profesor en esa sala (también el admin que creó un link instantáneo).
+const isStaffUser = () => emnRoom.on ? emnRoom.lead : ['admin', 'professor'].includes(emnStudentProfile?.role);
+let remoteScoreHidden = false;   // sala: el profesor ocultó la partitura de este lado
+let lastScoreSent = null;
 function dictView(){
   const on = btnDictation.classList.contains('active');
   const harmony = state.mode === 'harmony';
@@ -1119,7 +1123,9 @@ function updateDictationView(){
   // A panel takes the score's place; otherwise the score's box keeps its space
   // (visibility, not display) so nothing below it shifts up.
   staffWrap.style.display = view ? 'none' : '';
-  staffWrap.style.visibility = on ? 'hidden' : '';
+  // En la sala, el botón Dictation del profesor oculta la partitura del ALUMNO (el botón queda en rojo mientras está oculta allá);
+  // la del profesor siempre se ve. Cada lado puede además ocultar la suya sola si no es el profesor.
+  staffWrap.style.visibility = ((on && !(emnRoom.on && isStaffUser())) || remoteScoreHidden) ? 'hidden' : '';
   if(view === 'console') renderLiveConsole();
   if(view === 'listen') renderLiveListen();
   if(view) preloadChordSamples();
@@ -1128,7 +1134,11 @@ function updateDictationView(){
 // Tells the other person that staff has Dictation on (so their screen switches to
 // the listening view). Only sends when the value actually changes.
 function liveSyncDictation(){
-  if(!liveChannel){ lastDictSent = null; return; }
+  if(!liveChannel){ lastDictSent = null; lastScoreSent = null; return; }
+  if(emnRoom.on && isStaffUser()){
+    const hide = btnDictation.classList.contains('active');
+    if(hide !== lastScoreSent){ lastScoreSent = hide; liveChannel.send({ type:'broadcast', event:'dictscore', payload:{ on: hide } }); }
+  }
   const want = isStaffUser() && btnDictation.classList.contains('active') && state.mode === 'harmony';
   if(want === lastDictSent) return;
   lastDictSent = want;
@@ -1790,6 +1800,7 @@ function generateCore(){
   if(phone){ /* use the full row */ }
   else if(state.measures === 1) available = available / 2; // a single measure shouldn't stretch across the whole width
   else if(state.measures === 2) available = available * 0.65; // two measures dividing the full width each looked just as stretched
+  else if(state.measures === 3) available = available * 0.85; // three measures: between the 2-measure and the full 4-measure row, so each one matches the others' proportions
   const columnsUsed = Math.min(state.measures, MEASURES_PER_ROW);
 
   // Every measure in a row gets the SAME width: the available row width
@@ -2223,7 +2234,7 @@ function liveChannelName(code){ return `emn-sight-melody-live-${code}`; }
 function applyLiveRoleUI(){ updateDictationView(); }
 
 function liveBroadcastState(seed){
-  if(!liveChannel) return;
+  if(!liveChannel || roomQuiet) return;
   liveLastSeed = seed;
   liveChannel.send({ type:'broadcast', event:'state', payload:{ state, seed } });
 }
@@ -2297,6 +2308,10 @@ function liveSetupChannelHandlers(){
   });
   // Dictation + chords (Harmony): staff on the other side switched Dictation on/off, or
   // played a chord that has to sound here too.
+  liveChannel.on('broadcast', { event: 'dictscore' }, ({ payload }) => {
+    remoteScoreHidden = !!payload.on;
+    updateDictationView();
+  });
   liveChannel.on('broadcast', { event: 'dictation' }, ({ payload }) => {
     remoteDictation = !!payload.on;
     updateDictationView();
@@ -2311,7 +2326,7 @@ function liveSetupChannelHandlers(){
   liveChannel.on('broadcast', { event: 'hello' }, () => {
     liveChannel.send({ type:'broadcast', event:'state', payload:{ state, seed: liveLastSeed ?? Date.now() } });
     liveChannel.send({ type:'broadcast', event:'bpm', payload:{ bpm: state.bpm } });
-    lastDictSent = null; liveSyncDictation(); // a late joiner also needs to know about Dictation
+    lastDictSent = null; lastScoreSent = null; liveSyncDictation(); // a late joiner also needs to know about Dictation
   });
 }
 
@@ -2339,19 +2354,32 @@ function liveJoinAsFollower(code){
 // Sala de SingSync: el "canal" en vivo es un puente a la sala (emn-room-embed.js), no un canal con código.
 // Los manejadores son los mismos del modo En Vivo. Solo el profesor responde a 'hello' y manda su ejercicio al abrir,
 // para que los dos no se pisen: el alumno siempre copia el ejercicio del profesor.
+let roomQuiet = false;    // mientras es true, generate() no manda nada al otro (el ejercicio inicial de cada lado no debe pisar al del profesor)
+let roomSynced = false;  // el alumno ya recibió el ejercicio del profesor
 function liveJoinRoom(){
   const hs = {};
   liveCode = 'SALA';
   liveRole = emnRoom.lead ? 'host' : 'follower';
   liveChannel = {
-    on(_type, filter, cb){ if(filter.event === 'hello' && !emnRoom.lead) return liveChannel; (hs[filter.event] = hs[filter.event] || []).push(cb); return liveChannel; },
+    on(_type, filter, cb){
+      if(filter.event === 'hello'){
+        if(!emnRoom.lead) return liveChannel;
+        (hs.hello = hs.hello || []).push(() => { if(lastSeed != null) liveLastSeed = lastSeed; cb({}); });   // el ejercicio que ya se ve es el que se manda
+        return liveChannel;
+      }
+      (hs[filter.event] = hs[filter.event] || []).push(cb); return liveChannel;
+    },
     send(m){ emnRoom.send(m.event, m.payload); },
     subscribe(){}
   };
   liveSetupChannelHandlers();
-  emnRoom.onAny((ev, p) => { (hs[ev] || []).forEach(cb => cb({ payload: p })); });
-  if(emnRoom.lead) setTimeout(() => (hs.hello || []).forEach(cb => cb({})), 1200);
-  else emnRoom.send('hello', {});
+  emnRoom.onAny((ev, p) => { if(ev === 'state') roomSynced = true; (hs[ev] || []).forEach(cb => cb({ payload: p })); });
+  if(emnRoom.lead){
+    setTimeout(() => {
+      if(lastSeed == null){ roomQuiet = true; generate(); roomQuiet = false; }
+      (hs.hello || []).forEach(cb => cb({}));
+    }, 1200);
+  } else emnRoom.send('hello', {});
   applyLiveRoleUI();
 }
 
@@ -2363,8 +2391,8 @@ function liveLeave(){
   }
   liveRole = null;
   liveCode = null;
-  remoteDictation = false;
-  lastDictSent = null;
+  remoteDictation = false; remoteScoreHidden = false;
+  lastDictSent = null; lastScoreSent = null;
   applyLiveRoleUI();
 }
 
@@ -2536,7 +2564,11 @@ function emnSetupLiveMode(){
   }
 }
 
-window.addEventListener('load', generate);
+window.addEventListener('load', () => {
+  // En la sala cada lado genera su primer ejercicio sin avisar; el del profesor es el que manda (liveJoinRoom).
+  if(emnRoom.on){ if(!roomSynced){ roomQuiet = true; generate(); roomQuiet = false; } return; }
+  generate();
+});
 </script>
 
 <!-- Optional sign-in: silently logs practice time if a session already

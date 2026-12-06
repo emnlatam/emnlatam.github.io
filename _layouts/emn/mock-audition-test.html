@@ -496,7 +496,18 @@ function setDrums(on){
   $('#drums-note').hidden = !drums;
   recalc();
 }
+/* Ear Training = promedio de Melody, Rhythm y Harmony (cada uno = % de ejercicios correctos). Se calcula solo.
+   Si aún no hay ningún ejercicio marcado se respeta el valor guardado (evaluaciones anteriores con puntaje a mano). */
+function autoEar(){
+  const boxes = $$('[data-ek][data-p="ok"]');
+  const inp = $('#f-ear-score'), any = boxes.some(b => b.checked);
+  inp.readOnly = any; inp.title = any ? 'Promedio automático de Melody, Rhythm y Harmony' : '';
+  if(!any) return;
+  const pct = EAR_PARTS.map(([k]) => $$(`[data-ek="${k}"][data-p="ok"]`).filter(b => b.checked).length * 100 / NEX);
+  $('#f-ear-score').value = fmt(pct.reduce((a, b) => a + b, 0) / pct.length);
+}
 function recalc(){
+  autoEar();
   const d = collect();
   SECTIONS.forEach(s => {
     $(`[data-total="${s.key}"]`).textContent = (drums && s.key === 'tecnica') ? 'N/A' : fmt(secSum(d, s));
