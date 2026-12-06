@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/emn-room-embed.js?v={{ site.time | date: '%s' }}"></script>
 </head>
 <body>
 
@@ -171,6 +172,26 @@ function render(){
     (mode === 'shuffle' ? 'shuffled' : 'in order');
   $('btnPrev').disabled = false;
   $('btnNext').disabled = false;
+  if(roomPush) roomPush();
+}
+
+/* ---------- sala de SingSync: la tarjeta que pasa uno se pasa en la otra computadora ---------- */
+let roomPush = null;
+if(emnRoom.on){
+  roomPush = emnRoom.sync(
+    () => ({ order: deck.map(d => QUESTIONS.indexOf(d)), pos, pass, mode, variants: $('chkVariants').checked }),
+    s => {
+      if(!s || !Array.isArray(s.order) || !s.order.length) return;
+      const d = s.order.map(i => QUESTIONS[i]).filter(Boolean);
+      if(!d.length) return;
+      clearRun();
+      mode = s.mode === 'order' ? 'order' : 'shuffle';
+      $('btnOrder').classList.toggle('on', mode === 'order'); $('btnShuffle').classList.toggle('on', mode === 'shuffle');
+      $('chkVariants').checked = !!s.variants;
+      deck = d; pos = Math.min(Math.max(0, +s.pos || 0), d.length - 1); pass = +s.pass || 1;
+      render();
+    }
+  );
 }
 
 /* ---------- timer ---------- */

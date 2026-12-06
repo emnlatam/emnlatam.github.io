@@ -207,6 +207,42 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
   .cb-b .l{ width:21px; height:21px; font-size:10.5px; }
   .cb-w .n{ display:none; }
 }
+
+/* ---- herramientas dentro de la sala (Sight Melody, Improvisation Lab, Interview Prep) ---- */
+.cb-rail{ position:fixed; left:10px; top:84px; z-index:55; display:flex; flex-direction:column; gap:8px; padding:8px; background:#fff; border:1px solid var(--g2,#E8E8EA); border-radius:16px; box-shadow:0 8px 26px rgba(20,20,30,.16); font-family:Inter,system-ui,sans-serif; }
+.cb-rail[hidden]{ display:none; }
+.cb-rail button{ width:62px; padding:9px 4px 7px; border:1px solid #E8E8EA; border-radius:11px; background:#fff; color:#1A1A1D; font:600 10.5px/1.15 Inter,system-ui,sans-serif; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; transition:.12s; }
+.cb-rail button svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.cb-rail button:hover{ background:#F5F5F6; }
+.cb-rail button.on{ background:#C8102E; border-color:#C8102E; color:#fff; }
+body.has-rail .cb{ margin-left:84px; margin-right:auto; }
+@media (max-width:1400px){ body.has-rail .cb{ max-width:none; margin-right:0; } }
+.cb-stage{ position:fixed; z-index:50; left:84px; right:12px; display:flex; flex-direction:column; background:#fff; border:1px solid #E8E8EA; border-radius:14px; box-shadow:0 8px 30px rgba(20,20,30,.14); overflow:hidden; font-family:Inter,system-ui,sans-serif; }
+.cb-stage[hidden]{ display:none; }
+.cb-stage iframe{ flex:1; width:100%; border:0; background:#fff; }
+.cb-stage iframe[hidden]{ display:none; }
+.cb-mini{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:6px 12px; background:#F5F5F6; border-bottom:1px solid #E8E8EA; font-size:12.5px; }
+.cb-mini b{ font-weight:600; font-variant-numeric:tabular-nums; }
+.cb-mini .g{ display:flex; align-items:center; gap:6px; }
+.cb-mini .lb{ color:#8A8A90; font-size:10px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; }
+.cb-mini button{ height:26px; min-width:26px; padding:0 9px; border:1px solid #E8E8EA; border-radius:8px; background:#fff; font:600 12.5px Inter,system-ui,sans-serif; cursor:pointer; }
+.cb-mini button:hover{ background:#E8E8EA; }
+.cb-mini button.on{ background:#1A1A1D; border-color:#1A1A1D; color:#fff; }
+.cb-mini .tn{ max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#5B5B62; }
+
+.cb-sr{ flex:1; min-height:0; display:flex; flex-direction:column; background:#fff; }
+.cb-sr[hidden]{ display:none; }
+.cb-sr-top{ display:flex; align-items:center; gap:12px; padding:8px 14px; border-bottom:1px solid #E8E8EA; }
+.cb-sr-top .lb{ color:#8A8A90; font-size:10px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; }
+.cb-sr-top select{ height:32px; border:1px solid #C9C9CD; border-radius:9px; padding:0 10px; font:600 13px Inter,system-ui,sans-serif; background:#fff; }
+.cb-sr-top .cnt{ margin-left:auto; font-weight:600; font-variant-numeric:tabular-nums; color:#5B5B62; }
+.cb-sr-view{ flex:1; min-height:0; position:relative; display:flex; align-items:center; justify-content:center; padding:10px 64px; background:#F5F5F6; }
+.cb-sr-view img{ max-width:100%; max-height:100%; object-fit:contain; background:#fff; box-shadow:0 4px 24px rgba(20,20,30,.12); border-radius:6px; }
+.cb-sr-view .none{ color:#5B5B62; font-size:15px; text-align:center; }
+.cb-sr-arr{ position:absolute; top:50%; transform:translateY(-50%); width:48px; height:72px; border:1px solid #E8E8EA; border-radius:12px; background:#fff; box-shadow:0 4px 14px rgba(20,20,30,.15); font-size:26px; line-height:1; color:#1A1A1D; cursor:pointer; }
+.cb-sr-arr:hover{ background:#C8102E; border-color:#C8102E; color:#fff; }
+.cb-sr-arr:disabled{ opacity:.3; cursor:default; background:#fff; color:#1A1A1D; border-color:#E8E8EA; }
+.cb-sr-arr.l{ left:8px; } .cb-sr-arr.r{ right:8px; }
 </style>
 </head>
 <body>
@@ -373,6 +409,39 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
     </div>
   </section>
 </div>
+
+<!-- Herramientas dentro de la sala: SingSync (arriba) + 3 apps. Lo que elige uno se abre igual en la otra computadora. -->
+<nav class="cb-rail" id="toolRail" hidden aria-label="Herramientas de la sala">
+  <button type="button" data-tool="" class="on" title="SingSync: pantalla principal"><svg viewBox="0 0 24 24"><path d="M9 3v11.3A3.5 3.5 0 1 0 11 17.5V8.2l8-1.7v6.8a3.5 3.5 0 1 0 2 3.2V3.5z"/></svg>SingSync</button>
+  <button type="button" data-tool="read" title="Sight Read"><svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>Sight Read</button>
+  <button type="button" data-tool="sight" title="Sight Melody"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 10h18M3 13h18M3 16h18M3 19h18"/><ellipse cx="9" cy="16" rx="2.4" ry="1.7" fill="currentColor"/><path d="M11.4 16V6"/></svg>Sight Melody</button>
+  <button type="button" data-tool="impro" title="Improvisation Lab"><svg viewBox="0 0 24 24"><path d="M4 18c2-9 4-9 6-3s4 6 6-6 3-3 4-1"/></svg>Improv Lab</button>
+  <button type="button" data-tool="interview" title="Interview Prep"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg>Interview Prep</button>
+</nav>
+<section class="cb-stage" id="toolStage" hidden aria-label="Herramienta de la sala">
+  <div class="cb-mini" id="toolMini" title="SingSync sigue funcionando: el audio, el metrónomo y las teclas del piano suenan igual">
+    <div class="g"><span class="lb">Pista</span><button type="button" id="miniPlay" aria-label="Reproducir o pausar la pista">▶</button><span class="tn" id="miniTrk">Sin pista</span></div>
+    <div class="g"><span class="lb">Metrónomo</span><button type="button" id="miniMet">▶</button><button type="button" id="miniBm" aria-label="Bajar BPM">−</button><b id="miniBpm">100</b><button type="button" id="miniBp" aria-label="Subir BPM">+</button></div>
+    <div class="g"><span class="lb">Octava</span><button type="button" id="miniOd" aria-label="Bajar octava">−</button><b id="miniOct">C4</b><button type="button" id="miniOu" aria-label="Subir octava">+</button></div>
+    <span class="lb" style="margin-left:auto">Las teclas del piano siguen sonando</span>
+  </div>
+  <div class="cb-sr" id="srPanel" hidden>
+    <div class="cb-sr-top">
+      <span class="lb">Instrumento</span>
+      <select id="srInstr" aria-label="Instrumento">
+        <option value="voz">Voz</option><option value="piano">Piano</option><option value="agudos">Vientos agudos</option>
+        <option value="graves">Vientos graves</option><option value="guitarra">Guitarra</option><option value="bajo">Bajo</option><option value="percusion">Percusión</option>
+      </select>
+      <span class="cnt" id="srCnt"></span>
+    </div>
+    <div class="cb-sr-view" id="srView">
+      <button type="button" class="cb-sr-arr l" id="srPrev" aria-label="Anterior">‹</button>
+      <img id="srImg" alt="" hidden>
+      <div class="none" id="srNone" hidden>Próximamente: aún no hay slides para este instrumento.</div>
+      <button type="button" class="cb-sr-arr r" id="srNext" aria-label="Siguiente">›</button>
+    </div>
+  </div>
+</section>
 
 <!-- Aviso al entrar -->
 <dialog class="cb-phones" id="phones" aria-labelledby="phonesT">
@@ -949,13 +1018,16 @@ function onMsg(m){
     ROOM.samples.push({ rtt, off: m.t1 - (m.t0 + rtt / 2) }); if(ROOM.samples.length > 8) ROOM.samples.shift();
     ROOM.offset = ROOM.samples.reduce((b, s) => s.rtt < b.rtt ? s : b).off;   // la muestra más rápida es la más fiable
   }
-  else if(m.t === 'hello'){ send({ t: 'state', ref: ROOM.ref, delay: ROOM.delay, path: TL.path, playing: TL.playing, pos: TL.pos, at: atLocal(), rate: TL.rate, pitch: TL.pitch, met: { run: met.running, bpm: met.bpm, meter: met.meter, sub: met.sub, at: met.own ? met.at : met.at - ROOM.offset, k0: met.k0 } }); pingNow(); }
-  else if(m.t === 'state'){ ROOM.ref = m.ref === 'profesor' ? 'profesor' : 'alumno'; ROOM.delay = +m.delay || 0; drawRef(); metLocalAnchor(); if(m.met && m.met.run) onMet(m.met); refreshList().then(() => { if(m.path) onTL(m); }); }
+  else if(m.t === 'hello'){ send({ t: 'state', tool: TOOL.cur, sr: SR, ref: ROOM.ref, delay: ROOM.delay, path: TL.path, playing: TL.playing, pos: TL.pos, at: atLocal(), rate: TL.rate, pitch: TL.pitch, met: { run: met.running, bpm: met.bpm, meter: met.meter, sub: met.sub, at: met.own ? met.at : met.at - ROOM.offset, k0: met.k0 } }); pingNow(); }
+  else if(m.t === 'state'){ if(m.sr) srSet(m.sr.k, m.sr.i, true); if(m.tool !== undefined) showTool(m.tool, true); ROOM.ref = m.ref === 'profesor' ? 'profesor' : 'alumno'; ROOM.delay = +m.delay || 0; drawRef(); metLocalAnchor(); if(m.met && m.met.run) onMet(m.met); refreshList().then(() => { if(m.path) onTL(m); }); }
   else if(m.t === 'tl') onTL(m);
   else if(m.t === 'met') onMet(m);
   else if(m.t === 'rtc') rtcSignal(m);
   else if(m.t === 'n') remoteNote(m);
   else if(m.t === 'mode'){ ROOM.ref = m.ref === 'profesor' ? 'profesor' : 'alumno'; ROOM.delay = Math.min(1000, Math.max(0, +m.delay || 0)); drawRef(); metLocalAnchor(); applyTL(); }
+  else if(m.t === 'tool') showTool(m.tool, true);
+  else if(m.t === 'sr') srSet(m.k, m.i, true);
+  else if(m.t === 'app') onApp(m);
   else if(m.t === 'tracks') refreshList();
   else if(m.t === 'lat') ROOM.peerCap = Math.min(300, Math.max(0, +m.cap || 0));
   drawTransport();
@@ -979,6 +1051,7 @@ function driftFix(){
   if(want >= 0 && want < au.duration && Math.abs(au.currentTime - want) > 0.3) au.currentTime = want;
 }
 async function joinRoom(info, clase){
+  enableTools();
   ROOM.on = true; ROOM.clase = clase; ROOM.rol = info.rol; ROOM.trim = Math.max(-200, Math.min(400, +LS.get('trim') || 0)); drawRef();
   tracks.forEach(t => t.url && URL.revokeObjectURL(t.url)); tracks.length = 0; curTrack = null; au.pause(); au.removeAttribute('src'); delete au.dataset.path;
   $('syncRow').hidden = false; $('refBox').hidden = false; $('trkMax').hidden = false; $('trkUpTxt').textContent = 'Subir pista';
@@ -1294,6 +1367,7 @@ document.addEventListener('keydown', e => {
     getCtx(); press(e.code, baseMidi() + KEYMAP[e.code]); return;
   }
   if(e.repeat) return;
+  if(TOOL.cur === 'read' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')){ e.preventDefault(); srStep(e.code === 'ArrowLeft' ? -1 : 1); return; }
   if(e.code === 'Tab' && !e.shiftKey && ROOM.on){ e.preventDefault(); const o = document.querySelector('#refSeg button:not(.on)'); if(o) o.click(); return; }   // Tab alterna Profesor / Alumno (solo en la sala)
   if(e.code === 'KeyZ'){ setOctave(octave - 1); return; }
   if(e.code === 'KeyX'){ setOctave(octave + 1); return; }
@@ -1340,6 +1414,12 @@ const PERSONAL = 'Sigues en tu espacio personal: todo funciona igual.';
         b.onclick = async ev => { ev.preventDefault(); const u = location.origin + '/singsync?clase=' + clase; try{ await navigator.clipboard.writeText(u); b.textContent = 'Link copiado ✓'; }catch(e){ prompt('Copia este link:', u); } };
         $('roomD').append(' '); $('roomD').appendChild(b);
       }
+      if(data.rol === 'profesor' && data.alumno){   // el instrumento del alumno (Comunidad) deja preseleccionado Sight Read; se puede cambiar
+        emnSupabase.from('alumnos').select('datos').ilike('nombre', data.alumno).limit(1).then(r => {
+          const g = srGuess(r && r.data && r.data[0] && r.data[0].datos && r.data[0].datos.instrumento);
+          if(g){ SR.k = g; SR.i = 0; srDraw(); if(TOOL.cur === 'read') send({ t: 'sr', k: SR.k, i: 0 }); }
+        }).catch(() => {});
+      }
       joinRoom(data, clase).catch(e => { console.error('joinRoom', e); say('No se pudo conectar con la sala. Recarga la página.'); });
     } else if(data && data.motivo === 'aun_no'){
       setRoom('bad', 'Esta sala aún no está abierta', 'Se abre ' + fmtWhen(data.desde) + ' (12 horas antes de la clase). ' + PERSONAL);
@@ -1355,6 +1435,111 @@ const PERSONAL = 'Sigues en tu espacio personal: todo funciona igual.';
     setRoom('bad', 'No se pudo verificar la sala', 'Intenta de nuevo en unos minutos. ' + PERSONAL);
   }
 })();
+
+/* ============================= HERRAMIENTAS EN LA SALA ============================= */
+// Sight Melody, Improvisation Lab e Interview Prep se abren dentro de esta página (iframe) y se quedan cargadas al cambiar,
+// así SingSync (llamada, pistas, metrónomo, piano) nunca se corta. Cada clic en la barra de la izquierda se copia en la otra
+// computadora por el canal privado de la sala; los mensajes de cada herramienta viajan por el mismo canal (t:'app').
+const TOOLS = { sight: '/sight-melody', impro: '/improvisation-lab', interview: '/interview-prep' };
+const TOOL = { cur: null, frames: {} };
+// Sight Read: slides grandes, uno por pantalla, por instrumento. Para agregar slides de otro instrumento, súbelos a la carpeta
+// y escribe aquí sus nombres en orden (los de Voz son los de assets/cursos/MockAudition_SightReading/Singers).
+const SR_DIR = '/assets/cursos/MockAudition_SightReading/';
+const SR_SLIDES = {
+  voz: ['18','19','20','21','22','23','24'].map(n => SR_DIR + 'Singers/' + n + '.png'),
+  piano: [], agudos: [], graves: [], guitarra: [], bajo: [], percusion: []
+};
+const SR = { k: 'voz', i: 0 };
+// instrumento que escribió el alumno (texto libre) -> uno de los 7 grupos
+function srGuess(txt){
+  const t = String(txt || '').toLowerCase();
+  if(/bater|drum|percu|cajon|cajón|timbal/.test(t)) return 'percusion';
+  if(/contrabajo|bajo|bass/.test(t) && !/bajon|bajón/.test(t)) return 'bajo';
+  if(/guitar/.test(t)) return 'guitarra';
+  if(/piano|teclado|keyboard|keys|organ/.test(t)) return 'piano';
+  if(/trombon|trombón|tuba|fagot|bassoon|bar[ií]tono|baritone|euphon|corno|horn/.test(t)) return 'graves';
+  if(/flaut|flute|clarin|oboe|trompet|trumpet|sax|violin|violín/.test(t)) return 'agudos';
+  if(/voz|voice|vocal|canto|cantante|sing/.test(t)) return 'voz';
+  return null;
+}
+function srDraw(){
+  const list = SR_SLIDES[SR.k] || [];
+  SR.i = Math.min(Math.max(0, SR.i), Math.max(0, list.length - 1));
+  $('srInstr').value = SR.k;
+  const img = $('srImg');
+  img.hidden = !list.length; $('srNone').hidden = !!list.length;
+  if(list.length){ img.src = list[SR.i]; img.alt = 'Slide ' + (SR.i + 1); [SR.i - 1, SR.i + 1].forEach(j => { if(list[j]) new Image().src = list[j]; }); }
+  $('srCnt').textContent = list.length ? (SR.i + 1) + ' / ' + list.length : '';
+  $('srPrev').disabled = SR.i <= 0; $('srNext').disabled = SR.i >= list.length - 1;
+}
+function srSet(k, i, noSend){
+  if(SR_SLIDES[k]) SR.k = k;
+  SR.i = +i || 0; srDraw();
+  if(!noSend) send({ t: 'sr', k: SR.k, i: SR.i });
+}
+const srStep = d => srSet(SR.k, SR.i + d);
+$('srInstr').onchange = e => { srSet(e.target.value, 0); e.target.blur(); };
+$('srPrev').onclick = () => srStep(-1);
+$('srNext').onclick = () => srStep(1);
+function toolLayout(){
+  const st = $('toolStage'); if(st.hidden) return;
+  const h = document.querySelector('.emn-header'), dock = $('callCard');
+  const top = Math.max(0, h ? h.getBoundingClientRect().bottom : 0) + 8;
+  const bot = (dock && !dock.hidden ? dock.offsetHeight + 24 : 12);
+  st.style.top = top + 'px'; st.style.bottom = bot + 'px';
+}
+function drawMini(){
+  if($('toolStage').hidden) return;
+  const has = curTrack !== null, playing = has && !au.paused;
+  $('miniPlay').textContent = playing ? '❚❚' : '▶'; $('miniPlay').disabled = !has;
+  $('miniTrk').textContent = has ? tracks[curTrack].name : 'Sin pista';
+  $('miniMet').textContent = met.running ? '■' : '▶'; $('miniMet').classList.toggle('on', !!met.running);
+  $('miniBpm').textContent = met.bpm; $('miniOct').textContent = 'C' + octave;
+}
+function showTool(k, fromRemote){
+  k = k && (TOOLS[k] || k === 'read') ? k : null;
+  if(k && k !== 'read' && !TOOL.frames[k]){
+    const f = document.createElement('iframe');
+    f.title = k; f.allow = 'autoplay; microphone';
+    f.src = TOOLS[k] + '?embed=1&room=1&tool=' + k + '&rol=' + encodeURIComponent(ROOM.rol || 'alumno');
+    $('toolStage').appendChild(f); TOOL.frames[k] = f;
+  }
+  TOOL.cur = k;
+  Object.keys(TOOL.frames).forEach(n => { TOOL.frames[n].hidden = n !== k; });
+  $('srPanel').hidden = k !== 'read'; if(k === 'read') srDraw();
+  $('toolStage').hidden = !k;
+  document.querySelectorAll('#toolRail button').forEach(b => b.classList.toggle('on', (b.dataset.tool || null) === k));
+  toolLayout(); drawMini();
+  if(!fromRemote){ send({ t: 'tool', tool: k }); if(k === 'read') send({ t: 'sr', k: SR.k, i: SR.i }); }
+}
+function enableTools(){ $('toolRail').hidden = false; document.body.classList.add('has-rail'); }
+document.querySelectorAll('#toolRail button').forEach(b => b.onclick = () => { showTool(b.dataset.tool || null); b.blur(); });
+window.addEventListener('resize', toolLayout);
+window.addEventListener('scroll', toolLayout, { passive: true });
+setInterval(() => { toolLayout(); drawMini(); }, 400);
+$('miniPlay').onclick = () => { $('trkPlay').click(); drawMini(); };
+$('miniMet').onclick = () => { toggleMet(); drawMini(); };
+$('miniBm').onclick = () => { setBpm(met.bpm - 1); drawMini(); };
+$('miniBp').onclick = () => { setBpm(met.bpm + 1); drawMini(); };
+$('miniOd').onclick = () => { setOctave(octave - 1); drawMini(); };
+$('miniOu').onclick = () => { setOctave(octave + 1); drawMini(); };
+['miniPlay','miniMet','miniBm','miniBp','miniOd','miniOu'].forEach(i => $(i).addEventListener('mouseup', e => e.currentTarget.blur()));
+// mensajes de las herramientas -> la otra computadora (y de la otra -> a la herramienta)
+window.addEventListener('message', e => {
+  if(e.origin !== location.origin) return;
+  const d = e.data; if(!d) return;
+  if(d.emnRoom === 1){
+    const f = TOOL.frames[d.tool];
+    if(f && e.source === f.contentWindow && ROOM.on) send({ t: 'app', tool: d.tool, ev: d.ev, p: d.p });
+  } else if(d.emnRoomKey === 1 && typeof d.code === 'string'){
+    // teclas del piano pulsadas con el foco dentro de una herramienta: suenan en SingSync
+    document.dispatchEvent(new KeyboardEvent(d.type === 'keyup' ? 'keyup' : 'keydown', { code: d.code, shiftKey: !!d.shift, repeat: !!d.repeat, bubbles: true, cancelable: true }));
+  }
+});
+function onApp(m){
+  const f = TOOL.frames[m.tool];
+  if(f && f.contentWindow) f.contentWindow.postMessage({ emnRoomIn: 1, tool: m.tool, ev: m.ev, p: m.p }, location.origin);
+}
 
 /* ============================= INIT ============================= */
 drawBpm(); drawMeters(); drawBeats(); renderKeys(); drawTracks(); drawTransport();

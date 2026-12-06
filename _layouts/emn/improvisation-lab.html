@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/emn-room-embed.js?v={{ site.time | date: '%s' }}"></script>
 <style>
 .il-wrap{ max-width:none; margin:0; padding:32px 28px 70px; font-family:'Inter',system-ui,sans-serif; color:#1A1A1A; }
 .il-intro{ font-size:14px; line-height:1.6; color:#4B5563; margin:0 0 14px; }
@@ -1691,6 +1692,21 @@ GENRES.forEach(g => {
   smoothDetails(det, list);
   root.appendChild(det);
 });
+
+/* ---------- sala de SingSync: el instrumento y los temas abiertos se copian en la otra computadora ---------- */
+if(emnRoom.on){
+  const dets = () => [...root.querySelectorAll('details')];
+  const roomPush = emnRoom.sync(
+    () => ({ instr: instrSel.value, open: dets().map(d => d.open) }),
+    s => {
+      if(!s) return;
+      if(typeof s.instr === 'string' && instrSel.value !== s.instr){ instrSel.value = s.instr; instrSel.dispatchEvent(new Event('change')); }
+      if(Array.isArray(s.open)) dets().forEach((d, i) => { if(i < s.open.length && d.open !== !!s.open[i]) d.querySelector(':scope > summary').click(); });
+    }
+  );
+  instrSel.addEventListener('change', roomPush);
+  document.addEventListener('toggle', roomPush, true);
+}
 
 emnInit();
 </script>

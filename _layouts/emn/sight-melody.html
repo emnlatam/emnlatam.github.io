@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/emn-room-embed.js?v={{ site.time | date: '%s' }}"></script>
 </head>
 <body>
 
@@ -2335,6 +2336,25 @@ function liveJoinAsFollower(code){
   applyLiveRoleUI();
 }
 
+// Sala de SingSync: el "canal" en vivo es un puente a la sala (emn-room-embed.js), no un canal con código.
+// Los manejadores son los mismos del modo En Vivo. Solo el profesor responde a 'hello' y manda su ejercicio al abrir,
+// para que los dos no se pisen: el alumno siempre copia el ejercicio del profesor.
+function liveJoinRoom(){
+  const hs = {};
+  liveCode = 'SALA';
+  liveRole = emnRoom.lead ? 'host' : 'follower';
+  liveChannel = {
+    on(_type, filter, cb){ if(filter.event === 'hello' && !emnRoom.lead) return liveChannel; (hs[filter.event] = hs[filter.event] || []).push(cb); return liveChannel; },
+    send(m){ emnRoom.send(m.event, m.payload); },
+    subscribe(){}
+  };
+  liveSetupChannelHandlers();
+  emnRoom.onAny((ev, p) => { (hs[ev] || []).forEach(cb => cb({ payload: p })); });
+  if(emnRoom.lead) setTimeout(() => (hs.hello || []).forEach(cb => cb({})), 1200);
+  else emnRoom.send('hello', {});
+  applyLiveRoleUI();
+}
+
 function liveLeave(){
   if(liveChannel){
     if(lastDictSent) liveChannel.send({ type:'broadcast', event:'dictation', payload:{ on: false } }); // free the other screen
@@ -2524,6 +2544,8 @@ window.addEventListener('load', generate);
      anything about how the tool works either way. -->
 <script>
   emnInit().then(() => {
+    // Dentro de la sala de SingSync: mismo modo En Vivo, pero sin código; el canal es la propia sala.
+    if(emnRoom.on){ liveJoinRoom(); return; }
     if(emnSession) emnStartHeartbeat('sight-melody');
     emnSetupLiveMode();
   });
