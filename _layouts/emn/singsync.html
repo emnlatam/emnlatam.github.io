@@ -1313,8 +1313,13 @@ const PERSONAL = 'Sigues en tu espacio personal: todo funciona igual.';
     const { data, error } = await emnSupabase.rpc('collaba_acceso', { p_clase: clase });
     if(error) throw error;
     if(data && data.ok){
-      const quien = data.rol === 'profesor' ? 'Alumno: ' + data.alumno : 'Profesor: ' + (data.profesor || 'por asignar');
+      const quien = data.instantanea ? 'Creada por ' + data.profesor : data.rol === 'profesor' ? 'Alumno: ' + data.alumno : 'Profesor: ' + (data.profesor || 'por asignar');
       setRoom('ok', 'Sala privada · ' + data.curso, quien + ' · abierta hasta ' + fmtWhen(data.hasta) + '.');
+      if(data.instantanea && data.rol === 'profesor'){   // quien creó el link lo copia para la otra persona (debe tener cuenta EMN)
+        const b = document.createElement('a'); b.href = '#'; b.textContent = 'Copiar link para invitar';
+        b.onclick = async ev => { ev.preventDefault(); const u = location.origin + '/singsync?clase=' + clase; try{ await navigator.clipboard.writeText(u); b.textContent = 'Link copiado ✓'; }catch(e){ prompt('Copia este link:', u); } };
+        $('roomD').append(' '); $('roomD').appendChild(b);
+      }
       joinRoom(data, clase).catch(e => { console.error('joinRoom', e); say('No se pudo conectar con la sala. Recarga la página.'); });
     } else if(data && data.motivo === 'aun_no'){
       setRoom('bad', 'Esta sala aún no está abierta', 'Se abre ' + fmtWhen(data.desde) + ' (12 horas antes de la clase). ' + PERSONAL);

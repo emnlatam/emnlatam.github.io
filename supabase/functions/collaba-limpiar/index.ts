@@ -23,12 +23,17 @@ Deno.serve(async () => {
   const { data: clases, error: e2 } = await sb.from('clases').select('id,fecha,hora').in('id', ids);
   if (e2) return json({ ok: false, error: e2.message }, 500);
   const porId = new Map((clases ?? []).map((c) => [c.id, c]));
+  // Salas de link instantáneo (singsync_instantaneas): cierran 12 h después de crearse.
+  const { data: inst, error: e4 } = await sb.from('singsync_instantaneas').select('id,creado').in('id', ids);
+  if (e4) return json({ ok: false, error: e4.message }, 500);
+  const instPorId = new Map((inst ?? []).map((r) => [r.id, r]));
   const ahora = Date.now();
   let borradas = 0, cerradas = 0;
   for (const id of ids) {
-    const c = porId.get(id);
-    let cerrada = !c;
-    if (c) {
+    const c = porId.get(id), ins = instPorId.get(id);
+    let cerrada = !c && !ins;
+    if (ins) cerrada = ahora > Date.parse(ins.creado) + DOCE_H;
+    else if (c) {
       let h = String(c.hora); h = h.length === 5 ? h + ':00' : h.slice(0, 8);
       const ini = Date.parse(`${c.fecha}T${h}-05:00`); // hora de Lima (UTC-5, sin horario de verano)
       cerrada = Number.isFinite(ini) && ahora > ini + DOCE_H;
