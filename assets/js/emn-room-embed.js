@@ -20,7 +20,7 @@
   document.documentElement.classList.add('is-room');
   var st = document.createElement('style');
   // dentro de la sala la herramienta usa todo el espacio: sin cabeceras ni pies de página propios
-  st.textContent = '.is-room .topbar, .is-room .brandline-below, .is-room footer, .is-room .emn-header, .is-room .live-link{ display:none !important; } .is-room body{ min-height:0; }';
+  st.textContent = '.is-room .topbar:not(:has(.gear-btn)), .is-room .topbar > :not(.gear-btn), .is-room .brandline-below, .is-room footer, .is-room .emn-header, .is-room .live-link{ display:none !important; } .is-room body{ min-height:0; }';
   document.head.appendChild(st);
 
   var handlers = {}, any = [];

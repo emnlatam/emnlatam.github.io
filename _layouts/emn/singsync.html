@@ -217,7 +217,8 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 .cb-rail button.on{ background:#C8102E; border-color:#C8102E; color:#fff; }
 body.has-rail .cb{ margin-left:84px; margin-right:auto; }
 @media (max-width:1400px){ body.has-rail .cb{ max-width:none; margin-right:0; } }
-.cb-stage{ position:fixed; z-index:50; left:84px; right:12px; display:flex; flex-direction:column; background:#fff; border:1px solid #E8E8EA; border-radius:14px; box-shadow:0 8px 30px rgba(20,20,30,.14); overflow:hidden; font-family:Inter,system-ui,sans-serif; }
+/* pantalla blanca completa debajo de la herramienta: SingSync no se asoma por ningún lado; la barra de la izquierda y la llamada quedan encima */
+.cb-stage{ position:fixed; z-index:50; left:0; right:0; bottom:0; box-sizing:border-box; padding-left:84px; display:flex; flex-direction:column; background:#fff; overflow:hidden; font-family:Inter,system-ui,sans-serif; }
 .cb-stage[hidden]{ display:none; }
 .cb-stage iframe{ flex:1; width:100%; border:0; background:#fff; }
 .cb-stage iframe[hidden]{ display:none; }
@@ -1484,9 +1485,9 @@ $('srNext').onclick = () => srStep(1);
 function toolLayout(){
   const st = $('toolStage'); if(st.hidden) return;
   const h = document.querySelector('.emn-header'), dock = $('callCard');
-  const top = Math.max(0, h ? h.getBoundingClientRect().bottom : 0) + 8;
-  const bot = (dock && !dock.hidden ? dock.offsetHeight + 24 : 12);
-  st.style.top = top + 'px'; st.style.bottom = bot + 'px';
+  const top = Math.max(0, h ? h.getBoundingClientRect().bottom : 0);
+  const gap = (dock && !dock.hidden ? dock.offsetHeight + 24 : 12);
+  st.style.top = top + 'px'; st.style.bottom = '0'; st.style.paddingBottom = gap + 'px';
 }
 function drawMini(){
   if($('toolStage').hidden) return;
