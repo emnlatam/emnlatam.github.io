@@ -16,12 +16,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
 <style>
-.ss-wrap{ position:relative; display:inline-flex; }
-.ss-pop{ display:none; position:absolute; left:100%; top:0; bottom:0; align-items:center; padding-left:8px; z-index:20; }
-.ss-wrap:hover .ss-pop, .ss-wrap:focus-within .ss-pop{ display:flex; }
-.ss-pop button{ white-space:nowrap; background:#fff; border:1.5px solid #C8102E; color:#C8102E; border-radius:999px; padding:10px 16px; min-height:44px; font-family:Inter,system-ui,sans-serif; font-size:14px; font-weight:700; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.12); }
-.ss-pop button:hover{ background:#C8102E; color:#fff; }
-
   body{ margin:0; background:#fff; }
   #mi-aula-app button{ font-family:Inter,system-ui,sans-serif; cursor:pointer; }
   #mi-aula-app button:hover{ filter:brightness(0.95); }
@@ -67,8 +61,8 @@
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
 {{picker}}
 {{driveBtn}}
-<span class="ss-wrap"><button type="button" data-href="{{singsyncHref}}" data-live="singsync" style="background: #C8102E; color: #ffffff; border: 0; border-radius: 999px; padding: 10px 24px; min-height: 48px; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 8px">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg><span class="ss-long">Entrar a </span>SingSync</button>{{ssArrow}}</span>
+<button type="button" data-href="{{singsyncHref}}" data-live="singsync" style="background: #C8102E; color: #ffffff; border: 0; border-radius: 999px; padding: 10px 24px; min-height: 48px; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 8px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg><span class="ss-long">Entrar a </span>SingSync</button>{{ssArrow}}
 </div>
 </div>
 
@@ -310,10 +304,12 @@ function singsyncHref(now){
   const pick = open || cl.filter(c => c.dt > t).sort((a, b) => a.dt - b.dt)[0];
   return pick ? '/singsync?clase=' + encodeURIComponent(pick.id) : '/singsync';
 }
-// Solo admin: al pasar el mouse por "Entrar a SingSync" aparece, a la derecha, "Link instantáneo" (sala nueva al momento, como en Google Meet).
+// Solo admin: triangulito junto a "Entrar a SingSync" que despliega "Link instantáneo" (sala nueva al momento, como en Google Meet).
+// El panel se abre hacia la IZQUIERDA (anclado al borde derecho del triángulo) para que no se corte con el límite de la pantalla.
 function ssArrowHtml(){
   if(!S.isAdmin) return '';
-  return '<span class="ss-pop"><button type="button" data-act="ssinstant">' + (S.ssBusy ? 'Creando…' : '🔗 Link instantáneo') + '</button></span>';
+  return '<span style="position: relative; display: inline-flex"><button type="button" data-act="ssmenu" aria-label="Más opciones de SingSync" aria-expanded="' + (S.ssMenu ? 'true' : 'false') + '" style="background: #ffffff; color: #C8102E; border: 1.5px solid #C8102E; border-radius: 999px; width: 30px; height: 30px; padding: 0; font-size: 12px; line-height: 1; cursor: pointer">' + (S.ssMenu ? '▴' : '▾') + '</button>' +
+    (S.ssMenu ? '<span style="position: absolute; top: 36px; right: 0; left: auto; z-index: 20; background: #ffffff; border: 1px solid #d5d8df; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 6px; min-width: 190px"><button type="button" data-act="ssinstant" style="display: block; width: 100%; text-align: left; white-space: nowrap; background: none; border: 0; border-radius: 8px; padding: 10px 12px; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; color: #1a1a1d; cursor: pointer">' + (S.ssBusy ? 'Creando…' : '🔗 Link instantáneo') + '</button></span>' : '') + '</span>';
 }
 // Botón redondo de SingSync para cada clase de un día, debajo del de videollamada (relleno oscuro = sala abierta ahora).
 function singsyncBtns(list, past){
@@ -789,11 +785,12 @@ emnInit().then(async () => {
     const h = e.target.closest('[data-href]'); if(h){ location.href = h.dataset.live === 'singsync' ? singsyncHref(new Date()) : h.dataset.href; return; }   // el botón de SingSync se recalcula al hacer clic, por si la ventana cambió con la página abierta
     const a = e.target.closest('[data-act]'); if(!a) return;
     const act = a.dataset.act;
+    if(act === 'ssmenu'){ S.ssMenu = !S.ssMenu; paint(); return; }
     if(act === 'ssinstant'){
       if(S.ssBusy || !S.isAdmin) return;
       S.ssBusy = true; paint();
       emnSupabase.rpc('singsync_crear_instantanea').then(({ data, error }) => {
-        S.ssBusy = false;
+        S.ssBusy = false; S.ssMenu = false;
         if(error || !data){ console.error(error); paint(); return emnAlert('No se pudo crear el link instantáneo.'); }
         location.href = '/singsync?clase=' + encodeURIComponent(data);   // entras tú; en la sala sale el link para compartir
       });
