@@ -540,7 +540,45 @@ function setStudent(id){
   fill(null);
   if(cur) loadEval();
 }
+/* ---------- modo prueba (?prueba=1): alumno de ejemplo, nada se guarda ni se envía ---------- */
+const PRUEBA = new URLSearchParams(location.search).has('prueba');
+const DEMO_STUDENT = { id: 'prueba', nombre: 'Estudiante de Prueba', correo: null, datos: { instrumento: 'Voz' }, activo: true };
+function demoData(){
+  const perf = {};
+  SECTIONS.forEach(s => s.items.forEach((i, n) => { perf[i.k] = Math.round(i.max * (0.6 + 0.1 * (n % 4)) * 2) / 2; }));
+  const ok = (pat) => Array.from({ length: NEX }, (_, n) => ({ ok: pat[n] === 1, c: pat[n] === 1 ? '' : 'Ejemplo: falló aquí' }));
+  return { drums: false, perf,
+    strengths: 'Ejemplo: buena afinación y muy buena conexión emocional con la canción.',
+    improvements: 'Ejemplo: sostener el tempo en los pasajes rápidos y variar más la dinámica.',
+    sight: { score: 72, ex: Array.from({ length: NEX }, (_, n) => ({ done: n !== 2 && n !== 5, c: n === 2 ? 'Ejemplo: se perdió en el compás 3' : '' })),
+             summary: 'Ejemplo: lectura firme en los ejercicios fáciles; dudó en los de ritmo sincopado.' },
+    ear_score: 68, improv_score: 75, interview_score: 88,
+    ear: { melody: { ex: ok([1,1,1,0,1,0]), comments: 'Ejemplo: buen oído melódico.' },
+           rhythm: { ex: ok([1,1,0,1,1,1]), comments: 'Ejemplo: ritmo sólido.' },
+           harmony: { ex: ok([1,0,0,1,0,1]), comments: 'Ejemplo: practicar acordes con séptima.' } },
+    improv_ex: 'Jazz Vamp 1 (medium swing)', improv_summary: 'Ejemplo: usó bien la escala y buscó frases con sentido; falta más variedad rítmica.',
+    interview: [0, 1, 4, 8].map(n => ({ q: INTERVIEW[n], c: 'Ejemplo: respuesta clara y con ganas.' })) };
+}
+function startPrueba(){
+  alumnos = [DEMO_STUDENT];
+  $('#f-student').innerHTML = `<option value="prueba">${esc(DEMO_STUDENT.nombre)} · PRUEBA</option>`;
+  $('#f-student').value = 'prueba'; $('#f-student').disabled = true;
+  $('#b-save').hidden = true;
+  const s = $('#b-send'); s.disabled = true; s.textContent = 'Envío desactivado (prueba)';
+  $('.back').href = '/mock-admin'; $('.back').textContent = '← Administrar';
+  const note = document.createElement('div');
+  note.style.cssText = 'background:#FFF1DC;border-bottom:1px solid #E8821E;color:#7A3E00;font-size:13px;font-weight:600;padding:7px 16px;text-align:center';
+  note.textContent = 'MODO PRUEBA · datos de ejemplo. No se guarda nada ni se envía nada a nadie. Puedes cambiar los valores, ver el Resumen y descargar el PDF para ver cómo queda.';
+  $('#bar').after(note);
+  cur = DEMO_STUDENT;
+  $$('[data-who]').forEach(e => { e.textContent = `${cur.nombre} · ${longDate(hoyKey())}`; });
+  $('#f-instrument').textContent = 'Voz';
+  fill(demoData());
+  setStatus('Modo prueba: nada se guarda ni se envía');
+  recalc();
+}
 async function loadEval(){
+  if(PRUEBA) return;
   const id = cur.id;
   const { data, error } = await emnSupabase.from('mock_evaluaciones').select('id,datos').eq('alumno_id', id).eq('fecha', hoyKey()).maybeSingle();
   if(cur?.id !== id) return;
@@ -557,7 +595,7 @@ function save(){
 }
 async function doSave(){
   clearTimeout(timer);
-  if(!cur) return null;
+  if(!cur || PRUEBA) return null;
   setStatus('Guardando…');
   const d = collect();
   const row = { alumno_id: cur.id, alumno_nombre: cur.nombre, fecha: hoyKey(), evaluador, evaluador_id: emnSession.user.id,
@@ -569,7 +607,7 @@ async function doSave(){
   setStatus('Guardado ✓ ' + new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }));
   return evalId;
 }
-function touch(){ dirty = true; setStatus('Cambios sin guardar…'); clearTimeout(timer); timer = setTimeout(save, 1500); }
+function touch(){ if(PRUEBA) return; dirty = true; setStatus('Cambios sin guardar…'); clearTimeout(timer); timer = setTimeout(save, 1500); }
 
 /* ---------- PDF vertical (A4) ----------
    No se fotografían las pantallas: el PDF se arma aparte, en hojas verticales, a partir de lo que llenaste.
@@ -730,6 +768,7 @@ async function downloadPdf(){
 }
 
 async function sendReport(){
+  if(PRUEBA) return emnAlert('Modo prueba: no se envía nada a nadie.');
   if(!needStudent()) return;
   if(!cur.correo) return emnAlert(`${cur.nombre} no tiene correo guardado. Agrégalo en Comunidad y vuelve a intentar.`);
   if(!(await emnConfirm(`¿Exportar el reporte y enviarlo a ${cur.nombre} (${cur.correo})?`, { yesLabel: 'Enviar' }))) return;
@@ -815,6 +854,7 @@ emnInit().then(async () => {
   $('#b-send').addEventListener('click', sendReport);
   addEventListener('beforeunload', e => { if(dirty){ e.preventDefault(); e.returnValue = ''; } });
 
+  if(PRUEBA){ startPrueba(); fit(); return; }
   const pre = new URLSearchParams(location.search).get('alumno');
   if(pre && alumnos.some(a => a.id === pre)){ $('#f-student').value = pre; setStudent(pre); }
   fit();
