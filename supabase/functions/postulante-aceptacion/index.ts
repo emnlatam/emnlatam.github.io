@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
 <div style="max-width:620px;margin:0 auto;padding:24px;font-size:15px;line-height:1.6">
 <p>Hola ${nombre},</p>
 <p>¡Buenas noticias! Revisamos tu perfil y has sido aceptado para continuar con tu aplicación y tener como maestros a exalumnos y alumnos becados de Berklee desde Boston.</p>
-<p>El siguiente paso es una audición virtual con el director Daniel Dávila. Dura 30 minutos, es en inglés, por Google Meet, y es igual a una audición de Berklee:</p>
+<p>El siguiente paso es una audición virtual con el director Daniel Dávila. Dura 30 minutos, por Google Meet, y es igual a una audición de Berklee. Únicamente la entrevista es en inglés:</p>
 <ul style="padding-left:20px">
 <li><strong>Pieza preparada:</strong> una pieza de al menos 3 minutos que muestre lo mejor de tu técnica de instrumento.</li>
 <li><strong>Lectura a primera vista:</strong> ejercicios de fáciles a difíciles. ${a('https://emnlatam.com/sight-melody', 'Practica aquí')}</li>
@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
 
 ¡Buenas noticias! Revisamos tu perfil y has sido aceptado para continuar con tu aplicación y tener como maestros a exalumnos y alumnos becados de Berklee desde Boston.
 
-El siguiente paso es una audición virtual con el director Daniel Dávila. Dura 30 minutos, es en inglés, por Google Meet, y es igual a una audición de Berklee:
+El siguiente paso es una audición virtual con el director Daniel Dávila. Dura 30 minutos, por Google Meet, y es igual a una audición de Berklee. Únicamente la entrevista es en inglés:
 
 - Pieza preparada: una pieza de al menos 3 minutos que muestre lo mejor de tu técnica de instrumento.
 - Lectura a primera vista: ejercicios de fáciles a difíciles. Practica aquí: https://emnlatam.com/sight-melody

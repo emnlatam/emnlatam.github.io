@@ -171,15 +171,15 @@ Deno.serve(async (req) => {
   const fecha = `${DIAS[dow]} ${d} de ${MESES[mo - 1]} de ${y}`;
   const t0 = slot.hora * 60 + (slot.minuto || 0), dur = slot.duracion || 60;
   const inicio = hora12(t0), fin = hora12(t0 + dur);
-  // Postulantes: audición de admisión (30 min, en inglés), sin cuenta en la web.
+  // Postulantes: audición de admisión (30 min, solo la entrevista en inglés), sin cuenta en la web.
   const post = !!al.postulante;
   const titulo = post ? 'Tu audición con EMN' : 'Berklee Mock Audition · EMN';
   const nombreEv = post ? 'audición con EMN' : 'Berklee Mock Audition';
   const prepHtml = post
-    ? `Para prepararte: <a href="https://emnlatam.com/sight-melody" style="color:#c8102e">lectura y ear training</a>, <a href="https://emnlatam.com/improvisation-lab" style="color:#c8102e">improvisación</a> y <a href="https://emnlatam.com/interview-prep" style="color:#c8102e">entrevista</a>. Recuerda que la audición es en inglés y dura ${dur} minutos. Toda la información: <a href="https://emnlatam.com/simulacro" style="color:#c8102e">emnlatam.com/simulacro</a>.${al.reserva_token ? ` Para cambiar tu horario usa <a href="https://emnlatam.com/simulacro?r=${al.reserva_token}" style="color:#c8102e">tu link personal</a>.` : ''}`
+    ? `Para prepararte: <a href="https://emnlatam.com/sight-melody" style="color:#c8102e">lectura y ear training</a>, <a href="https://emnlatam.com/improvisation-lab" style="color:#c8102e">improvisación</a> y <a href="https://emnlatam.com/interview-prep" style="color:#c8102e">entrevista</a>. Recuerda que la audición dura ${dur} minutos; únicamente la entrevista es en inglés. Toda la información: <a href="https://emnlatam.com/simulacro" style="color:#c8102e">emnlatam.com/simulacro</a>.${al.reserva_token ? ` Para cambiar tu horario usa <a href="https://emnlatam.com/simulacro?r=${al.reserva_token}" style="color:#c8102e">tu link personal</a>.` : ''}`
     : `Encuentra cómo prepararte, qué tener listo y las preguntas frecuentes en <a href="https://emnlatam.com/mock-audition" style="color:#c8102e">emnlatam.com/mock-audition</a> (con tu cuenta).`;
   const prepText = post
-    ? `Para prepararte: https://emnlatam.com/sight-melody · https://emnlatam.com/improvisation-lab · https://emnlatam.com/interview-prep (la audición es en inglés y dura ${dur} minutos). Información: https://emnlatam.com/simulacro${al.reserva_token ? `\nCambiar tu horario: https://emnlatam.com/simulacro?r=${al.reserva_token}` : ''}`
+    ? `Para prepararte: https://emnlatam.com/sight-melody · https://emnlatam.com/improvisation-lab · https://emnlatam.com/interview-prep (la audición dura ${dur} minutos; únicamente la entrevista es en inglés). Información: https://emnlatam.com/simulacro${al.reserva_token ? `\nCambiar tu horario: https://emnlatam.com/simulacro?r=${al.reserva_token}` : ''}`
     : 'Cómo prepararte: https://emnlatam.com/mock-audition';
   const nombre = esc(al.nombre.split(' ')[0]);
   const safeLink = esc(link);
@@ -194,7 +194,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           summary: `Audición EMN — ${nom}`,
           location: link,
-          description: `Audición de admisión (postulante), ${dur} min, en inglés.\nVideollamada: ${link}\nCorreo: ${al.correo}\nEvaluar en https://emnlatam.com/mock-audition`,
+          description: `Audición de admisión (postulante), ${dur} min, solo la entrevista en inglés.\nVideollamada: ${link}\nCorreo: ${al.correo}\nEvaluar en https://emnlatam.com/mock-audition`,
           start: { dateTime: local(String(slot.fecha), t0), timeZone: 'America/Lima' },
           end: { dateTime: local(String(slot.fecha), t0 + dur), timeZone: 'America/Lima' },
           attendees: [{ email: DANIEL }, { email: String(al.correo).trim() }],
@@ -261,7 +261,7 @@ Deno.serve(async (req) => {
       const rHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#111;max-width:560px">
 <p>Hola ${esc(nom1)},</p>
 <p>Te recordamos que <strong>hoy</strong> es tu audición virtual con el director Daniel Dávila:</p>
-<p style="background:#fce9eb;border-radius:8px;padding:14px 16px"><strong style="font-size:17px">${inicio} – ${fin}</strong> <span style="color:#4b5563">(hora de Perú)</span><br><span style="color:#4b5563;font-size:14px">${dur} minutos · en inglés · Google Meet</span></p>
+<p style="background:#fce9eb;border-radius:8px;padding:14px 16px"><strong style="font-size:17px">${inicio} – ${fin}</strong> <span style="color:#4b5563">(hora de Perú)</span><br><span style="color:#4b5563;font-size:14px">${dur} minutos · solo la entrevista en inglés · Google Meet</span></p>
 <p><a href="${safeLink}" style="display:inline-block;background:#c8102e;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:6px">Entrar a la llamada</a></p>
 <p style="margin-bottom:4px"><strong>Antes de entrar:</strong></p>
 <ul style="padding-left:20px;margin-top:0"><li>Conéctate unos minutos antes de tu hora; pasada tu hora no podremos evaluarte.</li><li>Ten tu instrumento afinado y tu pieza preparada lista.</li><li>Prueba cámara y audio, y busca un lugar tranquilo.</li></ul>
