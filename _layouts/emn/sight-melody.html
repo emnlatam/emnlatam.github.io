@@ -202,7 +202,7 @@
 
     <div class="section">
       <h3>7 · Measure population</h3>
-      <p class="hint">How much of the exercise is rests versus notes.</p>
+      <p class="hint">Melody and Rhythm: how much is rests versus notes. Harmony: how often the newest figure of the difficulty shows up.</p>
       <div class="chip-row" id="populationRow">
         <div class="chip" data-population="notpopulated">Not Populated</div>
         <div class="chip active" data-population="average">Average</div>
@@ -1538,30 +1538,123 @@ function applyTension(chord){
   return `${chord.label}(${tension})`;
 }
 
-// Chord durations ("obligados") are restricted to whole/half/quarter notes
-// -- no dots, no rests, no eighths/sixteenths/tuplets. Fills the measure by
-// repeatedly picking a random value that still fits.
-const HARMONY_DURATIONS = [
-  { dur: 'w', ticks: 16 }, { dur: 'h', ticks: 8 }, { dur: 'q', ticks: 4 }
-];
-// Whole/half/quarter are all multiples of 4 ticks, so they can only exactly
-// fill a measure whose total is itself a multiple of 4 -- true for every
-// meter here except 7/8 (14 ticks) and 9/8 (18 ticks). This eighth note is
-// a silent fallback used only when the remainder can't be reached any other
-// way, so those two meters don't crash instead of quietly staying unused
-// everywhere else.
-const HARMONY_FALLBACK_DURATION = { dur: '8', ticks: 2 };
-function harmonyRhythmForMeasure(measureTicks){
-  const seq = [];
-  let remaining = measureTicks;
-  while(remaining > 0){
-    let choices = HARMONY_DURATIONS.filter(d => d.ticks <= remaining);
-    if(!choices.length || remaining % 4 !== 0) choices = choices.concat(HARMONY_FALLBACK_DURATION);
-    const pick = choices[Math.floor(rngFn() * choices.length)];
-    seq.push(pick);
-    remaining -= pick.ticks;
+// HARMONY RHYTHM. Difficulty unlocks figures: easy = whole + half; medium adds
+// the quarter; hard adds two eighths in a beat, dotted quarter + eighth and
+// eighth + dotted quarter. Every figure starts on a beat. In Harmony, "Measure
+// population" sets how often the newest figure shows up (there are no rests).
+// Categories: w (long), h, q (new in medium), e (new in hard).
+const HARMONY_MIX = {
+  easy: {
+    notpopulated: { w:0.80, h:0.20 },
+    average:      { w:0.50, h:0.50 },
+    populated:    { w:0.20, h:0.80 },
+  },
+  medium: {
+    notpopulated: { w:0.18, h:0.52, q:0.30 },
+    average:      { w:0.18, h:0.32, q:0.50 },
+    populated:    { w:0.15, h:0.15, q:0.70 },
+  },
+  hard: {
+    notpopulated: { w:0.13, h:0.22, q:0.35, e:0.30 },
+    average:      { w:0.09, h:0.16, q:0.25, e:0.50 },
+    populated:    { w:0.06, h:0.09, q:0.15, e:0.70 },
+  },
+};
+const HARMONY_LEVEL = { easy:0, medium:1, hard:2 };
+
+// Figures available in a meter. `min` = lowest difficulty that uses it.
+function harmonyFigures(meter){
+  const fig = (cat, min, ...notes) => ({ cat, min, notes, ticks: notes.reduce((t,n)=>t+specTicks(n), 0) });
+  const W = {dur:'w'}, H = {dur:'h'}, Hd = {dur:'h',dots:1}, Q = {dur:'q'}, Qd = {dur:'q',dots:1}, E = {dur:'8'};
+  if(isCompound(meter)){
+    // Same figures counted in dotted-quarter beats: dotted whole = whole, dotted half = half,
+    // dotted quarter = quarter. Hard: quarter+eighth / eighth+quarter play the part of the two
+    // eighths, and the tied figures play the part of dotted quarter + eighth (and the reverse).
+    const tied = n => ({ ...n, tie:true });   // tied to the note before: same chord
+    const out = [ fig('h',0,Hd), fig('q',1,Qd), fig('e',2,Q,E), fig('e',2,E,Q),
+                  fig('e',2,Qd,tied(Q),E), fig('e',2,E,Q,tied(Qd)) ];
+    if(meter === '12/8') out.push(fig('w',0,{dur:'w',dots:1}));
+    if(meter === '9/8')  out.push(fig('w',0,Hd,tied(Qd)));   // the whole bar, like the dotted half in 3/4
+    return out;
   }
-  return seq;
+  const out = [ fig('w',0,W), fig('h',0,H), fig('q',1,Q), fig('e',2,E,E), fig('e',2,Qd,E), fig('e',2,E,Qd) ];
+  // 3/4 and 5/4 cannot be filled with wholes and halves alone
+  if(meter === '3/4' || meter === '5/4') out.push(fig('w',0,Hd));
+  // 7/8 = 2+2+3 eighths: figures for the last, longer beat
+  if(meter === '7/8') out.push(fig('h',0,Qd), fig('e',2,Q,E), fig('e',2,E,Q));
+  return out;
+}
+
+// Returns one array of figures per measure.
+function buildHarmonyRhythm(measures, meter, diff, population){
+  const level = HARMONY_LEVEL[diff] || 0;
+  const mix = (HARMONY_MIX[diff] || HARMONY_MIX.easy)[population] || HARMONY_MIX.easy.average;
+  const total = METER_TICKS[meter] || 16;
+  const beats = beatStartsForMeter(meter).concat(total);
+  const figs = harmonyFigures(meter).filter(f => f.min <= level);
+
+  // A figure fits at `pos` if it ends on a beat and the rest of the measure can still be filled.
+  const memo = {};
+  const canFill = pos => {
+    if(pos === total) return true;
+    if(memo[pos] === undefined) memo[pos] = figs.some(f => fits(f, pos));
+    return memo[pos];
+  };
+  function fits(f, pos){
+    const end = pos + f.ticks;
+    return beats.indexOf(end) !== -1 && canFill(end);
+  }
+  const pickMeasure = () => {
+    const seq = [];
+    let pos = 0;
+    while(pos < total){
+      const ok = figs.filter(f => fits(f, pos));
+      const cats = [...new Set(ok.map(f => f.cat))];
+      let r = rngFn() * cats.reduce((t,k) => t + (mix[k] || 0.01), 0);
+      let cat = cats[cats.length-1];
+      for(const k of cats){ r -= (mix[k] || 0.01); if(r <= 0){ cat = k; break; } }
+      const pool = ok.filter(f => f.cat === cat);
+      const f = pool[Math.floor(rngFn() * pool.length)];
+      seq.push(f);
+      pos += f.ticks;
+    }
+    return seq;
+  };
+
+  // Draw many exercises and keep one of those closest to the wanted mix, counted in number of
+  // figures. The small tolerance lets short exercises alternate between the two nearest options.
+  const possible = Object.keys(mix).filter(k => figs.some(f => f.cat === k));
+  const norm = possible.reduce((t,k) => t + mix[k], 0);
+  const tried = [];
+  for(let n=0; n<400; n++){
+    const plan = [];
+    for(let m=0; m<measures; m++) plan.push(pickMeasure());
+    const count = {}; let sum = 0;
+    plan.forEach(seq => seq.forEach(f => { count[f.cat] = (count[f.cat] || 0) + 1; sum++; }));
+    let score = 0;
+    possible.forEach(k => {
+      score += Math.abs((count[k] || 0) / sum - mix[k] / norm);
+      if(!count[k]) score += 0.5;   // every unlocked figure should show up at least once
+    });
+    tried.push({ plan, score });
+  }
+  const min = Math.min(...tried.map(t => t.score));
+  const close = tried.filter(t => t.score <= min + 0.14);
+  return spreadMeasures(close[Math.floor(rngFn() * close.length)].plan);
+}
+
+// Reorders the bars so equal ones don't sit together (no "two of this, then two of that").
+function spreadMeasures(plan){
+  const key = seq => seq.map(f => f.notes.map(n => n.dur + (n.dots || '')).join('+')).join(' ');
+  let best = plan, bestSame = Infinity;
+  for(let n=0; n<200 && bestSame > 0; n++){
+    const p = plan.slice();
+    for(let i=p.length-1; i>0; i--){ const j = Math.floor(rngFn() * (i+1)); [p[i], p[j]] = [p[j], p[i]]; }
+    let same = 0;
+    for(let i=1; i<p.length; i++) if(key(p[i]) === key(p[i-1])) same++;
+    if(same < bestSame){ best = p; bestSame = same; }
+  }
+  return best;
 }
 
 // Each rhythm event is a plain notehead on a fixed reference pitch (b/4,
@@ -1569,34 +1662,57 @@ function harmonyRhythmForMeasure(measureTicks){
 // own randomly-picked diatonic 7th chord symbol drawn above it. Standard
 // lead-sheet "rhythm with chords" notation, just with regular noteheads
 // instead of slash noteheads.
-function renderHarmonyMeasure(ctx, stave, measureTicks, chords){
-  const rhythm = harmonyRhythmForMeasure(measureTicks);
-  const vfNotes = rhythm.map(r => new VF.StaveNote({ keys:['b/4'], duration: r.dur }));
+function buildHarmonyMeasure(figures, measureTicks, chords, beatStarts){
+  const specs = [];
+  figures.forEach(f => f.notes.forEach(n => specs.push(n)));
+  const vfNotes = specs.map(n => {
+    const note = new VF.StaveNote({ keys:['b/4'], duration: n.dur });
+    if(n.dots) VF.Dot.buildAndAttach([note], {all:true});
+    return note;
+  });
+  const labels = specs.map(n => {
+    if(n.tie) return '';
+    const chord = chords[Math.floor(rngFn() * chords.length)];
+    return state.addTensions ? applyTension(chord) : chord.label;
+  });
+  const ties = [];
+  specs.forEach((n, i) => {
+    if(n.tie) ties.push(new VF.StaveTie({ first_note: vfNotes[i-1], last_note: vfNotes[i], first_indices:[0], last_indices:[0] }));
+  });
+
+  // beam the eighths that share a beat
+  const groups = {};
+  let tick = 0;
+  specs.forEach((n, i) => {
+    if(n.dur === '8' && !n.dots){ const b = beatIndexAt(tick, beatStarts); (groups[b] = groups[b] || []).push(vfNotes[i]); }
+    tick += specTicks(n);
+  });
+  const beamInstances = Object.values(groups).filter(g => g.length > 1).map(g => new VF.Beam(g));
 
   const voice = new VF.Voice({ num_beats: measureTicks, beat_value: 16 });
   voice.setStrict(false);
   voice.addTickables(vfNotes);
-  const formatWidth = Math.max(40, stave.getNoteEndX() - stave.getNoteStartX() - 12);
-  new VF.Formatter().joinVoices([voice]).format([voice], formatWidth);
-  voice.draw(ctx, stave);
+  const formatter = new VF.Formatter().joinVoices([voice]);
+  const labelRoom = labels.reduce((t,l) => t + l.length * 6 + 6, 0);   // so chord symbols don't pile up
+  const minW = Math.max(formatter.preCalculateMinTotalWidth([voice]), labelRoom);
+  return { voice, vfNotes, labels, ties, beamInstances, tupletInstances: [], formatter, minW };
+}
 
+function drawChordLabels(ctx, stave, vfNotes, labels){
   const y = stave.getYForLine(0) - 24; // clears note stems, which stick up above the top staff line
-  const labels = vfNotes.map(() => {
-    const chord = chords[Math.floor(rngFn() * chords.length)];
-    return state.addTensions ? applyTension(chord) : chord.label;
-  });
 
   // Tension labels ("Dm7(9)", "Gmaj7#5(13)") run noticeably wider than a
-  // plain triad/7th, and quarter notes pack close together -- a fixed font
-  // size overlaps into the next label whenever both happen at once (worst
-  // case: two wide tension chords back-to-back on quarters). Instead, size
-  // each label to the actual horizontal room it has before the next
+  // plain triad/7th, and short notes pack close together -- a fixed font
+  // size overlaps into the next label whenever both happen at once. Instead,
+  // size each label to the actual horizontal room it has before the next
   // notehead (or the measure's end for the last one), shrinking only as
   // far as it needs to.
   const BASE_FONT = 11, MIN_FONT = 7;
   vfNotes.forEach((note, i) => {
     const label = labels[i];
-    const nextX = i < vfNotes.length - 1 ? vfNotes[i + 1].getAbsoluteX() : stave.getNoteEndX();
+    if(!label) return;
+    const next = labels.findIndex((l, j) => j > i && l);
+    const nextX = next > -1 ? vfNotes[next].getAbsoluteX() : stave.getNoteEndX();
     const available = nextX - note.getAbsoluteX() - 4; // small gap so labels never touch
     let fontSize = BASE_FONT;
     ctx.setFont('Fraunces', fontSize, 'bold');
@@ -1703,7 +1819,10 @@ function generateCore(){
   const built = [];
   let prevMidi = null; // carries melodic continuity across measures
   const usageCounts = {}; // midi -> times used so far, drives degree-coverage balancing
-  if(state.mode !== 'harmony'){
+  if(state.mode === 'harmony'){
+    const plan = buildHarmonyRhythm(state.measures, state.meter, state.diff, state.population);
+    for(let m=0; m<state.measures; m++) built[m] = buildHarmonyMeasure(plan[m], measureTicks, chords, beatStarts);
+  } else {
     for(let m=0; m<state.measures; m++){
         const flat = measureFlats[m];
         const vfNotes = [];
@@ -1794,7 +1913,8 @@ function generateCore(){
   // Phone held upright: 2 measures per row and almost the full screen width,
   // so each measure is ~2x wider than with 4 squeezed into 340px.
   const phone = isPhonePortrait();
-  MEASURES_PER_ROW = phone ? 2 : MEASURES_PER_ROW_DESKTOP;
+  // Harmony hard has a chord on every eighth: 2 measures per row keeps the symbols readable.
+  MEASURES_PER_ROW = (phone || (state.mode === 'harmony' && state.diff === 'hard')) ? 2 : MEASURES_PER_ROW_DESKTOP;
   const rowMargin = phone ? 24 : 40; // left + right, per row
   let available = phone ? Math.max(300, window.innerWidth - 16) : Math.max(340, window.innerWidth - 140);
   if(phone){ /* use the full row */ }
@@ -1881,12 +2001,6 @@ function generateCore(){
     const stave = buildStave(m, x, y, w);
     stave.setContext(ctx).draw();
 
-    if(state.mode === 'harmony'){
-      renderHarmonyMeasure(ctx, stave, measureTicks, chords);
-      x += w;
-      continue;
-    }
-
     const { voice, beamInstances, tupletInstances, formatter } = built[m];
 
     // Use VexFlow's own measured start/end of the note area for this exact
@@ -1899,6 +2013,10 @@ function generateCore(){
 
     beamInstances.forEach(b => b.setContext(ctx).draw());
     tupletInstances.forEach(t => t.setContext(ctx).draw());
+    if(state.mode === 'harmony'){
+      built[m].ties.forEach(t => t.setContext(ctx).draw());
+      drawChordLabels(ctx, stave, built[m].vfNotes, built[m].labels);
+    }
 
     x += w;
   }
