@@ -3,13 +3,15 @@
  * Proprietary software, not open source. See /LICENSE.txt.
  *
  * Práctica diaria en Mi Aula: tarjeta, pop-up de pendientes, ejercicio (Sight Melody en un iframe),
- * badges y animaciones. Tablas: practica_config y practica_hechos (supabase/sql/practica-diaria.sql).
+ * badges y animaciones. Tablas: practica_config y practica_hechos (supabase/sql/practica-diaria.sql),
+ * y practica_meta (supabase/sql/practica-meta.sql): horas mínimas por semana de cada alumno.
  *
  * emnDaily.load(studentId)          lee la configuración y lo hecho
  * emnDaily.card(ctx)                HTML de la tarjeta. ctx = { today, own, staff, instrumento }
  * emnDaily.bind(el, repaint)        clics de la tarjeta (una sola vez)
  * emnDaily.popup()                  pop-up de pendientes (solo el alumno, una vez por visita)
  *
+ * Hay ejercicios de lunes a sábado; el domingo no llegan nuevos.
  * Plazo semanal: lo de cada semana se puede hacer hasta el domingo 11:59 p.m.; lo que no, queda como fallo.
  * Lectura y dictado se responden con una grabación (bucket practica-respuestas). El profesor la marca
  * Bien o Mal y se borra un día después; sin revisar, a los 30 días. Queda solo el resultado en texto,
@@ -19,7 +21,7 @@
   const AREAS = [['melodia','Melodía','♪'], ['ritmo','Ritmo','♩'], ['armonia','Armonía','♬']];
   const MODOS = [['lectura','Lectura'], ['audio','Audio']];
   const BADGES = [[7,'Primer compás'], [30,'En tempo'], [100,'Solista'], [200,'Virtuoso']];
-  const D = { sid: null, cfg: null, done: [], ctx: {}, repaint: () => {}, popped: {}, error: '', urls: {} };
+  const D = { sid: null, cfg: null, done: [], metas: [], ctx: {}, repaint: () => {}, popped: {}, error: '', urls: {} };
 
   const parse = f => { const [y, m, d] = f.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
   const fmt = d => d.toISOString().slice(0, 10);
@@ -28,6 +30,9 @@
   const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const corto = f => { const d = parse(f); return d.getUTCDate() + ' ' + MES[d.getUTCMonth()]; };
   const key = (f, m, a) => f + '|' + m + '|' + a;
+  const esDomingo = f => parse(f).getUTCDay() === 0;
+  // Meta de horas de una semana: la última fijada hasta ese lunes (5 h si no hay). Así un cambio no altera semanas pasadas.
+  const horasMeta = (metas, lunes) => metas.reduce((best, m) => m.desde <= lunes && (!best || m.desde > best.desde) ? m : best, null)?.horas || 5;
   const lunesDe = f => addDays(f, -((parse(f).getUTCDay() + 6) % 7));
   const nivelDe = a => D.cfg?.['nivel_' + a] || 1;
   const desdeDe = m => D.cfg?.['desde_' + m] || null;
@@ -38,7 +43,9 @@
   }
 
   async function load(sid){
-    D.sid = sid; D.cfg = null; D.done = []; D.error = ''; D.urls = {};
+    D.sid = sid; D.cfg = null; D.done = []; D.metas = []; D.error = ''; D.urls = {};
+    const mt = await emnSupabase.from('practica_meta').select('desde,horas').eq('student_id', sid);
+    if(mt.error) console.error('practica_meta', mt.error); else D.metas = mt.data;
     const c = await emnSupabase.from('practica_config').select('*').eq('student_id', sid).maybeSingle();
     if(c.error){ console.error('practica_config', c.error); D.error = 'No se pudo cargar la práctica diaria.'; return; }
     D.cfg = c.data;
@@ -56,6 +63,7 @@
     MODOS.forEach(([m]) => {
       const d = desdeDe(m);
       for(let f = d && (d > min ? d : min); f && f <= max; f = addDays(f, 1)){
+        if(esDomingo(f)) continue;
         AREAS.forEach(([a]) => { if(!hecho.has(key(f, m, a))) out.push({ fecha: f, modo: m, area: a }); });
       }
     });
@@ -130,7 +138,7 @@
     let out = '';
     for(let i = 6; i >= 0; i--){
       const f = addDays(today, -i);
-      const total = MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).length * 3;
+      const total = esDomingo(f) ? 0 : MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).length * 3;
       const n = hechos().filter(x => x.fecha === f).length;
       const cls = total && n >= total ? 'full' : total && f < lunesDe(today) ? 'fail' : n ? 'part' : '';
       out += '<div class="rt-day"><i class="' + cls + '">' + (cls === 'fail' && !n ? '✕' : total ? n + '/' + total : '–') + '</i>' + corto(f) + '</div>';
@@ -172,7 +180,7 @@
   }
   function listaHtml(today){
     const p = pendientes(today);
-    if(!p.length) return '<div class="rt-todo"><b>✓ Estás al día. Mañana llegan ejercicios nuevos.</b></div>';
+    if(!p.length) return '<div class="rt-todo"><b>✓ Estás al día. ' + ([0, 6].includes(parse(today).getUTCDay()) ? 'El lunes' : 'Mañana') + ' llegan ejercicios nuevos.</b></div>';
     return '<div class="rt-sub">⏳ ' + PLAZO + '</div>' + MODOS.map(([m, mt]) => AREAS.map(([a, at, ic]) => {
       const mine = p.filter(x => x.modo === m && x.area === a);
       if(!mine.length) return '';
@@ -181,6 +189,19 @@
         '</div></div><button type="button" class="rt-go" data-act="rt-do" data-m="' + m + '" data-a="' + a + '">Hacer</button></div>';
     }).join('')).join('');
   }
+  function metaHtml(today){
+    const actual = horasMeta(D.metas, lunesDe(today));
+    return '<div class="rt-row"><label class="rt-name" for="rt-meta">Meta</label><select id="rt-meta" class="rt-pill" data-act="rt-meta">' +
+      Array.from({ length: 20 }, (_, i) => '<option value="' + (i + 1) + '"' + (i + 1 === actual ? ' selected' : '') + '>' + (i + 1) + ' h</option>').join('') +
+      '</select><span class="rt-sub">Horas mínimas por semana. Vale desde esta semana.</span></div>';
+  }
+  async function saveMeta(horas){
+    const sid = D.sid, before = D.metas, row = { desde: lunesDe(D.ctx.today), horas };
+    D.metas = before.filter(m => m.desde !== row.desde).concat(row);
+    D.repaint();
+    const { error } = await emnSupabase.from('practica_meta').upsert(Object.assign({ student_id: sid }, row), { onConflict: 'student_id,desde' });
+    if(error){ console.error(error); if(D.sid === sid){ D.metas = before; D.repaint(); } emnAlert('No se pudo guardar la meta.'); }
+  }
   function card(ctx){
     D.ctx = ctx;
     const today = ctx.today, activo = MODOS.some(([m]) => desdeDe(m));
@@ -188,7 +209,8 @@
     if(D.error) return '<section class="rt-card">' + head + '<div class="rt-sub">' + D.error + '</div></div></section>';
     const inicio = MODOS.map(([m, mt]) => desdeDe(m) && desdeDe(m) > today ? mt + ' empieza el lunes ' + corto(desdeDe(m)) : '').filter(Boolean).join(' · ');
     if(ctx.staff){
-      return '<section class="rt-card">' + head + '<div class="rt-sub">Elige qué recibe este alumno cada día. Un modo nuevo empieza el lunes siguiente.</div></div>' +
+      return '<section class="rt-card">' + head + '<div class="rt-sub">Elige qué recibe este alumno de lunes a sábado. Un modo nuevo empieza el lunes siguiente.</div></div>' +
+        metaHtml(today) +
         '<div class="rt-row"><span class="rt-name">Modo</span>' + MODOS.map(([m, mt]) => '<button type="button" class="rt-pill' + (desdeDe(m) ? ' on' : '') + '" aria-pressed="' + !!desdeDe(m) + '" data-act="rt-mode" data-m="' + m + '">' + (desdeDe(m) ? '✓ ' : '') + mt + '</button>').join('') +
         '<span class="rt-sub">' + (activo ? inicio : 'Apagada: el alumno no recibe ejercicios.') + '</span></div>' +
         AREAS.map(([a, at]) => '<div class="rt-row"><span class="rt-name">' + at + '</span>' + [1,2,3,4,5].map(n => '<button type="button" class="rt-lv' + (nivelDe(a) === n ? ' on' : '') + '" aria-label="' + at + ' nivel ' + n + '" data-act="rt-level" data-a="' + a + '" data-n="' + n + '">' + n + '</button>').join('') + '</div>').join('') +
@@ -321,6 +343,7 @@
 
   function bind(el, repaint){
     D.repaint = repaint;
+    el.addEventListener('change', e => { if(e.target.dataset.act === 'rt-meta' && D.ctx.staff) saveMeta(Number(e.target.value)); });
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-act^="rt-"]');
       if(!b) return;
@@ -340,5 +363,5 @@
     });
   }
 
-  window.emnDaily = { load, card, bind, popup };
+  window.emnDaily = { load, card, bind, popup, horasMeta, meta: lunes => horasMeta(D.metas, lunes) };
 })();

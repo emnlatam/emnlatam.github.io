@@ -393,13 +393,19 @@ function buildProgreso(now){
   return out;
 }
 
+// Un admin viendo como profesor: la base responde con todo, así que aquí se dejan solo las materias de ese profesor.
+const normProf = x => String(x || '').trim().replace(/:+$/, '').trim().toLowerCase();
+function soloMisClases(data){
+  if(S.viewProf && data?.clases) data.clases = data.clases.filter(c => normProf(data.alumno?.profes_curso?.[c.curso]) === S.viewProf);
+  return data;
+}
 async function loadTarget(){
   const sb = emnSupabase, tid = S.target;
   S.resumen = null; S.practice = []; S.offs = {}; S.career = null;
   try{
     const { data, error } = await sb.rpc('mi_aula_resumen', { p_student: (tid === S.me && !emnStudentProfile?._viewAs) ? null : tid });   // admin "viendo como" un alumno: S.me es el alumno, pero la sesión real es la del admin, así que hay que pedir ese alumno por id
     if(error) throw error;
-    S.resumen = data;
+    S.resumen = soloMisClases(data);
   }catch(e){ console.error('mi_aula_resumen', e); }
   // Todo el historial: la racha se calcula semana por semana desde la primera práctica.
   S.practice = await emnPracticeRange([tid], '2000-01-01', '2100-01-01');
@@ -411,11 +417,10 @@ async function loadTarget(){
 }
 
 // ===== Racha en días con semanas off =====
-// Cada semana (lunes a domingo) con >= 5 h suma +7 días. Cada 4 semanas cumplidas se gana 1 semana off (máx. 4 guardadas).
+// Cada semana (lunes a domingo) que llega a la meta del alumno (practica_meta, 5 h si no hay) suma +7 días. Cada 4 semanas cumplidas se gana 1 semana off (máx. 4 guardadas).
 // Una semana sin meta: si el alumno usa una semana off la racha se protege (sin sumar); si no, vuelve a 0.
 // Máximo 2 semanas off seguidas; luego hay que cumplir una semana. La semana que acaba de terminar queda "pendiente" para decidir.
-const META_SEG = 5 * 3600;
-function calcRacha(secs, offs, now){
+function calcRacha(secs, offs, now, metaH){
   const r = { dias: 0, ciclo: 0, banco: 0, insignias: 0, pendiente: null };
   const monOf = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   const parse = k => { const [a, b, c] = k.split('-').map(Number); return new Date(a, b - 1, c); };
@@ -428,7 +433,7 @@ function calcRacha(secs, offs, now){
   let consec = 0;
   for(const w = monOf(parse(dates[0])); w <= curMon; w.setDate(w.getDate() + 7)){
     const key = ymd(w);
-    if((wk[key] || 0) >= META_SEG){
+    if((wk[key] || 0) >= metaH(key) * 3600){
       r.dias += 7; r.ciclo++; consec = 0;
       if(r.ciclo >= 4){ r.ciclo = 0; r.banco = Math.min(4, r.banco + 1); r.insignias++; }
       continue;
@@ -460,14 +465,15 @@ async function loadProfData(){
   const sb = emnSupabase, ids = S.students.map(s => s.id);
   S.allRes = {}; S.recent = new Set(); S.rachas = {};
   await Promise.all(ids.map(async id => {
-    try{ const { data, error } = await sb.rpc('mi_aula_resumen', { p_student: id }); if(error) throw error; S.allRes[id] = data; }
+    try{ const { data, error } = await sb.rpc('mi_aula_resumen', { p_student: id }); if(error) throw error; S.allRes[id] = soloMisClases(data); }
     catch(e){ console.error('mi_aula_resumen', id, e); }
   }));
   if(ids.length){
     const since = ymd(new Date(Date.now() - 7 * 86400000));
-    const [paRows, ow] = await Promise.all([
+    const [paRows, ow, mt] = await Promise.all([
       emnPracticeRange(ids, '2000-01-01', '2100-01-01'),
-      sb.from('practice_off_weeks').select('student_id,week_start,usada').in('student_id', ids)
+      sb.from('practice_off_weeks').select('student_id,week_start,usada').in('student_id', ids),
+      sb.from('practica_meta').select('student_id,desde,horas').in('student_id', ids)
     ]);
     const secs = {}, offs = {};
     paRows.forEach(r => {
@@ -476,7 +482,8 @@ async function loadProfData(){
       if(r.activity_date >= since && r.seconds > 0) S.recent.add(r.student_id);
     });
     (ow.data || []).forEach(r => { (offs[r.student_id] = offs[r.student_id] || {})[r.week_start] = r.usada; });
-    ids.forEach(id => { S.rachas[id] = calcRacha(secs[id] || {}, offs[id] || {}, new Date()).dias; });
+    ids.forEach(id => { const metas = (mt.data || []).filter(m => m.student_id === id);
+      S.rachas[id] = calcRacha(secs[id] || {}, offs[id] || {}, new Date(), w => emnDaily.horasMeta(metas, w)).dias; });
   }
 }
 async function loadAct(){
@@ -633,14 +640,14 @@ function getData(){
 
   const secs = {};
   S.practice.forEach(r => { secs[r.activity_date] = (secs[r.activity_date] || 0) + (r.seconds || 0); });
-  const rc = calcRacha(secs, S.offs, now);
+  const rc = calcRacha(secs, S.offs, now, emnDaily.meta);
   const racha = rc.dias;
   const vistaAl = S.target === S.me && !S.isAdmin && !S.isProf;
   let offBanner = '';
   if(rc.pendiente){
     const btn = 'border: 0; border-radius: 10px; padding: 10px 18px; min-height: 44px; font-size: 14px; font-weight: 600; ';
     offBanner = '<div style="border: 1.5px solid #C8102E; background: #FDF1F3; border-radius: 14px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">' +
-      '<div style="font-size: 14.5px; line-height: 1.4"><strong>La semana pasada no llegaste a tu meta de 5 h.</strong><br>' +
+      '<div style="font-size: 14.5px; line-height: 1.4"><strong>La semana pasada no llegaste a tu meta de ' + emnDaily.meta(rc.pendiente) + ' h.</strong><br>' +
       (vistaAl ? '¿Usar una semana off para proteger tu racha de ' + racha + ' días? Te quedan ' + rc.banco + '. Si no la usas, tu racha vuelve a 0.' : 'El alumno debe decidir si usa una semana off (le quedan ' + rc.banco + '). Si no la usa, su racha vuelve a 0.') + '</div>' +
       (vistaAl ? '<div style="display: flex; gap: 10px"><button type="button" data-act="off" data-v="1" style="' + btn + 'background: #C8102E; color: #fff">Usar semana off</button><button type="button" data-act="off" data-v="0" style="' + btn + 'background: #fff; color: #1a1a1d; border: 1px solid #d5d8df">No usar</button></div>' : '') + '</div>';
   }
@@ -648,6 +655,7 @@ function getData(){
   const mon = new Date(now); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7)); const monStr = ymd(mon);
   let wk = 0; Object.keys(secs).forEach(f => { if(f >= monStr && f <= todayStr) wk += secs[f]; });
   const horas = Math.round(wk / 360) / 10;
+  const metaH = emnDaily.meta(monStr);
 
   const progress = [], cpPcts = [];
   CP.forEach(([id, name, key, last]) => {
@@ -695,7 +703,7 @@ function getData(){
     proxClase, tareasTxt: pendientes + ' por entregar', mockTxt, rachaTxt: racha + (racha === 1 ? ' día' : ' días'), rachaSub, offBanner,
     monthTitle: MESES[S.vm] + ' ' + S.vy, legend: S.legendOpen ? legend : [], legendBtn, cells,
     tasks, tasksCount: pendientes, tasksEmpty: tasks.length ? '' : (vistaAlumno ? 'No tienes tareas pendientes.' : 'Este alumno no tiene tareas.'),
-    metaTxt: '5 h', metaPct: Math.min(100, Math.round(wk / META_SEG * 100)), horasTxt: horas + ' h',
+    metaTxt: metaH + ' h', metaPct: Math.min(100, Math.round(wk / (metaH * 3600) * 100)), horasTxt: horas + ' h',
     ...buildProgreso(now), progress, cpEmpty: progress.length ? '' : 'Aún no tienes elementos en tu Career Progress.',
     driveBtn: driveBtnHtml(),
     profsHtml: profsHtml(),
@@ -772,10 +780,9 @@ emnInit().then(async () => {
     if(emnStudentProfile?._viewAs){
       // Un admin viendo como este profesor: la función de la base corre con la cuenta del admin, así que se hace la misma cuenta aquí.
       const [pr, al] = await Promise.all([emnSupabase.from('profesores').select('nombre,correo'), emnSupabase.from('alumnos').select('student_id,nombre,profes_curso,activo')]);
-      const norm = x => String(x || '').trim().replace(/:+$/, '').trim().toLowerCase();
       const em = String(emnStudentProfile.email || '').trim().toLowerCase();
-      const pn = norm((pr.data || []).find(p => String(p.correo || '').trim().toLowerCase() === em)?.nombre);
-      mis = pn ? (al.data || []).filter(x => x.student_id && x.activo && Object.values(x.profes_curso || {}).some(v => norm(v) === pn)).map(x => ({ id: x.student_id, nombre: x.nombre })).sort((p, q) => p.nombre.localeCompare(q.nombre)) : [];
+      const pn = S.viewProf = normProf((pr.data || []).find(p => String(p.correo || '').trim().toLowerCase() === em)?.nombre);
+      mis = pn ? (al.data || []).filter(x => x.student_id && x.activo && Object.values(x.profes_curso || {}).some(v => normProf(v) === pn)).map(x => ({ id: x.student_id, nombre: x.nombre })).sort((p, q) => p.nombre.localeCompare(q.nombre)) : [];
     } else {
       mis = (await emnSupabase.rpc('mi_aula_mis_alumnos')).data || [];
     }
@@ -823,7 +830,7 @@ emnInit().then(async () => {
     }
     if(act === 'off'){
       if(!(S.target === S.me && !S.isAdmin && !S.isProf)) return;
-      const rc = calcRacha(Object.fromEntries(Object.entries(S.practice.reduce((o, r) => (o[r.activity_date] = (o[r.activity_date] || 0) + (r.seconds || 0), o), {}))), S.offs, new Date());
+      const rc = calcRacha(Object.fromEntries(Object.entries(S.practice.reduce((o, r) => (o[r.activity_date] = (o[r.activity_date] || 0) + (r.seconds || 0), o), {}))), S.offs, new Date(), emnDaily.meta);
       if(!rc.pendiente) return;
       const wkey = rc.pendiente, v = a.dataset.v === '1';
       S.offs[wkey] = v; paint();

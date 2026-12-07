@@ -48,6 +48,7 @@ declare
   tgt uuid;
   em text;
   v_al public.alumnos;
+  v_prof text;   -- profesor (no admin) mirando a un alumno: solo ve las clases de sus materias
 begin
   if uid is null then raise exception 'No autenticado'; end if;
   tgt := uid;
@@ -58,6 +59,11 @@ begin
       raise exception 'Sin permiso';
     end if;
     tgt := p_student;
+    if not exists (select 1 from public.students where id = uid and role = 'admin') then
+      select lower(btrim(rtrim(btrim(p.nombre), ':'))) into v_prof
+        from public.profesores p join public.students s on lower(btrim(p.correo)) = lower(btrim(s.email))
+       where s.id = uid limit 1;
+    end if;
   end if;
 
   select email into em from public.students where id = tgt;
@@ -71,12 +77,15 @@ begin
     'alumno', jsonb_build_object('id', v_al.id, 'nombre', v_al.nombre,
               'instrumento', v_al.datos->>'instrumento', 'pais', v_al.datos->>'pais', 'cursos', v_al.cursos,
               -- tareas de alumnos.datos._tareas ({id,curso,texto,hecha,hecha_por}); la página decide cuáles muestra
-              'tareas', coalesce(v_al.datos->'_tareas', '[]'::jsonb)),
+              'profes_curso', coalesce(v_al.profes_curso, '{}'::jsonb),
+              'tareas', coalesce(v_al.datos->'_tareas', '[]'::jsonb),
+              'drive_link', v_al.drive_link),
     'clases', coalesce((
       select jsonb_agg(jsonb_build_object('id', c.id, 'curso', c.curso, 'fecha', c.fecha, 'hora', to_char(c.hora, 'HH24:MI'),
                'link', coalesce(nullif(c.link, ''), (select m.link from public.cursos_meet m where m.curso = c.curso)))
              order by c.fecha, c.hora)
-      from public.clases c where c.alumno_id = v_al.id), '[]'::jsonb),
+      from public.clases c where c.alumno_id = v_al.id
+         and (v_prof is null or lower(btrim(rtrim(btrim(v_al.profes_curso->>c.curso), ':'))) = v_prof)), '[]'::jsonb),
     'mock', coalesce((
       select jsonb_agg(jsonb_build_object('fecha', s.fecha, 'hora', s.hora,
                'link', coalesce(nullif((select f.link from public.mock_fechas f where f.fecha = s.fecha), ''),
