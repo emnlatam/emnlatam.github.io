@@ -11,8 +11,9 @@
  * emnDaily.popup()                  pop-up de pendientes (solo el alumno, una vez por visita)
  *
  * Plazo semanal: lo de cada semana se puede hacer hasta el domingo 11:59 p.m.; lo que no, queda como fallo.
- * Lectura y dictado se responden con una grabación (bucket practica-respuestas), que se conserva
- * la semana en curso y la siguiente.
+ * Lectura y dictado se responden con una grabación (bucket practica-respuestas). El profesor la marca
+ * Bien o Mal y se borra un día después; sin revisar, a los 30 días. Queda solo el resultado en texto,
+ * que se descarga en Administrar > Data.
  */
 (function(){
   const AREAS = [['melodia','Melodía','♪'], ['ritmo','Ritmo','♩'], ['armonia','Armonía','♬']];
@@ -42,7 +43,7 @@
     if(c.error){ console.error('practica_config', c.error); D.error = 'No se pudo cargar la práctica diaria.'; return; }
     D.cfg = c.data;
     for(let from = 0; ; from += 1000){
-      const r = await emnSupabase.from('practica_hechos').select('fecha,modo,area,aciertos,total,nivel,seed,clef,audio_path').eq('student_id', sid).order('fecha').order('modo').order('area').range(from, from + 999);
+      const r = await emnSupabase.from('practica_hechos').select('fecha,modo,area,aciertos,total,nivel,seed,clef,audio_path,resultado,revisado_en').eq('student_id', sid).order('fecha').order('modo').order('area').range(from, from + 999);
       if(r.error){ console.error('practica_hechos', r.error); D.error = 'No se pudo cargar la práctica diaria.'; return; }
       D.done.push(...r.data);
       if(r.data.length < 1000) break;
@@ -62,6 +63,8 @@
   }
   const pendientes = today => faltan(lunesDe(today), today);                  // esta semana: aún se pueden hacer
   const fallos = today => faltan('0000-00-00', addDays(lunesDe(today), -1));  // semanas cerradas
+  const hechos = () => D.done.filter(x => x.resultado !== 'no');   // 'no' = quedó escrito como no hecho
+  const nFallos = today => fallos(today).length + D.done.filter(x => x.resultado === 'no').length;
   const PLAZO = 'Tienes hasta el domingo a las 11:59 p.m. para completar los de esta semana.';
 
   // ---------- estilos ----------
@@ -118,7 +121,7 @@
 
   // ---------- tarjeta ----------
   function badgesHtml(){
-    const total = D.done.length, next = BADGES.find(b => b[0] > total);
+    const total = hechos().length, next = BADGES.find(b => b[0] > total);
     return '<div><div class="rt-row" style="justify-content:space-between"><b>Badges de retos</b><span class="rt-sub">' + total + (total === 1 ? ' ejercicio hecho' : ' ejercicios hechos') +
       (next ? ' · faltan ' + (next[0] - total) + ' para «' + next[1] + '»' : '') + '</span></div>' +
       '<div class="rt-badges" style="margin-top:8px">' + BADGES.map(([n, name]) => '<div class="rt-badge' + (total >= n ? '' : ' off') + '">' + medal(n, 54) + name + '</div>').join('') + '</div></div>';
@@ -128,26 +131,44 @@
     for(let i = 6; i >= 0; i--){
       const f = addDays(today, -i);
       const total = MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).length * 3;
-      const n = D.done.filter(x => x.fecha === f).length;
+      const n = hechos().filter(x => x.fecha === f).length;
       const cls = total && n >= total ? 'full' : total && f < lunesDe(today) ? 'fail' : n ? 'part' : '';
-      out += '<div class="rt-day"><i class="' + cls + '">' + (total ? n + '/' + total : '–') + '</i>' + corto(f) + '</div>';
+      out += '<div class="rt-day"><i class="' + cls + '">' + (cls === 'fail' && !n ? '✕' : total ? n + '/' + total : '–') + '</i>' + corto(f) + '</div>';
     }
-    const x = fallos(today).length;
+    const x = nFallos(today);
     return '<div><div class="rt-row" style="justify-content:space-between"><b>Últimos 7 días</b><span class="rt-sub">' + (x ? x + (x === 1 ? ' fallo' : ' fallos') + ' (ejercicios que vencieron sin hacer)' : 'Sin fallos') + '</span></div><div class="rt-dots" style="margin-top:8px">' + out + '</div></div>';
   }
-  // Respuestas de la semana en curso y la anterior (las que todavía conservan grabación o puntaje).
+  const nom = (list, k) => (list.find(v => v[0] === k) || [])[1] || k;
+  // Por revisar (hasta 30 días) y lo revisado hace menos de un día, por si hay que corregir.
+  const porRevisar = today => D.done.filter(x => x.resultado !== 'no' && x.fecha >= addDays(today, -30) &&
+    (x.revisado_en ? Date.now() - Date.parse(x.revisado_en) < 86400000 : (x.audio_path || x.total)))
+    .sort((x, y) => x.fecha < y.fecha ? 1 : x.fecha > y.fecha ? -1 : 0);
   function respuestasHtml(today){
-    const desde = addDays(lunesDe(today), -7);
-    const rows = D.done.filter(x => x.fecha >= desde).sort((x, y) => x.fecha < y.fecha ? 1 : x.fecha > y.fecha ? -1 : 0);
-    const nom = (list, k) => (list.find(v => v[0] === k) || [])[1] || k;
-    return '<div><b>Respuestas del alumno</b><div class="rt-sub">Esta semana y la anterior; después se borran solas.</div>' +
+    const rows = porRevisar(today);
+    const sinNota = rows.filter(x => x.audio_path && !x.resultado).length;
+    return '<div><div class="rt-row" style="justify-content:space-between"><b>Respuestas por revisar</b>' +
+      (sinNota > 1 ? '<button type="button" class="rt-pill" data-act="rt-all">Marcar las ' + sinNota + ' como Bien</button>' : '') +
+      '</div><div class="rt-sub">El audio se borra un día después de marcarlo (sin revisar, a los 30 días). El resultado se queda.</div>' +
       (rows.length ? '<div style="max-height:320px; overflow:auto">' + rows.map(x => {
         const k = key(x.fecha, x.modo, x.area);
         const oir = x.audio_path ? (D.urls[k] ? '<audio controls autoplay src="' + D.urls[k] + '"></audio>' : '<button type="button" class="rt-pill" data-act="rt-listen" data-k="' + k + '">▶ Escuchar</button>') : '';
         const score = x.total ? '<b>' + x.aciertos + ' de ' + x.total + ' acordes</b>' : '';
         const verlo = x.seed && !(x.modo === 'audio' && x.area === 'armonia') ? '<button type="button" class="rt-pill" data-act="rt-view" data-k="' + k + '">Ver ejercicio</button>' : '';
-        return '<div class="rt-ans"><span>' + corto(x.fecha) + ' · ' + nom(AREAS, x.area) + ' · ' + nom(MODOS, x.modo) + (x.nivel ? ' · Nivel ' + x.nivel : '') + '</span><span class="rt-row">' + score + oir + verlo + '</span></div>';
-      }).join('') + '</div>' : '<div class="rt-sub" style="margin-top:6px">Todavía no hay respuestas.</div>') + '</div>';
+        const nota = x.total ? '' : [['bien','✓ Bien'], ['mal','✕ Mal']].map(([v, t]) => '<button type="button" class="rt-pill' + (x.resultado === v ? ' on' : '') + '" aria-pressed="' + (x.resultado === v) + '" data-act="rt-grade" data-v="' + v + '" data-k="' + k + '">' + t + '</button>').join('');
+        return '<div class="rt-ans"><span>' + corto(x.fecha) + ' · ' + nom(AREAS, x.area) + ' · ' + nom(MODOS, x.modo) + (x.nivel ? ' · Nivel ' + x.nivel : '') + '</span><span class="rt-row">' + score + oir + verlo + nota + '</span></div>';
+      }).join('') + '</div>' : '<div class="rt-sub" style="margin-top:6px">No hay respuestas por revisar.</div>') + '</div>';
+  }
+
+  // ---------- revisión ----------
+  async function grade(rows, value){
+    const before = rows.map(x => [x, x.resultado, x.revisado_en]);
+    const when = value ? new Date().toISOString() : null;
+    rows.forEach(x => { x.resultado = value; x.revisado_en = when; });
+    D.repaint();
+    const res = await Promise.all(rows.map(x => emnSupabase.from('practica_hechos').update({ resultado: value, revisado_en: when })
+      .eq('student_id', D.sid).eq('fecha', x.fecha).eq('modo', x.modo).eq('area', x.area)));
+    const err = res.find(r => r.error);
+    if(err){ console.error(err.error); before.forEach(([x, r, w]) => { x.resultado = r; x.revisado_en = w; }); D.repaint(); emnAlert('No se pudo guardar la revisión.'); }
   }
   function listaHtml(today){
     const p = pendientes(today);
@@ -251,7 +272,7 @@
   // ---------- animaciones ----------
   function celebrate(row, test){
     const left = test ? 1 : pendientes(D.ctx.today).length;
-    const badge = test ? null : BADGES.find(b => b[0] === D.done.length);
+    const badge = test ? null : BADGES.find(b => b[0] === hechos().length);
     const fx = document.createElement('div');
     fx.className = 'rt-fx';
     fx.setAttribute('role', 'status');
@@ -308,6 +329,11 @@
       else if(!D.ctx.staff) return;
       else if(act === 'rt-listen') listen(b.dataset.k);
       else if(act === 'rt-view') view(b.dataset.k);
+      else if(act === 'rt-grade'){
+        const row = D.done.find(x => key(x.fecha, x.modo, x.area) === b.dataset.k);
+        if(row) grade([row], row.resultado === b.dataset.v ? null : b.dataset.v);   // segundo clic = deshacer
+      }
+      else if(act === 'rt-all') grade(porRevisar(D.ctx.today).filter(x => x.audio_path && !x.resultado), 'bien');
       else if(act === 'rt-test') open({ fecha: D.ctx.today, modo: m, area: a }, true);
       else if(act === 'rt-mode') saveCfg({ ['desde_' + m]: desdeDe(m) ? null : nextMonday(D.ctx.today) });
       else if(act === 'rt-level') saveCfg({ ['nivel_' + a]: Number(b.dataset.n) });

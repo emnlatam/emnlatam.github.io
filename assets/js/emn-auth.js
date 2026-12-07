@@ -420,7 +420,7 @@ function emnInjectViewAs(st){
 }
 
 // Phones: the Administrar sections open as their own pages; this puts a bar at the top to go back to the Administrar menu.
-const EMN_ADMIN_PAGES = ['/comunidad', '/calendario', '/actividad', '/usuarios', '/invoices'];
+const EMN_ADMIN_PAGES = ['/comunidad', '/calendario', '/actividad', '/usuarios', '/invoices', '/data'];
 function emnInjectAdminBack(){
   if(!matchMedia('(max-width:640px)').matches) return;
   if(new URLSearchParams(location.search).has('embed')) return;
