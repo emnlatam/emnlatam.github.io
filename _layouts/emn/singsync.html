@@ -1063,6 +1063,7 @@ function onMsg(m){
   else if(m.t === 'tracks') refreshList();
   else if(m.t === 'hoja') hojaRefresh();
   else if(m.t === 'hojaVer') hojaRemota(!!m.on);
+  else if(m.t === 'cerrada' && ROOM.rol !== 'profesor') location.reload();
   else if(m.t === 'lat') ROOM.peerCap = Math.min(300, Math.max(0, +m.cap || 0));
   drawTransport();
 }
@@ -1448,6 +1449,17 @@ const PERSONAL = 'Sigues en tu espacio personal: todo funciona igual.';
         const b = document.createElement('a'); b.href = '#'; b.textContent = 'Copiar link para invitar';
         b.onclick = async ev => { ev.preventDefault(); const u = location.origin + '/singsync?clase=' + clase; try{ await navigator.clipboard.writeText(u); b.textContent = 'Link copiado ✓'; }catch(e){ prompt('Copia este link:', u); } };
         $('roomD').append(' '); $('roomD').appendChild(b);
+        const c = document.createElement('button'); c.type = 'button'; c.textContent = 'Cerrar sala';
+        c.style.cssText = 'margin-left:10px;height:28px;padding:0 12px;border:0;border-radius:8px;background:#C8102E;color:#fff;font:600 13px Inter,system-ui,sans-serif;cursor:pointer';
+        c.onclick = async () => {
+          if(!(await emnConfirm('¿Cerrar esta sala? Nadie podrá volver a entrar con este link y sus archivos se borrarán.', { yesLabel: 'Cerrar sala' }))) return;
+          c.disabled = true;
+          const r = await emnSupabase.rpc('singsync_cerrar_instantanea', { p_sala: clase });
+          if(r.error || !r.data){ console.error('cerrar sala', r.error); c.disabled = false; say('No se pudo cerrar la sala. Intenta de nuevo.'); return; }
+          send({ t: 'cerrada' });
+          setTimeout(() => location.reload(), 600);   // al recargar, la base de datos ya la muestra cerrada
+        };
+        $('roomD').appendChild(c);
       }
       if(data.rol === 'profesor' && data.alumno){   // el instrumento del alumno (Comunidad) deja preseleccionado Sight Read; se puede cambiar
         emnSupabase.from('alumnos').select('datos').ilike('nombre', data.alumno).limit(1).then(r => {

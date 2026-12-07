@@ -102,3 +102,18 @@ end;
 $$;
 revoke all on function public.collaba_acceso(uuid) from public, anon;
 grant execute on function public.collaba_acceso(uuid) to authenticated;
+
+-- Botón "Cerrar sala" (solo quien la creó): atrasa "creado" y así acceso, archivos y limpieza la ven cerrada.
+create or replace function public.singsync_cerrar_instantanea(p_sala uuid)
+returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.singsync_instantaneas
+     set creado = now() - interval '12 hours 1 minute'
+   where id = p_sala and creador = auth.uid() and now() <= creado + interval '12 hours';
+  return found;
+end;
+$$;
+revoke all on function public.singsync_cerrar_instantanea(uuid) from public, anon;
+grant execute on function public.singsync_cerrar_instantanea(uuid) to authenticated;
