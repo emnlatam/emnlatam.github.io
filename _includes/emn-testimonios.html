@@ -1,0 +1,69 @@
+{% comment %}
+  Testimonios del inicio: carrusel de videos verticales, cada uno con foto y cita.
+  Datos en _data/testimonios.yml. El reproductor de YouTube solo carga al tocar
+  un video; abrir otro cierra el anterior.
+{% endcomment %}
+{% if page.lang == 'en' %}{% assign en = true %}{% else %}{% assign en = false %}{% endif %}
+{% assign t = site.data.testimonios %}
+<section class="t-block" id="testimonios" aria-labelledby="t-title">
+  <h2 id="t-title" class="t-block__title">{% if en %}Testimonials{% else %}Testimonios{% endif %}</h2>
+
+  <div class="t-carousel">
+    <button type="button" class="t-arrow t-arrow--prev" aria-label="{% if en %}Previous videos{% else %}Videos anteriores{% endif %}" hidden>‹</button>
+    <ul class="t-track">
+      {% for v in t.videos %}
+      <li class="t-card">
+        <div class="t-card__frame">
+          <button type="button" class="t-play" data-id="{{ v.id }}" aria-label="{% if en %}Play testimonial by{% else %}Ver el testimonio de{% endif %} {{ v.name }}">
+            <img src="https://i.ytimg.com/vi/{{ v.id }}/oar2.jpg" alt="" loading="lazy">
+            <span class="t-play__icon" aria-hidden="true"></span>
+          </button>
+        </div>
+        <figure class="t-quote">
+          <figcaption class="t-quote__who">
+            <img src="/assets/img/testimonios/{{ v.photo }}" alt="" width="44" height="44" loading="lazy">
+            <strong>{{ v.name }}</strong>
+          </figcaption>
+          <blockquote class="t-quote__text">“{% if en %}{{ v.quote_en }}{% else %}{{ v.quote_es }}{% endif %}”</blockquote>
+        </figure>
+      </li>
+      {% endfor %}
+    </ul>
+    <button type="button" class="t-arrow t-arrow--next" aria-label="{% if en %}Next videos{% else %}Videos siguientes{% endif %}" hidden>›</button>
+  </div>
+</section>
+
+<script>
+(() => {
+  const root = document.getElementById('testimonios');
+  const track = root.querySelector('.t-track');
+  const prev = root.querySelector('.t-arrow--prev'), next = root.querySelector('.t-arrow--next');
+  let open = null; // { frame, button } of the video that is playing
+
+  track.addEventListener('click', (e) => {
+    const button = e.target.closest('.t-play');
+    if (!button) return;
+    if (open) open.frame.replaceChildren(open.button);
+    const frame = button.parentElement;
+    const player = document.createElement('iframe');
+    player.src = 'https://www.youtube-nocookie.com/embed/' + button.dataset.id + '?autoplay=1&playsinline=1&rel=0&cc_lang_pref=' + document.documentElement.lang + (document.documentElement.lang === 'en' ? '&cc_load_policy=1' : '');
+    player.title = button.getAttribute('aria-label');
+    player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    player.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.replaceChildren(player);
+    open = { frame, button };
+  });
+
+  // Arrows only show when there is something left to scroll to.
+  const arrows = () => {
+    prev.hidden = track.scrollLeft < 8;
+    next.hidden = track.scrollLeft > track.scrollWidth - track.clientWidth - 8;
+  };
+  const move = (dir) => track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: 'smooth' });
+  prev.addEventListener('click', () => move(-1));
+  next.addEventListener('click', () => move(1));
+  track.addEventListener('scroll', arrows, { passive: true });
+  addEventListener('resize', arrows);
+  arrows();
+})();
+</script>

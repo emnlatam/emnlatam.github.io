@@ -1,0 +1,18 @@
+# Testimonios del inicio (español e inglés), en el orden en que se muestran.
+# id: final del link youtube.com/shorts/<id>. photo: archivo en assets/img/testimonios/
+videos:
+  - id: HyUt3l224Uk
+    name: Diara Rojas
+    photo: diara-rojas.jpg
+    quote_es: "Recomiendo EMN a todas las personas que sienten que tienen ese potencial, que quieren verlo evolucionar y así lograr el objetivo de asegurar su ingreso."
+    quote_en: "I recommend EMN to everyone who feels they have that potential, who wants to see it grow and reach the goal of securing their admission."
+  - id: 3gTiscvVAK8
+    name: Renato Araujo
+    photo: renato-araujo.jpg
+    quote_es: "En EMN lo que más he conseguido es mucha seguridad y resolver todas mis dudas. Me han ayudado a obtener mucha claridad, y sin ellos no habría podido lograrlo."
+    quote_en: "What I have gained most at EMN is a lot of confidence and answers to all my questions. They helped me get real clarity, and without them I could not have done it."
+  - id: UhPvYr0zINM
+    name: Fabricio Suasnabar
+    photo: fabricio-suasnabar.jpg
+    quote_es: "Quedé impactado con todo lo que puedo aprender gracias a EMN. Tengo una profesora increíble y un director increíble. Recomendadísimo, todos los que puedan métanse a EMN."
+    quote_en: "I was blown away by how much I can learn thanks to EMN. I have an incredible teacher and an incredible director. Highly recommended: everyone who can, join EMN."
