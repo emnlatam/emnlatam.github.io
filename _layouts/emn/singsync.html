@@ -1062,6 +1062,7 @@ function onMsg(m){
   else if(m.t === 'app') onApp(m);
   else if(m.t === 'tracks') refreshList();
   else if(m.t === 'hoja') hojaRefresh();
+  else if(m.t === 'hojaVer') hojaRemota(!!m.on);
   else if(m.t === 'lat') ROOM.peerCap = Math.min(300, Math.max(0, +m.cap || 0));
   drawTransport();
 }
@@ -1667,13 +1668,24 @@ $('hojaQuitar').onclick = async () => {
   if(!(await hojaBorrar([HOJA.path]))){ hojaBar('No se pudo quitar el archivo'); return; }
   await hojaRefresh(); send({ t: 'hoja' });
 };
-$('hojaVer').onclick = () => { hojaOpen(); };
-$('hojaCerrar').onclick = hojaClose;
+// cuando el profesor abre o cierra la hoja, pasa lo mismo en la otra computadora
+let hojaOrden = 0;
+async function hojaRemota(on){
+  const n = ++hojaOrden;
+  if(!on){ HOJA.token++; hojaClose(); return; }
+  if(TOOL.cur !== 'impro') showTool('impro', true);
+  await hojaRefresh();
+  if(n !== hojaOrden || !HOJA.path) return;
+  HOJA.shown = HOJA.path; hojaOpen();
+}
+function hojaCerrar(){ hojaClose(); if(hojaProfe()) send({ t: 'hojaVer', on: false }); }
+$('hojaVer').onclick = () => { hojaOpen(); if(hojaProfe()) send({ t: 'hojaVer', on: true }); };
+$('hojaCerrar').onclick = hojaCerrar;
 $('hojaPantalla').onclick = () => {
   if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
   else if($('hojaFull').requestFullscreen) $('hojaFull').requestFullscreen().catch(() => {});
 };
-document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('hojaFull').hidden) hojaClose(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('hojaFull').hidden) hojaCerrar(); });
 
 /* ============================= INIT ============================= */
 drawBpm(); drawMeters(); drawBeats(); renderKeys(); drawTracks(); drawTransport();
