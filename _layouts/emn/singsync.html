@@ -1050,8 +1050,12 @@ function onMsg(m){
     ROOM.samples.push({ rtt, off: m.t1 - (m.t0 + rtt / 2) }); if(ROOM.samples.length > 8) ROOM.samples.shift();
     ROOM.offset = ROOM.samples.reduce((b, s) => s.rtt < b.rtt ? s : b).off;   // la muestra más rápida es la más fiable
   }
-  else if(m.t === 'hello'){ send({ t: 'state', tool: TOOL.cur, sr: SR, ref: ROOM.ref, delay: ROOM.delay, path: TL.path, playing: TL.playing, pos: TL.pos, at: atLocal(), rate: TL.rate, pitch: TL.pitch, met: { run: met.running, bpm: met.bpm, meter: met.meter, sub: met.sub, at: met.own ? met.at : met.at - ROOM.offset, k0: met.k0 } }); pingNow(); }
-  else if(m.t === 'state'){ if(m.sr) srSet(m.sr.k, m.sr.i, true); if(m.tool !== undefined) showTool(m.tool, true); ROOM.ref = m.ref === 'profesor' ? 'profesor' : 'alumno'; ROOM.delay = +m.delay || 0; drawRef(); metLocalAnchor(); if(m.met && m.met.run) onMet(m.met); refreshList().then(() => { if(m.path) onTL(m); }); }
+  else if(m.t === 'hello'){ send({ t: 'state', rel: ROOM.rol, tool: TOOL.cur, sr: SR, ref: ROOM.ref, delay: ROOM.delay, path: TL.path, playing: TL.playing, pos: TL.pos, at: atLocal(), rate: TL.rate, pitch: TL.pitch, met: { run: met.running, bpm: met.bpm, meter: met.meter, sub: met.sub, at: met.own ? met.at : met.at - ROOM.offset, k0: met.k0 } }); pingNow(); }
+  else if(m.t === 'state'){
+    // el profesor manda al entrar: no copia la pantalla del alumno, le envía la suya
+    if(ROOM.rol === 'profesor' && m.rel === 'alumno'){ send({ t: 'tool', tool: TOOL.cur }); if(TOOL.cur === 'read') send({ t: 'sr', k: SR.k, i: SR.i }); }
+    else { if(m.sr) srSet(m.sr.k, m.sr.i, true); if(m.tool !== undefined) showTool(m.tool, true); }
+    ROOM.ref = m.ref === 'profesor' ? 'profesor' : 'alumno'; ROOM.delay = +m.delay || 0; drawRef(); metLocalAnchor(); if(m.met && m.met.run) onMet(m.met); refreshList().then(() => { if(m.path) onTL(m); }); }
   else if(m.t === 'tl') onTL(m);
   else if(m.t === 'met') onMet(m);
   else if(m.t === 'rtc') rtcSignal(m);
