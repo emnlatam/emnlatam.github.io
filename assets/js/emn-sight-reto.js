@@ -63,7 +63,8 @@
     '.reto-bar{ position:fixed; left:0; right:0; bottom:0; z-index:60; background:#fff; border-top:2px solid #C8102E; padding:10px 16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; font-family:Inter,system-ui,sans-serif; font-size:13.5px; color:#2b2e36; }' +
     '.reto-bar button{ background:#C8102E; color:#fff; border:0; border-radius:999px; padding:11px 28px; font:700 15px Inter,system-ui,sans-serif; cursor:pointer; }' +
     '.reto-bar button:disabled{ opacity:.35; cursor:default; }' +
-    '.is-reto.reto-oido #btnDictation, .is-reto.reto-oido .cp-allrow, .is-reto.reto-oido .cp-fams, .is-reto.reto-oido .bpm-row, .is-reto.reto-oido .key-row{ display:none !important; }';
+    '.is-reto.reto-oido #btnDictation, .is-reto.reto-oido .cp-allrow, .is-reto.reto-oido .cp-fams, .is-reto.reto-oido .bpm-row, .is-reto.reto-oido .key-row{ display:none !important; }' +
+    '.is-reto.reto-lectura #btnDictation, .is-reto.reto-lectura #btnPlay{ display:none !important; }';
   document.head.appendChild(css);
   document.getElementById('mainStage').onclick = null;   // un clic en la partitura no cambia el ejercicio
   syncAllSettingsUI();
@@ -106,6 +107,7 @@
     btn.onclick = () => { if(take) finish({ audio: take }); };
 
     if(modo === 'lectura'){
+      document.documentElement.classList.add('reto-lectura');   // se lee a primera vista: sin escuchar ni tapar
       hint.textContent = (area === 'armonia' ? 'Toca el cifrado con su ritmo' : 'Léelo') + ', grábate (Record) y envía tu respuesta.';
     } else {
       // dictado: la partitura abre tapada y no se puede destapar antes de responder
