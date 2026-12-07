@@ -12,20 +12,20 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } });
 const DOCE_H = 12 * 3600 * 1000;
 
-Deno.serve(async () => {
-  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-  const bucket = sb.storage.from('collaba');
+// Los dos buckets de la sala: pistas de audio y hojas de Improv Lab.
+async function limpiar(sb: any, nombre: string) {
+  const bucket = sb.storage.from(nombre);
   const { data: dirs, error } = await bucket.list('', { limit: 1000 });
-  if (error) return json({ ok: false, error: error.message }, 500);
+  if (error) throw error;
   const ids = (dirs ?? []).map((d) => d.name).filter((n) => /^[0-9a-f-]{36}$/i.test(n));
-  if (!ids.length) return json({ ok: true, salas: 0, borradas: 0 });
+  if (!ids.length) return { salas: 0, cerradas: 0, borradas: 0 };
 
   const { data: clases, error: e2 } = await sb.from('clases').select('id,fecha,hora').in('id', ids);
-  if (e2) return json({ ok: false, error: e2.message }, 500);
+  if (e2) throw e2;
   const porId = new Map((clases ?? []).map((c) => [c.id, c]));
   // Salas de link instantáneo (singsync_instantaneas): cierran 12 h después de crearse.
   const { data: inst, error: e4 } = await sb.from('singsync_instantaneas').select('id,creado').in('id', ids);
-  if (e4) return json({ ok: false, error: e4.message }, 500);
+  if (e4) throw e4;
   const instPorId = new Map((inst ?? []).map((r) => [r.id, r]));
   const ahora = Date.now();
   let borradas = 0, cerradas = 0;
@@ -47,5 +47,14 @@ Deno.serve(async () => {
       if (!e3) borradas += paths.length;
     }
   }
-  return json({ ok: true, salas: ids.length, cerradas, borradas });
+  return { salas: ids.length, cerradas, borradas };
+}
+
+Deno.serve(async () => {
+  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  try {
+    return json({ ok: true, pistas: await limpiar(sb, 'collaba'), hojas: await limpiar(sb, 'collaba-hojas') });
+  } catch (e) {
+    return json({ ok: false, error: (e as Error).message }, 500);
+  }
 });

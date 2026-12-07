@@ -249,6 +249,18 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
 .cb-sr-arr:hover{ background:#C8102E; border-color:#C8102E; color:#fff; }
 .cb-sr-arr:disabled{ opacity:.3; cursor:default; background:#fff; color:#1A1A1D; border-color:#E8E8EA; }
 .cb-sr-arr.l{ left:8px; } .cb-sr-arr.r{ right:8px; }
+/* Improv Lab: hoja (PNG o PDF) que sube el profesor y se ve a pantalla completa en las dos computadoras */
+.cb-hoja-bar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 14px; border-bottom:1px solid #E8E8EA; }
+.cb-hoja-bar[hidden], .cb-hoja-bar [hidden], .cb-hoja[hidden], .cb-hoja [hidden]{ display:none; }
+.cb-hoja-bar button, .cb-hoja-top button{ height:32px; padding:0 14px; border:1px solid #C9C9CD; border-radius:9px; background:#fff; color:#1A1A1D; font:600 13px Inter,system-ui,sans-serif; cursor:pointer; }
+.cb-hoja-bar button.main{ background:#C8102E; border-color:#C8102E; color:#fff; }
+.cb-hoja-bar .nm{ color:#5B5B62; font-size:13px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cb-hoja{ position:fixed; inset:0; z-index:400; display:flex; flex-direction:column; background:#141416; font-family:Inter,system-ui,sans-serif; }
+.cb-hoja-top{ display:flex; align-items:center; gap:10px; padding:8px 12px; }
+.cb-hoja-top .nm{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#fff; font-size:13px; }
+.cb-hoja-view{ flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; align-items:center; gap:12px; padding:0 8px 8px; }
+.cb-hoja-view img{ margin:auto; max-width:100%; max-height:100%; object-fit:contain; background:#fff; }
+.cb-hoja-view canvas{ flex:none; width:100%; max-width:1200px; height:auto; background:#fff; }
 </style>
 </head>
 <body>
@@ -431,6 +443,13 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
     <div class="g"><span class="lb">Octava</span><button type="button" id="miniOd" aria-label="Bajar octava">−</button><b id="miniOct">C4</b><button type="button" id="miniOu" aria-label="Subir octava">+</button></div>
     <span class="lb" style="margin-left:auto">Las teclas del piano siguen sonando</span>
   </div>
+  <div class="cb-hoja-bar" id="hojaBar" hidden>
+    <button type="button" class="main" id="hojaSubir" hidden>Subir PNG o PDF</button>
+    <button type="button" id="hojaVer" hidden>Ver a pantalla completa</button>
+    <button type="button" id="hojaQuitar" hidden>Quitar</button>
+    <span class="nm" id="hojaInfo"></span>
+    <input type="file" id="hojaFile" accept="image/png,application/pdf,.png,.pdf" hidden>
+  </div>
   <div class="cb-sr" id="srPanel" hidden>
     <div class="cb-sr-top">
       <span class="lb">Instrumento</span>
@@ -448,6 +467,11 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
     </div>
   </div>
 </section>
+
+<div class="cb-hoja" id="hojaFull" hidden role="dialog" aria-label="Hoja de la clase">
+  <div class="cb-hoja-top"><span class="nm" id="hojaNombre"></span><button type="button" id="hojaPantalla">Pantalla completa</button><button type="button" id="hojaCerrar">Cerrar</button></div>
+  <div class="cb-hoja-view" id="hojaView"></div>
+</div>
 
 <!-- Aviso al entrar -->
 <dialog class="cb-phones" id="phones" aria-labelledby="phonesT">
@@ -1037,6 +1061,7 @@ function onMsg(m){
   else if(m.t === 'sr') srSet(m.k, m.i, true);
   else if(m.t === 'app') onApp(m);
   else if(m.t === 'tracks') refreshList();
+  else if(m.t === 'hoja') hojaRefresh();
   else if(m.t === 'lat') ROOM.peerCap = Math.min(300, Math.max(0, +m.cap || 0));
   drawTransport();
 }
@@ -1400,6 +1425,7 @@ function setRoom(kind, title, text, linkHtml){
   $('roomT').textContent = title;
   const d = $('roomD'); d.textContent = text || '';
   if(linkHtml){ d.append(' '); d.appendChild(linkHtml); }
+  if(kind === 'bad') enableTools();   // sin sala se sigue en el espacio personal, también con herramientas
 }
 const fmtWhen = iso => new Intl.DateTimeFormat('es', { weekday:'long', day:'numeric', month:'long', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
 function linkTo(href, label){ const a = document.createElement('a'); a.href = href; a.textContent = label; return a; }
@@ -1510,12 +1536,14 @@ function showTool(k, fromRemote){
     const f = document.createElement('iframe');
     f.title = k; f.allow = 'autoplay; microphone';
     f.src = TOOLS[k] + '?embed=1&room=1&tool=' + k + '&rol=' + encodeURIComponent(ROOM.rol || 'alumno') + '&v=' + Date.now();
+    if(!ROOM.on) f.src = TOOLS[k] + '?embed=1&solo=1&tool=' + k + '&v=' + Date.now();   // espacio personal: sin nada compartido
     $('toolStage').appendChild(f); TOOL.frames[k] = f;
   }
   TOOL.cur = k;
   try{ sessionStorage.setItem('singsync.tool.' + ROOM.clase, k || ''); }catch(e){}
   Object.keys(TOOL.frames).forEach(n => { TOOL.frames[n].hidden = n !== k; });
   $('srPanel').hidden = k !== 'read'; if(k === 'read') srDraw();
+  $('hojaBar').hidden = k !== 'impro' || !ROOM.on; if(k === 'impro'){ hojaBar(); hojaRefresh(); } else hojaClose();
   $('toolStage').hidden = !k;
   document.querySelectorAll('#toolRail button').forEach(b => b.classList.toggle('on', (b.dataset.tool || null) === k));
   toolLayout(); drawMini();
@@ -1552,8 +1580,103 @@ function onApp(m){
   if(f && f.contentWindow) f.contentWindow.postMessage({ emnRoomIn: 1, tool: m.tool, ev: m.ev, p: m.p }, location.origin);
 }
 
+/* ============================= HOJA DE IMPROV LAB ============================= */
+// Un PNG o PDF por sala (bucket privado collaba-hojas). Solo el profesor de la sala (o el admin que la creó) sube o quita;
+// lo exige también Supabase. Al subirlo se abre a pantalla completa en las dos computadoras.
+const HOJA_BUCKET = 'collaba-hojas', HOJA_MB = 25;
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+const HOJA = { path: null, name: '', url: null, shown: null, token: 0 };
+const hojaProfe = () => ROOM.rol === 'profesor';
+function hojaBar(msg){
+  $('hojaSubir').hidden = !hojaProfe();
+  $('hojaSubir').textContent = HOJA.path ? 'Cambiar archivo' : 'Subir PNG o PDF';
+  $('hojaVer').hidden = !HOJA.path;
+  $('hojaQuitar').hidden = !(HOJA.path && hojaProfe());
+  $('hojaInfo').textContent = msg || (HOJA.path ? HOJA.name : hojaProfe() ? '' : 'Tu profesor aún no ha subido ningún archivo.');
+}
+function hojaClose(){
+  $('hojaFull').hidden = true;
+  if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+async function hojaOpen(){
+  if(!HOJA.path) return;
+  const token = ++HOJA.token, view = $('hojaView'), path = HOJA.path;
+  $('hojaNombre').textContent = HOJA.name; $('hojaFull').hidden = false;
+  if(view.dataset.path === path) return;
+  view.dataset.path = ''; view.textContent = '';
+  try{
+    const { data, error } = await emnSupabase.storage.from(HOJA_BUCKET).download(path);
+    if(error || !data) throw error || new Error('sin datos');
+    if(token !== HOJA.token) return;
+    if(/\.pdf$/i.test(path)){
+      const pdfjs = await import(PDFJS + 'pdf.min.mjs');
+      pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+      const pdf = await pdfjs.getDocument({ data: await data.arrayBuffer() }).promise;
+      for(let n = 1; n <= pdf.numPages; n++){
+        const page = await pdf.getPage(n);
+        const vp = page.getViewport({ scale: 1600 / page.getViewport({ scale: 1 }).width });
+        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        if(token !== HOJA.token) return;
+        view.appendChild(c);
+      }
+    } else {
+      if(HOJA.url) URL.revokeObjectURL(HOJA.url);
+      HOJA.url = URL.createObjectURL(data);
+      const img = document.createElement('img'); img.src = HOJA.url; img.alt = HOJA.name; view.appendChild(img);
+    }
+    view.dataset.path = path;
+  }catch(e){
+    console.error('hoja', e);
+    if(token === HOJA.token){ hojaClose(); hojaBar('No se pudo abrir el archivo. Intenta de nuevo.'); }
+  }
+}
+// lee qué archivo tiene la sala; si es uno nuevo se abre solo
+async function hojaRefresh(){
+  if(!ROOM.on) return;
+  const { data, error } = await emnSupabase.storage.from(HOJA_BUCKET).list(ROOM.clase, { limit: 10, sortBy: { column: 'created_at', order: 'desc' } });
+  if(error){ hojaBar('No se pudo leer el archivo de la sala'); return; }
+  const f = (data || []).find(x => x.name && x.id);
+  HOJA.path = f ? ROOM.clase + '/' + f.name : null; HOJA.name = f ? prettyName(f.name) : '';
+  hojaBar();
+  if(!HOJA.path){ HOJA.shown = null; HOJA.token++; $('hojaView').dataset.path = ''; hojaClose(); }
+  else if(HOJA.path !== HOJA.shown && TOOL.cur === 'impro'){ HOJA.shown = HOJA.path; hojaOpen(); }
+}
+async function hojaBorrar(paths){
+  if(!paths.length) return true;
+  const { data, error } = await emnSupabase.storage.from(HOJA_BUCKET).remove(paths);
+  return !error && !!data && !!data.length;
+}
+$('hojaSubir').onclick = () => $('hojaFile').click();
+$('hojaFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f || !hojaProfe()) return;
+  const ext = (f.name.match(/\.(png|pdf)$/i) || [''])[0].toLowerCase();
+  if(!ext){ hojaBar('Solo se aceptan archivos PNG o PDF'); return; }
+  if(f.size > HOJA_MB * 1048576){ hojaBar('El archivo pesa más de ' + HOJA_MB + ' MB'); return; }
+  hojaBar('Subiendo ' + f.name + '…');
+  const base = f.name.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'hoja';
+  const old = HOJA.path;
+  const { error } = await emnSupabase.storage.from(HOJA_BUCKET).upload(ROOM.clase + '/' + Date.now() + '-' + base + ext, f, { contentType: ext === '.pdf' ? 'application/pdf' : 'image/png', upsert: false });
+  if(error){ console.error('hoja', error); hojaBar('No se pudo subir el archivo'); return; }
+  if(old) await hojaBorrar([old]);
+  await hojaRefresh(); send({ t: 'hoja' });
+};
+$('hojaQuitar').onclick = async () => {
+  if(!(await hojaBorrar([HOJA.path]))){ hojaBar('No se pudo quitar el archivo'); return; }
+  await hojaRefresh(); send({ t: 'hoja' });
+};
+$('hojaVer').onclick = () => { hojaOpen(); };
+$('hojaCerrar').onclick = hojaClose;
+$('hojaPantalla').onclick = () => {
+  if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else if($('hojaFull').requestFullscreen) $('hojaFull').requestFullscreen().catch(() => {});
+};
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('hojaFull').hidden) hojaClose(); });
+
 /* ============================= INIT ============================= */
 drawBpm(); drawMeters(); drawBeats(); renderKeys(); drawTracks(); drawTransport();
+if(!new URLSearchParams(location.search).get('clase')){ enableTools(); restoreTool(); }   // espacio personal
 // aviso de audífonos al entrar; al cerrarlo (un clic del usuario) también se activa el audio
 $('phonesOk').onclick = () => $('phones').close();
 $('phones').addEventListener('close', () => { getCtx(); preload(); $('callCard').hidden = false; });   // la barra de la llamada aparece al aceptar el aviso
