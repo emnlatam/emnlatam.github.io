@@ -1481,7 +1481,8 @@ const TOOL = { cur: null, frames: {} };
 const SR_DIR = '/assets/cursos/MockAudition_SightReading/';
 const SR_SLIDES = {
   voz: ['18','19','20','21','22','23','24'].map(n => SR_DIR + 'Singers/' + n + '.png'),
-  piano: [], agudos: [], graves: [], guitarra: [], bajo: [], percusion: []
+  bajo: ['18','19','20','21','22','23','24'].map(n => SR_DIR + 'Bass/' + n + '.png'),
+  piano: [], agudos: [], graves: [], guitarra: [], percusion: []
 };
 const SR = { k: 'voz', i: 0 };
 // instrumento que escribió el alumno (texto libre) -> uno de los 7 grupos
