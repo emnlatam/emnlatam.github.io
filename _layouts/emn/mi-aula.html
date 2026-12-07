@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/emn-daily.js?v={{ site.time | date: '%s' }}"></script>
 <style>
   body{ margin:0; background:#fff; }
   #mi-aula-app button{ font-family:Inter,system-ui,sans-serif; cursor:pointer; }
@@ -87,6 +88,7 @@
 </div>
 </div>
 {{offBanner}}
+{{retoCard}}
 
 <!-- ROW 1: CALENDAR + TASKS / MOCK -->
 <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
@@ -403,6 +405,7 @@ async function loadTarget(){
   S.practice = await emnPracticeRange([tid], '2000-01-01', '2100-01-01');
   const ow = await sb.from('practice_off_weeks').select('week_start,usada').eq('student_id', tid);
   (ow.data || []).forEach(r => { S.offs[r.week_start] = r.usada; });
+  await emnDaily.load(tid);
   const cp = await sb.from('career_progress').select('data').eq('student_id', tid).maybeSingle();
   S.career = cp.data?.data?.rows || null;
 }
@@ -552,6 +555,7 @@ function profTpl(){
   '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px">' +
     '<sc-for list="{{statBoxes}}" as="b"><div class="st-box" style="border: 1px solid #e3e5ea; border-radius: 14px; padding: 12px 18px"><div style="font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #5b6070; font-weight: 600">{{b.label}}</div><div style="' + serif + ' font-size: 22px; font-weight: 600; margin-top: 2px">{{b.value}}</div><div style="font-size: 12px; color: #5b6070; margin-top: 2px">{{b.sub}}</div></div></sc-for></div>' +
   '<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">' + tplPart('CAL') + '</div>' +
+  '{{retoCard}}' +
   '<section style="' + card + '"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px"><div><h2 style="' + h2 + '">Actividad · {{alNombre}}</h2><p style="margin: 2px 0 0; color: #5b6070; font-size: 13px">Horas de práctica por herramienta, semana a semana.</p></div>' +
     '<div style="display: flex; align-items: center; gap: 10px"><button type="button" data-act="actprev" aria-label="Semana anterior" style="' + arrow + '">‹</button><span style="font-size: 14px; font-weight: 600; min-width: 130px; text-align: center">{{actLabel}}</span><button type="button" data-act="actnext" aria-label="Semana siguiente" style="' + arrow + '">›</button></div></div>' +
     '<div style="overflow-x: auto"><div style="min-width: 560px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">' +
@@ -695,8 +699,17 @@ function getData(){
     ...buildProgreso(now), progress, cpEmpty: progress.length ? '' : 'Aún no tienes elementos en tu Career Progress.',
     driveBtn: driveBtnHtml(),
     profsHtml: profsHtml(),
+    retoCard: retoCardHtml(now),
     ...(S.isProf ? profExtras(now) : {})
   };
+}
+
+// Práctica diaria (emn-daily.js): el alumno hace sus retos; admin y profesor eligen modo y niveles del alumno que miran.
+function retoCardHtml(now){
+  const staff = S.isAdmin || S.isProf;
+  if(S.isAdmin && S.target === S.me) return '';   // la vista propia del admin no es un alumno
+  return emnDaily.card({ today: dayIn(now), staff, own: !staff && S.target === S.me && !emnStudentProfile?._viewAs,
+    instrumento: S.resumen?.alumno?.instrumento || '' });
 }
 
 // Debajo del calendario: profesor asignado de cada materia ("Piece Preparation · dictado por Nicole La Rosa").
@@ -781,6 +794,8 @@ emnInit().then(async () => {
   if(S.isProf) await Promise.all([loadProfData(), loadAct()]);
   paint();
   const app = document.getElementById('mi-aula-app');
+  emnDaily.bind(app, paint);
+  emnDaily.popup();
   app.addEventListener('click', (e) => {
     const h = e.target.closest('[data-href]'); if(h){ location.href = h.dataset.live === 'singsync' ? singsyncHref(new Date()) : h.dataset.href; return; }   // el botón de SingSync se recalcula al hacer clic, por si la ventana cambió con la página abierta
     const a = e.target.closest('[data-act]'); if(!a) return;

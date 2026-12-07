@@ -1520,7 +1520,11 @@ function buildDiatonicChords(tonicKey, modeId, isMinorTonic){
     }
     const accidental = root.totalAlt === 0 ? '' : (root.totalAlt > 0 ? '#'.repeat(root.totalAlt) : 'b'.repeat(-root.totalAlt));
     const rootName = `${root.letter}${accidental}`;
-    return { degree: i + 1, rootName, label: `${rootName}${suffix}` };
+    if(state.triads){
+      const triad = iv3 === 3 && iv5 === 7 ? 'm' : iv3 === 3 && iv5 === 6 ? 'dim' : iv3 === 4 && iv5 === 8 ? 'aug' : '';
+      return { degree: i + 1, rootName, rootPc: root.pc, iv: [0, iv3, iv5], label: `${rootName}${triad}` };
+    }
+    return { degree: i + 1, rootName, rootPc: root.pc, iv: [0, iv3, iv5, iv7], label: `${rootName}${suffix}` };
   });
 }
 
@@ -1534,8 +1538,8 @@ function buildDiatonicChords(tonicKey, modeId, isMinorTonic){
 const TENSION_OPTIONS = ['9', '11', '13', 'sus2', 'sus4'];
 function applyTension(chord){
   const tension = TENSION_OPTIONS[Math.floor(rngFn() * TENSION_OPTIONS.length)];
-  if(tension === 'sus2' || tension === 'sus4') return `${chord.rootName}${tension}`;
-  return `${chord.label}(${tension})`;
+  if(tension === 'sus2' || tension === 'sus4') return { label: `${chord.rootName}${tension}`, iv: [0, tension === 'sus2' ? 2 : 5, 7] };
+  return { label: `${chord.label}(${tension})`, iv: chord.iv.concat({ '9':14, '11':17, '13':21 }[tension]) };
 }
 
 // HARMONY RHYTHM. Difficulty unlocks figures: easy = whole + half; medium adds
@@ -1671,9 +1675,15 @@ function buildHarmonyMeasure(figures, measureTicks, chords, beatStarts){
     return note;
   });
   const labels = specs.map(n => {
-    if(n.tie) return '';
+    if(n.tie){   // same chord keeps sounding
+      playbackSeq[playbackSeq.length - 1].ticks += specTicks(n);
+      return '';
+    }
     const chord = chords[Math.floor(rngFn() * chords.length)];
-    return state.addTensions ? applyTension(chord) : chord.label;
+    const played = state.addTensions ? applyTension(chord) : chord;
+    const midis = played.iv.map(x => 48 + chord.rootPc + x);   // root position from C3
+    playbackSeq.push({ ticks: specTicks(n), midi: midis[0], midis });
+    return played.label;
   });
   const ties = [];
   specs.forEach((n, i) => {
@@ -2177,7 +2187,7 @@ async function playMelody(){
 
   // Rhythm mode doesn't need any piano samples at all -- every note is the
   // synthesized click instead (see scheduleRhythmClick).
-  const urls = state.mode === 'rhythm' ? [] : [...new Set(playbackSeq.filter(e => e.midi != null).map(e => midiToSample(e.midi).url))];
+  const urls = state.mode === 'rhythm' ? [] : [...new Set(playbackSeq.filter(e => e.midi != null).flatMap(e => e.midis || [e.midi]).map(m => midiToSample(m).url))];
   btn.disabled = true;
   btn.textContent = 'Loading…';
   try {
@@ -2208,6 +2218,11 @@ async function playMelody(){
     if(ev.midi != null){
       if(state.mode === 'rhythm'){
         scheduleRhythmClick(ctx, t0 + cursor, sources);
+      } else if(ev.midis){
+        for(const m of ev.midis){
+          const sm = midiToSample(m);
+          scheduleHit(ctx, await bufferCache[sm.url], t0 + cursor, sources, t0 + cursor + ev.ticks * spt + 0.05, sm.rate);
+        }
       } else {
         const sample = midiToSample(ev.midi);
         const buffer = await bufferCache[sample.url];
@@ -2519,7 +2534,7 @@ function liveLeave(){
 // person's browser renders the EXACT same exercise — not just one built
 // from matching settings, which would still pick different random notes.
 function generate(){
-  const seed = Date.now() ^ Math.floor(Math.random()*1e9);
+  const seed = window.emnRetoSM ? window.emnRetoSM.seed : Date.now() ^ Math.floor(Math.random()*1e9);
   lastSeed = seed;
   rngFn = mulberry32(seed);
   generateCore();
@@ -2688,6 +2703,7 @@ window.addEventListener('load', () => {
   generate();
 });
 </script>
+<script src="/assets/js/emn-sight-reto.js?v={{ site.time | date: '%s' }}"></script>
 
 <!-- Optional sign-in: silently logs practice time if a session already
      exists (from signing in via the Practice Lab nav) — doesn't change
