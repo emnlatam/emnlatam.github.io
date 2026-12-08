@@ -99,6 +99,7 @@
   .xbtn:hover{ color:var(--red); background:var(--gray-100); }
   .empty{ text-align:center; padding:40px 20px; color:var(--gray-500); }
   /* Presupuesto */
+  #v-pre table.t input[type=text]{ width:150px; padding:7px 9px; border:1px solid var(--gray-300); border-radius:7px; font-size:13px; }
   #v-pre table.t input[type=number]{ width:90px; padding:7px 9px; border:1px solid var(--gray-300); border-radius:7px; font-size:13px; }
   #v-pre table.t tr.off td:not(:first-child){ opacity:.4; }
   #v-pre .tot td{ font-weight:700; border-top:2px solid var(--gray-300); }
@@ -223,13 +224,19 @@
     <!-- ===================== PRESUPUESTO ===================== -->
     <section id="v-pre" hidden>
       <div class="card">
+        <h2>Propuestas de este postulante</h2>
+        <div class="bar" id="p-tabs" style="margin-bottom:0"></div>
+        <p class="hint">"Agregar propuesta" copia la última y tú cambias cursos, horarios o meses. Todas salen en el mismo PDF. Lo de abajo (cursos, meses, ganancia, cobros, precio y link de pago) es de la propuesta marcada.</p>
+      </div>
+
+      <div class="card">
         <h2>Presupuesto (simulación del costo)</h2>
         <div class="row">
           <div class="f"><label for="p-meses">Cantidad de meses</label><div class="with-suffix"><input type="number" id="p-meses" min="1" step="1" value="6"><span>meses</span></div></div>
           <div class="f"><label for="p-mon">Moneda</label><select id="p-mon"><option>USD</option><option>PEN</option><option>EUR</option></select></div>
         </div>
         <div style="overflow-x:auto"><table class="t">
-          <thead><tr><th>Curso</th><th>Horas al mes</th><th>Fee del profesor por hora</th><th class="num">Por mes</th><th class="num">Total</th></tr></thead>
+          <thead><tr><th>Curso</th><th>Horas al mes</th><th>Horario (opcional)</th><th>Fee del profesor por hora</th><th class="num">Por mes</th><th class="num">Total</th></tr></thead>
           <tbody id="p-body"></tbody>
         </table></div>
         <p class="hint">Marca los cursos que llevaría. Mock Audition y Mentoring siempre van incluidos.</p>
@@ -265,7 +272,7 @@
         </div>
         <details style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;font-size:14px">Editar la descripción de cada curso</summary><div id="p-descs" style="margin-top:12px"></div></details>
         <button type="button" class="btn primary" id="p-pdf">Descargar propuesta PDF</button>
-        <p class="hint">Lleva solo los cursos marcados, el precio final y las cuotas (según "Número de cobros"). No muestra fee de profesores, tu ganancia ni Stripe.</p>
+        <p class="hint">Lleva todas las propuestas de arriba: los cursos marcados, horarios, el precio final y las cuotas (según "Número de cobros"). No muestra fee de profesores, tu ganancia ni Stripe.</p>
       </div>
 
       <div class="card">
@@ -636,7 +643,7 @@ $('#f-body').addEventListener('click', async e => {
 document.querySelector('.bar').addEventListener('click', e => {
   const b = e.target.closest('.chipf'); if (!b) return;
   finFilter = b.dataset.f;
-  document.querySelectorAll('.chipf').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
+  document.querySelectorAll('#v-fin .chipf').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
   renderFin();
 });
 $('#f-csv').addEventListener('click', () => {
@@ -702,9 +709,10 @@ function pRenderRows(st){
   $('#p-body').innerHTML = P_CURSOS.map(c => { const v = st.cursos[c.k]; return `<tr data-k="${c.k}" class="${v.on ? '' : 'off'}">
     <td><label class="ck"><input type="checkbox" data-on ${v.on ? 'checked' : ''} ${c.fijo ? 'disabled' : ''}> ${esc(c.n)}${c.fijo ? ' <small style="color:var(--gray-500);font-weight:500">(siempre)</small>' : ''}</label></td>
     <td><input type="number" data-h min="0" step="0.5" value="${v.h}"></td>
+    <td><input type="text" data-t maxlength="60" placeholder="Lun y mié 6 pm" value="${esc(v.t || '')}" aria-label="Horario de ${esc(c.n)}"></td>
     <td><input type="number" data-r min="0" step="0.01" value="${v.r}"></td>
     <td class="num" data-pm></td><td class="num" data-pt></td></tr>`; }).join('')
-    + '<tr class="tot"><td colspan="3">Costo de profesores</td><td class="num" id="p-pmes"></td><td class="num" id="p-ptot"></td></tr>';
+    + '<tr class="tot"><td colspan="4">Costo de profesores</td><td class="num" id="p-pmes"></td><td class="num" id="p-ptot"></td></tr>';
 }
 function pFill(st){
   $('#p-meses').value = st.meses; $('#p-mon').value = st.mon; $('#p-spct').value = st.spct; $('#p-sfix').value = st.sfix;
@@ -718,12 +726,28 @@ function pRead(){
   const cursos = {};
   document.querySelectorAll('#p-body tr[data-k]').forEach(tr => {
     const c = P_CURSOS.find(x => x.k === tr.dataset.k);
-    cursos[c.k] = { on: c.fijo || tr.querySelector('[data-on]').checked, h: parseFloat(tr.querySelector('[data-h]').value) || 0, r: parseFloat(tr.querySelector('[data-r]').value) || 0 };
+    cursos[c.k] = { on: c.fijo || tr.querySelector('[data-on]').checked, h: parseFloat(tr.querySelector('[data-h]').value) || 0, r: parseFloat(tr.querySelector('[data-r]').value) || 0, t: tr.querySelector('[data-t]').value.trim() };
   });
   const desc = Object.fromEntries([...document.querySelectorAll('[data-desc]')].map(t => [t.dataset.desc, t.value.trim()]));
   return { lead: $('#p-lead').value.trim(), meta: $('#p-meta').value.trim(), valida: $('#p-valida').value, precio: $('#p-precio').value, link: $('#p-link').value.trim(), desc,
     meses: num('#p-meses'), mon: $('#p-mon').value, spct: num('#p-spct'), sfix: num('#p-sfix'),
     cobros: Math.max(1, Math.round(num('#p-cobros'))), gan: num('#p-gan'), gtipo: $('#p-gtipo').value, cursos };
+}
+/* varias propuestas para el mismo lead: estos campos son propios de cada una; el resto se comparte */
+const P_OPC = ['meses', 'cobros', 'gan', 'gtipo', 'precio', 'link', 'cursos'];
+const pPick = st => structuredClone(Object.fromEntries(P_OPC.map(k => [k, st[k]])));
+let pOpts = [], pIdx = 0;
+function pAll(){ const st = pRead(); pOpts[pIdx] = pPick(st); return { ...st, opciones: pOpts }; }
+function pTabs(){
+  $('#p-tabs').innerHTML = pOpts.map((o, i) => `<button type="button" class="chipf" data-opc="${i}" aria-pressed="${i === pIdx}">Propuesta ${i + 1}</button>`).join('')
+    + '<button type="button" class="btn" data-addopc>+ Agregar propuesta</button>'
+    + (pOpts.length > 1 ? `<button type="button" class="btn" data-delopc>Quitar propuesta ${pIdx + 1}</button>` : '');
+}
+function pGo(i, shared){ pIdx = i; pFill({ ...shared, ...structuredClone(pOpts[i]) }); pTabs(); }
+function pLoad(st){
+  const def = pDefault();
+  pOpts = (st.opciones?.length ? st.opciones : [st]).map(o => pPick({ ...def, ...o, cursos: { ...def.cursos, ...o.cursos } }));
+  pGo(0, { ...def, ...st, desc: { ...def.desc, ...st.desc } });
 }
 function pTotals(st){
   const profMes = P_CURSOS.reduce((t, c) => { const v = st.cursos[c.k]; return t + (v.on ? v.h * v.r : 0); }, 0);
@@ -757,24 +781,37 @@ function pRenderSaved(){
     <button type="button" class="btn" data-open="${i}">Abrir</button><button type="button" class="xbtn" data-delp="${i}" aria-label="Eliminar ${esc(x.nombre)}" title="Eliminar">×</button></li>`).join('')
     : '<li><small>No hay presupuestos guardados.</small></li>';
 }
+$('#p-tabs').addEventListener('click', async e => {
+  const tab = e.target.closest('[data-opc]');
+  if (tab){ pGo(+tab.dataset.opc, pAll()); return; }
+  if (e.target.closest('[data-addopc]')){
+    const st = pAll();
+    pOpts.push({ ...structuredClone(pOpts[pOpts.length - 1]), precio: '', link: '' });
+    pGo(pOpts.length - 1, st); return;
+  }
+  if (e.target.closest('[data-delopc]') && await emnConfirm(`¿Quitar la propuesta ${pIdx + 1}?`, { yesLabel: 'Quitar' })){
+    const st = pAll(); pOpts.splice(pIdx, 1); pGo(Math.min(pIdx, pOpts.length - 1), st);
+  }
+});
 $('#v-pre').addEventListener('input', pCalc);
 $('#v-pre').addEventListener('change', pCalc);
 $('#p-save').addEventListener('click', () => {
   const nombre = $('#p-nombre').value.trim();
   if (!nombre){ emnAlert('Ponle un nombre al presupuesto para guardarlo.'); return; }
   const l = pList().filter(x => x.nombre !== nombre);
-  l.unshift({ nombre, fecha: ymd(new Date()), datos: pRead() });
+  l.unshift({ nombre, fecha: ymd(new Date()), datos: pAll() });
   localStorage.setItem(P_KEY, JSON.stringify(l)); pRenderSaved();
 });
-$('#p-clear').addEventListener('click', () => { $('#p-nombre').value = ''; pFill(pDefault()); });
+$('#p-clear').addEventListener('click', () => { $('#p-nombre').value = ''; pLoad(pDefault()); });
 $('#p-saved').addEventListener('click', async e => {
   const o = e.target.closest('[data-open]'), d = e.target.closest('[data-delp]');
   const l = pList();
-  if (o){ const x = l[+o.dataset.open]; $('#p-nombre').value = x.nombre; pFill({ ...pDefault(), ...x.datos, cursos: { ...pDefault().cursos, ...x.datos.cursos }, desc: { ...pDefault().desc, ...x.datos.desc } }); }
+  if (o){ const x = l[+o.dataset.open]; $('#p-nombre').value = x.nombre; pLoad(x.datos); }
   if (d){ const x = l[+d.dataset.delp]; if (await emnConfirm(`¿Eliminar el presupuesto "${x.nombre}"?`)){ l.splice(+d.dataset.delp, 1); localStorage.setItem(P_KEY, JSON.stringify(l)); pRenderSaved(); } }
 });
 
 /* ---- propuesta PDF para el lead: nunca incluye costos internos ---- */
+const pPrecio = st => parseFloat(st.precio) > 0 ? parseFloat(st.precio) : Math.round(pTotals(st).total * 100) / 100;
 async function buildPropuesta(st){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -785,9 +822,18 @@ async function buildPropuesta(st){
   const ensure = h => { if (y + h > H - 22){ doc.addPage(); y = 22; } };
   const para = (s, x, width, lh) => { for (const l of doc.splitTextToSize(s, width)){ ensure(lh); txt(l, x, y); y += lh; } };
   const title = (s, keep) => { ensure(keep); font('bold', 11, BRAND); txt(s, M, y); doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M, y + 2, R, y + 2); y += 9; };
-  const meses = st.meses, mesTxt = `${meses} ${meses === 1 ? 'mes' : 'meses'}`;
-  const total = parseFloat(st.precio) > 0 ? parseFloat(st.precio) : Math.round(pTotals(st).total * 100) / 100;
-  const cursos = P_CURSOS.filter(c => st.cursos[c.k].on);
+  const opcs = st.opciones.map(o => {
+    const v = { ...st, ...o };
+    return { ...v, mesTxt: `${v.meses} ${v.meses === 1 ? 'mes' : 'meses'}`, total: pPrecio(v), lista: P_CURSOS.filter(c => v.cursos[c.k].on) };
+  });
+  const varias = opcs.length > 1, mismosMeses = opcs.every(o => o.meses === opcs[0].meses);
+  const { meses, mesTxt, total, lista: cursos } = opcs[0];
+  const horas = h => `${h} ${h === 1 ? 'hora' : 'horas'} al mes`;
+  const cuotas = o => {
+    if (!(o.cobros > 1)) return '';
+    const cuota = Math.round(o.total / o.cobros * 100) / 100, ultima = Math.round((o.total - cuota * (o.cobros - 1)) * 100) / 100;
+    return `Pagas en ${o.cobros} cuotas de ${money(cuota, st.mon)}${ultima !== cuota ? ` (la última de ${money(ultima, st.mon)})` : ''}`;
+  };
 
   doc.addImage(await logoData(), 'PNG', M, 14, 22, 22);
   font('bold', 16, INK); txt('EMN', M + 27, 22);
@@ -799,27 +845,61 @@ async function buildPropuesta(st){
   y = 51;
   font('bold', 8, GRAY); txt('PREPARADA PARA', M, y); y += 8;
   font('bold', 19, INK); para(st.lead, M, R - M, 8);
-  font('normal', 10, GRAY); para([st.meta, `Programa de ${mesTxt}`].filter(Boolean).join('  |  '), M, R - M, 5);
+  font('normal', 10, GRAY); para([st.meta, varias ? `${opcs.length} propuestas a elegir` : `Programa de ${mesTxt}`].filter(Boolean).join('  |  '), M, R - M, 5);
   y += 4;
   font('normal', 10, INK);
   para('Una audición no se improvisa. Este es tu plan para llegar con seguridad: cada curso trabaja una parte concreta de lo que vas a mostrar, con acompañamiento de principio a fin.', M, R - M, 5);
   y += 6;
 
-  title('QUÉ VAS A LLEVAR', 34);
-  for (const c of cursos){
+  const ficha = (c, extra, horario) => {
     font('normal', 9.4, GRAY);
     const ls = doc.splitTextToSize(st.desc[c.k] || '', R - M - 6);
-    ensure(9 + ls.length * 4.5);
-    doc.setFillColor(...BRAND); doc.rect(M, y - 3.6, 1.4, 5.5 + ls.length * 4.5, 'F');
+    const hs = horario ? doc.splitTextToSize(`Horario: ${horario}`, R - M - 6) : [];
+    const alto = (ls.length + hs.length) * 4.5;
+    ensure(9 + alto);
+    doc.setFillColor(...BRAND); doc.rect(M, y - 3.6, 1.4, 5.5 + alto, 'F');
     font('bold', 11, INK); txt(c.n, M + 5, y);
-    const h = st.cursos[c.k].h;
-    font('bold', 8.5, BRAND); txt(`${h} ${h === 1 ? 'hora' : 'horas'} al mes`, R, y, { align: 'right' });
+    if (extra){ font('bold', 8.5, BRAND); txt(extra, R, y, { align: 'right' }); }
     y += 5.2;
     font('normal', 9.4, GRAY); ls.forEach(l => { txt(l, M + 5, y); y += 4.5; });
+    font('bold', 9, INK); hs.forEach(l => { txt(l, M + 5, y); y += 4.5; });
     y += 4.5;
+  };
+
+  if (!varias){
+    title('QUÉ VAS A LLEVAR', 34);
+    for (const c of cursos) ficha(c, horas(st.opciones[0].cursos[c.k].h), st.opciones[0].cursos[c.k].t);
+  } else {
+    title('LOS CURSOS', 34);
+    for (const c of P_CURSOS.filter(c => opcs.some(o => o.cursos[c.k].on))) ficha(c);
+    y += 2;
+    opcs.forEach((o, i) => {
+      font('normal', 9, GRAY);
+      const filas = o.lista.map(c => ({ c, v: o.cursos[c.k], hs: doc.splitTextToSize(o.cursos[c.k].t || '', 64) }));
+      const alto = filas.reduce((t, f) => t + Math.max(1, f.hs.length) * 4.5 + 2.5, 0);
+      title(`PROPUESTA ${i + 1}  |  ${o.mesTxt.toUpperCase()}`, 9 + alto + 38);
+      for (const f of filas){
+        font('bold', 10, INK); txt(f.c.n, M, y);
+        font('normal', 9, GRAY); f.hs.forEach((l, j) => txt(l, M + 70, y + j * 4.5));
+        font('bold', 8.5, BRAND); txt(horas(f.v.h), R, y, { align: 'right' });
+        y += Math.max(1, f.hs.length) * 4.5 + 2.5;
+      }
+      const link = safeUrl(o.link), nota = cuotas(o);
+      doc.setFillColor(...INK); doc.roundedRect(M, y, R - M, 28, 2.5, 2.5, 'F');
+      font('bold', 8.5, [190, 193, 198]); txt(`INVERSIÓN PROPUESTA ${i + 1}`, M + 8, y + 8);
+      font('bold', 19, WHITE); txt(money(o.total, st.mon), M + 8, y + 18);
+      font('normal', 8.5, [190, 193, 198]); txt(`${money(o.total / o.meses, st.mon)} al mes en promedio`, M + 8, y + 24);
+      if (link){
+        doc.setFillColor(...BRAND); doc.roundedRect(R - 60, y + 6, 52, 10, 2, 2, 'F');
+        font('bold', 9.5, WHITE); txt('RESERVAR ESTA', R - 34, y + 12.5, { align: 'center' });
+        doc.link(R - 60, y + 6, 52, 10, { url: link });
+      }
+      if (nota){ font('normal', 8.5, [190, 193, 198]); txt(nota, R - 8, y + 23, { align: 'right' }); }
+      y += 39;
+    });
   }
 
-  if (meses >= 3){
+  if (mismosMeses && meses >= 3){
     const a = Math.round(meses / 3), b = Math.round(meses * 2 / 3);
     const rango = (x, z) => x === z ? `Mes ${x}` : `Meses ${x} a ${z}`;
     title('TU CAMINO HASTA LA AUDICIÓN', 42);
@@ -833,19 +913,18 @@ async function buildPropuesta(st){
     y += 3;
   }
 
-  /* inversión */
-  ensure(46);
-  doc.setFillColor(...INK); doc.roundedRect(M, y, R - M, 38, 2.5, 2.5, 'F');
-  font('bold', 8.5, [190, 193, 198]); txt('TU INVERSIÓN', M + 8, y + 10);
-  font('bold', 24, WHITE); txt(money(total, st.mon), M + 8, y + 22);
-  font('normal', 9.5, [190, 193, 198]); txt(`Programa completo de ${mesTxt}`, M + 8, y + 30);
-  font('bold', 12, WHITE); txt(`${money(total / meses, st.mon)} al mes`, R - 8, y + 18, { align: 'right' });
-  font('normal', 9, [190, 193, 198]); txt('en promedio', R - 8, y + 23, { align: 'right' });
-  if (st.cobros > 1){
-    const cuota = Math.round(total / st.cobros * 100) / 100, ultima = Math.round((total - cuota * (st.cobros - 1)) * 100) / 100;
-    txt(`Pagas en ${st.cobros} cuotas de ${money(cuota, st.mon)}${ultima !== cuota ? ` (la última de ${money(ultima, st.mon)})` : ''}`, R - 8, y + 31, { align: 'right' });
+  /* inversión (con varias propuestas, cada una ya trae la suya) */
+  if (!varias){
+    ensure(46);
+    doc.setFillColor(...INK); doc.roundedRect(M, y, R - M, 38, 2.5, 2.5, 'F');
+    font('bold', 8.5, [190, 193, 198]); txt('TU INVERSIÓN', M + 8, y + 10);
+    font('bold', 24, WHITE); txt(money(total, st.mon), M + 8, y + 22);
+    font('normal', 9.5, [190, 193, 198]); txt(`Programa completo de ${mesTxt}`, M + 8, y + 30);
+    font('bold', 12, WHITE); txt(`${money(total / meses, st.mon)} al mes`, R - 8, y + 18, { align: 'right' });
+    font('normal', 9, [190, 193, 198]); txt('en promedio', R - 8, y + 23, { align: 'right' });
+    if (opcs[0].cobros > 1) txt(cuotas(opcs[0]), R - 8, y + 31, { align: 'right' });
+    y += 49;
   }
-  y += 49;
 
   title('LO QUE DICEN NUESTROS ALUMNOS', 30);
   for (const t of TESTIMONIOS.slice(0, 3)){
@@ -859,8 +938,8 @@ async function buildPropuesta(st){
   /* inscripción */
   y += 3;
   title('INSCRÍBETE EN 3 PASOS', 58);
-  const link = safeUrl(st.link);
-  [link ? 'Reserva tu cupo con el botón de pago.' : 'Escríbenos por WhatsApp para confirmar tu inscripción.',
+  const link = varias ? null : safeUrl(opcs[0].link);
+  [varias ? 'Elige tu propuesta y escríbenos por WhatsApp.' : link ? 'Reserva tu cupo con el botón de pago.' : 'Escríbenos por WhatsApp para confirmar tu inscripción.',
    link ? 'Escríbenos por WhatsApp para coordinar tus horarios.' : 'Realiza tu pago con el enlace que te enviamos; así queda reservado tu cupo.',
    'Empiezas con tu diagnóstico y tu plan de práctica.'].forEach((s, i) => {
     doc.setFillColor(...BRAND); doc.circle(M + 3, y - 1.3, 3, 'F');
@@ -868,7 +947,7 @@ async function buildPropuesta(st){
     font('normal', 10, INK); txt(s, M + 10, y); y += 8;
   });
   y += 2; ensure(30);
-  const wa = 'https://wa.me/51986658866?text=' + encodeURIComponent(`Hola EMN, soy ${st.lead}. Quiero inscribirme en el programa de ${mesTxt}.`);
+  const wa = 'https://wa.me/51986658866?text=' + encodeURIComponent(`Hola EMN, soy ${st.lead}. ${varias ? 'Quiero inscribirme con la propuesta número: ' : `Quiero inscribirme en el programa de ${mesTxt}.`}`);
   const boton = (x, label, url, color) => { doc.setFillColor(...color); doc.roundedRect(x, y, 66, 12, 2, 2, 'F'); font('bold', 10.5, WHITE); txt(label, x + 33, y + 7.7, { align: 'center' }); doc.link(x, y, 66, 12, { url }); };
   if (link){ boton(M, 'RESERVAR MI CUPO', link, BRAND); boton(M + 71, 'ESCRIBIR POR WHATSAPP', wa, [30, 142, 90]); }
   else boton(M, 'QUIERO INSCRIBIRME', wa, BRAND);
@@ -887,11 +966,14 @@ async function buildPropuesta(st){
   return doc;
 }
 $('#p-pdf').addEventListener('click', async () => {
-  const st = pRead();
+  const st = pAll();
   if (!st.lead){ emnAlert('Escribe el nombre del postulante.'); return; }
-  if (!(st.meses > 0)){ emnAlert('Escribe la cantidad de meses.'); return; }
-  if (!(parseFloat(st.precio) > 0) && !(pTotals(st).total > 0)){ emnAlert('El precio está en cero: revisa los cursos o escribe el precio a mostrar.'); return; }
-  if (st.link && !safeUrl(st.link)){ emnAlert('El link de pago debe empezar con https://'); return; }
+  for (const [i, o] of st.opciones.entries()){
+    const en = st.opciones.length > 1 ? `Propuesta ${i + 1}: ` : '';
+    if (!(o.meses > 0)){ emnAlert(en + 'escribe la cantidad de meses.'); return; }
+    if (!(pPrecio({ ...st, ...o }) > 0)){ emnAlert(en + 'el precio está en cero. Revisa los cursos o escribe el precio a mostrar.'); return; }
+    if (o.link && !safeUrl(o.link)){ emnAlert(en + 'el link de pago debe empezar con https://'); return; }
+  }
   const b = $('#p-pdf'); b.disabled = true;
   try{
     const slug = st.lead.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -899,7 +981,7 @@ $('#p-pdf').addEventListener('click', async () => {
   }catch(err){ console.error(err); emnAlert('No se pudo generar el PDF: ' + err.message); }
   b.disabled = false;
 });
-pFill(pDefault()); pRenderSaved();
+pLoad(pDefault()); pRenderSaved();
 
 /* ======================= pestañas y arranque ======================= */
 document.querySelector('.tabs').addEventListener('click', e => {
