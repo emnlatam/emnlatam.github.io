@@ -120,9 +120,12 @@ document.addEventListener('click', e => {
   setView(b.dataset.v);
 });
 addEventListener('resize', fit);
+// "Administrar" y sus opciones del header (/administrar#seccion): cambian la vista sin recargar.
 document.querySelector('.emn-nav')?.addEventListener('click', e => {
-  const a = e.target.closest('a[href="/administrar"]');
-  if(a && current){ e.preventDefault(); setView('comunidad'); }
+  const a = e.target.closest('a[href^="/administrar"]'); if(!a) return;
+  const v = a.getAttribute('href').split('#')[1];
+  if(PHONE.matches){ if(v){ e.preventDefault(); location.href = '/' + v; } return; }
+  if(current){ e.preventDefault(); setView(v || 'comunidad'); }
 });
 // Enlaces internos dentro de una sección (p. ej. "Calendario" desde un alumno) piden cambiar de vista.
 addEventListener('message', e => {
@@ -142,8 +145,10 @@ emnInit().then(() => {
       VIEWS.splice(0, VIEWS.length, 'calendario', 'actividad');
     }
     $('#adm-body').style.display = 'block';
-    if(PHONE.matches) adm.classList.remove('in-view');   // celular: se queda el menú, sin sección abierta
-    else setView(role === 'admin' ? 'comunidad' : 'calendario');   // al entrar se abre la primera sección, con la barra de botones arriba
+    const pedida = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;   // opción elegida en el header
+    if(PHONE.matches && pedida) location.replace('/' + pedida);
+    else if(PHONE.matches) adm.classList.remove('in-view');   // celular: se queda el menú, sin sección abierta
+    else setView(pedida || (role === 'admin' ? 'comunidad' : 'calendario'));   // al entrar se abre la primera sección, con la barra de botones arriba
     if(location.hash) history.replaceState(null, '', location.pathname);
   } else {
     gate.innerHTML = emnSession ? 'Esta página es solo para administradores.' : 'Inicia sesión para continuar. <a href="/emn-login">Inicia sesión</a>';

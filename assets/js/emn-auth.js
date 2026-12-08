@@ -390,14 +390,21 @@ function emnInjectAdminMenu(st){
   if(st.role !== 'admin') return;
   const nav = document.querySelector('.emn-nav');
   if(!nav) return;
-  // A plain link (no dropdown): /administrar has the buttons for everything.
-  const link = document.createElement('a');
-  link.setAttribute('data-emn-inj', '');
-  link.className = 'emn-nav__link';
-  link.href = '/administrar';
-  link.textContent = 'Administrar';
-  if(['/administrar', '/comunidad', '/calendario', '/actividad', '/usuarios', '/postulaciones'].includes(location.pathname.replace(/\/$/, ''))) link.classList.add('is-active');
-  nav.appendChild(link);
+  const item = document.createElement('div');
+  item.setAttribute('data-emn-inj', '');
+  item.className = 'emn-nav__item';
+  const path = location.pathname.replace(/\/$/, '');
+  const active = ['/administrar', '/comunidad', '/calendario', '/actividad', '/usuarios', '/postulaciones', '/mock-admin', '/invoices', '/data'].includes(path);
+  const opciones = [['comunidad', 'Comunidad'], ['calendario', 'Calendario'], ['actividad', 'Actividad'], ['usuarios', 'Usuarios'], ['mock-admin', 'Mock Audition'], ['data', 'Data']];
+  item.innerHTML = `<a href="/administrar" class="emn-nav__link${active ? ' is-active' : ''}">Administrar</a>
+    <button type="button" class="emn-nav__caret" aria-label="Abrir submenú de Administrar" aria-expanded="false">&#9662;</button>
+    <div class="emn-nav__dropdown">${opciones.map(([v, l]) => `<a href="/administrar#${v}" class="emn-nav__dropdown-item${path === '/' + v ? ' is-active' : ''}">${l}</a>`).join('')}</div>`;
+  // Click on the arrow (touch screens and keyboard); on phones the header script handles it first.
+  const caret = item.querySelector('.emn-nav__caret');
+  const set = (o) => { item.classList.toggle('is-open', o); caret.setAttribute('aria-expanded', String(o)); };
+  caret.addEventListener('click', (e) => { e.stopPropagation(); set(!item.classList.contains('is-open')); });
+  document.addEventListener('click', (e) => { if(!item.contains(e.target) || e.target.closest('a')) set(false); });
+  nav.appendChild(item);
 }
 
 // Admin-only role dropdown (Admin / Profesor / Estudiante), first item of the nav. Reloads the page in the chosen role.
