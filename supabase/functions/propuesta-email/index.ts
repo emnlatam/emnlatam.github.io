@@ -51,25 +51,44 @@ Deno.serve(async (req) => {
 
   const filename = String(body?.filename || 'Propuesta-EMN.pdf').replace(/[^\w.\-]+/g, '_');
   const pila = nombre.split(' ')[0] || 'postulante';
-  const p1 = 'Gracias por tu interés en la Escuela de Música y Negocios. Te adjuntamos tu propuesta de estudio en PDF, con los cursos, horarios y precios.';
-  const p2 = 'Si tienes preguntas o quieres inscribirte, responde a este correo o escríbenos por WhatsApp al (+51) 986 658 866.';
+  // Texto aprobado por Daniel (2026-12-08), firma de Maria Gracia Bustamante.
+  const parrafos = [
+    '¡Estamos listos para iniciar un viaje hacia la profesionalidad musical! Querer estudiar este arte al más alto nivel te aventaja y brinda herramientas para poder desarrollarte en la carrera que tú prefieras.',
+    'Preparamos una propuesta pensada para ti y tu objetivo. En el PDF adjunto encontrarás tus cursos, las clases al mes y tu inversión.',
+    'Cada clase te acerca a tocar con más seguridad y a llegar con todo a tu audición. El mejor momento para empezar es ahora.',
+    'Asegura tu cupo: responde a este correo o escríbenos por WhatsApp. El cupo se reserva con el pago.',
+  ];
+  const wa = 'https://wa.me/51986658866?text=' + encodeURIComponent(`Hola EMN, soy ${nombre || pila}. Quiero inscribirme.`);
 
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f4f5f6;font-family:Arial,Helvetica,sans-serif;color:#111">
 <div style="max-width:560px;margin:0 auto;padding:24px">
   <div style="background:#fff;border-radius:10px;overflow:hidden;border:1px solid #d8dbdf">
-    <div style="background:#c8102e;color:#fff;padding:18px 24px;font-size:18px;font-weight:700">Tu propuesta de estudio · EMN</div>
+    <div style="background:#c8102e;color:#fff;padding:18px 24px;font-size:18px;font-weight:700">Tu propuesta de estudio está lista</div>
     <div style="padding:24px;line-height:1.55;font-size:15px">
-      <p style="margin:0 0 14px">Hola ${esc(pila)},</p>
-      <p style="margin:0 0 14px">${p1}</p>
-      <p style="margin:0 0 14px">${p2}</p>
-      <p style="margin:0">Saludos,<br>Equipo EMN</p>
+      <p style="margin:0 0 14px">¡Hola ${esc(pila)}!</p>
+      ${parrafos.map((p) => `<p style="margin:0 0 14px">${p}</p>`).join('')}
+      <p style="margin:22px 0"><a href="${wa}" style="display:inline-block;background:#c8102e;color:#fff;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:8px">Quiero inscribirme</a></p>
+      <p style="margin:24px 0 0"><strong>Maria Gracia Bustamante</strong><br>
+      Secretaria | EMN<br>
+      admisiones@emnlatam.com · (+51) 986 658 866<br>
+      <a href="https://emnlatam.com" style="color:#c8102e">emnlatam.com</a></p>
     </div>
   </div>
 </div></body></html>`;
+  const text = `¡Hola ${pila}!
+
+${parrafos.join('\n\n')}
+
+Quiero inscribirme: ${wa}
+
+Maria Gracia Bustamante
+Secretaria | EMN
+admisiones@emnlatam.com · (+51) 986 658 866
+emnlatam.com`;
 
   const payload: Record<string, unknown> = {
-    from, to: [correo], subject: 'Tu propuesta de estudio · EMN', html,
-    text: `Hola ${pila},\n\n${p1}\n\n${p2}\n\nSaludos,\nEquipo EMN`,
+    from, to: [correo], subject: `${pila}, tu camino en la música empieza hoy 🎶`, html,
+    text,
     attachments: [{ filename, content: pdf }],
   };
   const reply = Deno.env.get('MAIL_REPLY_TO');
