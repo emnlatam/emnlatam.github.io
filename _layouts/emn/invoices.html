@@ -225,8 +225,10 @@
     <section id="v-pre" hidden>
       <div class="card">
         <h2>Propuestas de este postulante</h2>
-        <div class="bar" id="p-tabs" style="margin-bottom:0"></div>
-        <p class="hint">"Agregar propuesta" copia la última y tú cambias cursos, horarios o meses. Todas salen en el mismo PDF. Lo de abajo (cursos, meses, ganancia, cobros, precio y link de pago) es de la propuesta marcada.</p>
+        <div class="bar" id="p-tabs"></div>
+        <div class="f"><label for="p-titulo">Título de esta propuesta (opcional)</label><input type="text" id="p-titulo" maxlength="45" placeholder="Ej. Plan intensivo"></div>
+        <div class="f" style="margin-bottom:0"><label for="p-nota">Descripción de esta propuesta (opcional)</label><textarea id="p-nota" maxlength="300" placeholder="Para quién conviene o en qué se diferencia"></textarea></div>
+        <p class="hint">"Agregar propuesta" copia la última y tú cambias cursos, horarios o meses. Todas salen en el mismo PDF, en este orden (cámbialo con "Mover"). Lo de abajo (cursos, meses, ganancia, cobros, precio y link de pago) es de la propuesta marcada.</p>
       </div>
 
       <div class="card">
@@ -702,7 +704,7 @@ const P_CURSOS = [
     d: 'Sesiones para ordenar tu plan de postulación, fechas, becas y decisiones importantes. Te acompañamos para que sepas qué hacer en cada etapa.' },
 ];
 const P_KEY = 'emn.presupuestos';
-const pDefault = () => ({ lead: '', meta: 'Audición para Berklee College of Music', valida: addDays(ymd(new Date()), 7), precio: '', link: '',
+const pDefault = () => ({ titulo: '', nota: '', lead: '', meta: 'Audición para Berklee College of Music', valida: addDays(ymd(new Date()), 7), precio: '', link: '',
   desc: Object.fromEntries(P_CURSOS.map(c => [c.k, c.d])), meses: 6, mon: 'USD', spct: 2.9, sfix: 0.30, cobros: 1, gan: 0, gtipo: 'monto',
   cursos: Object.fromEntries(P_CURSOS.map(c => [c.k, { on: c.fijo, h: c.h, r: c.r }])) });
 function pRenderRows(st){
@@ -717,6 +719,7 @@ function pRenderRows(st){
 function pFill(st){
   $('#p-meses').value = st.meses; $('#p-mon').value = st.mon; $('#p-spct').value = st.spct; $('#p-sfix').value = st.sfix;
   $('#p-cobros').value = st.cobros; $('#p-gan').value = st.gan; $('#p-gtipo').value = st.gtipo;
+  $('#p-titulo').value = st.titulo; $('#p-nota').value = st.nota;
   $('#p-lead').value = st.lead; $('#p-meta').value = st.meta; $('#p-valida').value = st.valida; $('#p-precio').value = st.precio; $('#p-link').value = st.link;
   $('#p-descs').innerHTML = P_CURSOS.map(c => `<div class="f"><label for="pd-${c.k}">${esc(c.n)}</label><textarea id="pd-${c.k}" data-desc="${c.k}" maxlength="190">${esc(st.desc[c.k])}</textarea></div>`).join('');
   pRenderRows(st); pCalc();
@@ -729,18 +732,20 @@ function pRead(){
     cursos[c.k] = { on: c.fijo || tr.querySelector('[data-on]').checked, h: parseFloat(tr.querySelector('[data-h]').value) || 0, r: parseFloat(tr.querySelector('[data-r]').value) || 0, t: tr.querySelector('[data-t]').value.trim() };
   });
   const desc = Object.fromEntries([...document.querySelectorAll('[data-desc]')].map(t => [t.dataset.desc, t.value.trim()]));
-  return { lead: $('#p-lead').value.trim(), meta: $('#p-meta').value.trim(), valida: $('#p-valida').value, precio: $('#p-precio').value, link: $('#p-link').value.trim(), desc,
+  return { titulo: $('#p-titulo').value.trim(), nota: $('#p-nota').value.trim(), lead: $('#p-lead').value.trim(), meta: $('#p-meta').value.trim(), valida: $('#p-valida').value, precio: $('#p-precio').value, link: $('#p-link').value.trim(), desc,
     meses: num('#p-meses'), mon: $('#p-mon').value, spct: num('#p-spct'), sfix: num('#p-sfix'),
     cobros: Math.max(1, Math.round(num('#p-cobros'))), gan: num('#p-gan'), gtipo: $('#p-gtipo').value, cursos };
 }
 /* varias propuestas para el mismo lead: estos campos son propios de cada una; el resto se comparte */
-const P_OPC = ['meses', 'cobros', 'gan', 'gtipo', 'precio', 'link', 'cursos'];
+const P_OPC = ['titulo', 'nota', 'meses', 'cobros', 'gan', 'gtipo', 'precio', 'link', 'cursos'];
 const pPick = st => structuredClone(Object.fromEntries(P_OPC.map(k => [k, st[k]])));
 let pOpts = [], pIdx = 0;
 function pAll(){ const st = pRead(); pOpts[pIdx] = pPick(st); return { ...st, opciones: pOpts }; }
 function pTabs(){
   $('#p-tabs').innerHTML = pOpts.map((o, i) => `<button type="button" class="chipf" data-opc="${i}" aria-pressed="${i === pIdx}">Propuesta ${i + 1}</button>`).join('')
     + '<button type="button" class="btn" data-addopc>+ Agregar propuesta</button>'
+    + (pOpts.length > 1 ? `<button type="button" class="btn" data-move="-1" title="Mover la propuesta ${pIdx + 1} antes" aria-label="Mover la propuesta ${pIdx + 1} antes" ${pIdx === 0 ? 'disabled' : ''}>← Mover</button>
+      <button type="button" class="btn" data-move="1" title="Mover la propuesta ${pIdx + 1} después" aria-label="Mover la propuesta ${pIdx + 1} después" ${pIdx === pOpts.length - 1 ? 'disabled' : ''}>Mover →</button>` : '')
     + (pOpts.length > 1 ? `<button type="button" class="btn" data-delopc>Quitar propuesta ${pIdx + 1}</button>` : '');
 }
 function pGo(i, shared){ pIdx = i; pFill({ ...shared, ...structuredClone(pOpts[i]) }); pTabs(); }
@@ -784,9 +789,15 @@ function pRenderSaved(){
 $('#p-tabs').addEventListener('click', async e => {
   const tab = e.target.closest('[data-opc]');
   if (tab){ pGo(+tab.dataset.opc, pAll()); return; }
+  const mv = e.target.closest('[data-move]');
+  if (mv){
+    const st = pAll(), j = pIdx + Number(mv.dataset.move);
+    [pOpts[pIdx], pOpts[j]] = [pOpts[j], pOpts[pIdx]];
+    pGo(j, st); return;
+  }
   if (e.target.closest('[data-addopc]')){
     const st = pAll();
-    pOpts.push({ ...structuredClone(pOpts[pOpts.length - 1]), precio: '', link: '' });
+    pOpts.push({ ...structuredClone(pOpts[pOpts.length - 1]), precio: '', link: '', titulo: '', nota: '' });
     pGo(pOpts.length - 1, st); return;
   }
   if (e.target.closest('[data-delopc]') && await emnConfirm(`¿Quitar la propuesta ${pIdx + 1}?`, { yesLabel: 'Quitar' })){
@@ -866,7 +877,13 @@ async function buildPropuesta(st){
     y += 4.5;
   };
 
+  const resumenOpc = nota => { if (!nota) return; font('normal', 9.6, INK); para(nota, M, R - M, 4.6); y += 3; };
+
   if (!varias){
+    const { titulo, nota } = opcs[0];
+    if (titulo){ ensure(20); font('bold', 13, INK); para(titulo, M, R - M, 6); }
+    resumenOpc(nota);
+    if (titulo || nota) y += 3;
     title('QUÉ VAS A LLEVAR', 34);
     for (const c of cursos) ficha(c, horas(st.opciones[0].cursos[c.k].h), st.opciones[0].cursos[c.k].t);
   } else {
@@ -877,7 +894,10 @@ async function buildPropuesta(st){
       font('normal', 9, GRAY);
       const filas = o.lista.map(c => ({ c, v: o.cursos[c.k], hs: doc.splitTextToSize(o.cursos[c.k].t || '', 64) }));
       const alto = filas.reduce((t, f) => t + Math.max(1, f.hs.length) * 4.5 + 2.5, 0);
-      title(`PROPUESTA ${i + 1}  |  ${o.mesTxt.toUpperCase()}`, 9 + alto + 38);
+      font('normal', 9.6, INK);
+      const altoNota = o.nota ? doc.splitTextToSize(o.nota, R - M).length * 4.6 + 3 : 0;
+      title(`PROPUESTA ${i + 1}${o.titulo ? `: ${o.titulo}` : ''}  |  ${o.mesTxt.toUpperCase()}`, 9 + altoNota + alto + 38);
+      resumenOpc(o.nota);
       for (const f of filas){
         font('bold', 10, INK); txt(f.c.n, M, y);
         font('normal', 9, GRAY); f.hs.forEach((l, j) => txt(l, M + 70, y + j * 4.5));
