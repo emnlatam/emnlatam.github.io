@@ -33,7 +33,12 @@
   .card{ background:var(--paper); border:1px solid var(--gray-300); border-radius:var(--radius); padding:18px 20px; margin-bottom:16px; }
   .card h2{ font-family:'Bricolage Grotesque', var(--font-body); font-size:18px; margin:0 0 12px; }
   .add{ display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; }
-  .add input[type=date]{ border:1px solid var(--gray-300); border-radius:8px; padding:8px 10px; font:inherit; }
+  .add input, .add select{ border:1px solid var(--gray-300); border-radius:8px; padding:8px 10px; font:inherit; max-width:100%; background:var(--paper); color:var(--ink); }
+  #fill{ margin-top:14px; border-top:1px solid var(--gray-100); padding-top:14px; }
+  .done{ margin-top:14px; background:#FFF8EC; border:1.5px solid #E8821E; border-radius:var(--radius); padding:14px 16px; font-size:13.5px; line-height:1.5; }
+  .done p{ margin:0 0 10px; }
+  .done code{ word-break:break-all; }
+  table.pl .warn{ color:#B45309; font-weight:700; }
   .btn{ border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; color:var(--ink); }
   .btn:hover{ border-color:var(--red); color:var(--red); }
   .btn.pri{ background:var(--red); border-color:var(--red); color:#fff; }
@@ -96,7 +101,8 @@
   table.pl{ width:100%; border-collapse:collapse; font-size:13.5px; }
   table.pl th{ text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--gray-500); padding:6px 8px; border-bottom:1px solid var(--gray-300); }
   table.pl td{ padding:9px 8px; border-bottom:1px solid var(--gray-100); vertical-align:middle; }
-  table.pl td.b{ white-space:nowrap; text-align:right; }
+  table.pl td.b{ text-align:right; }
+  @media (max-width:640px){ table.pl thead{ display:none; } table.pl tr, table.pl td{ display:block; text-align:left !important; } table.pl td{ border:0; padding:4px 0; } table.pl tr{ border-bottom:1px solid var(--gray-300); padding:8px 0; } }
   .ok{ color:#1E8E5A; font-weight:700; }
   .late{ color:var(--red); font-weight:600; }
 </style>
@@ -141,10 +147,27 @@
     <section class="card">
       <h2>Agregar una fecha</h2>
       <div class="add">
-        <input type="date" id="new-date" aria-label="Fecha nueva">
-        <button type="button" class="btn pri" id="b-add">Agregar fecha</button>
-        <span class="none">Luego marca sus horas abajo.</span>
+        <input type="date" id="new-date" aria-label="Día">
+        <select id="new-time" aria-label="Hora (Perú)"></select>
+        <button type="button" class="btn pri" id="b-fill">Llenar datos →</button>
+        <button type="button" class="btn" id="b-add">Solo abrir la fecha</button>
       </div>
+      <div id="fill" hidden>
+        <p class="hint" id="fill-when"></p>
+        <div class="add">
+          <select id="f-who" aria-label="Alumno o postulante"></select>
+          <input type="text" id="f-name" placeholder="Nombre y apellido" aria-label="Nombre" hidden>
+          <input type="email" id="f-mail" placeholder="Correo" aria-label="Correo">
+          <button type="button" class="btn pri" id="b-save">Agendar y crear link SingSync</button>
+        </div>
+      </div>
+      <div id="done" class="done" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>Audiciones agendadas</h2>
+      <p class="hint">Para entrar a SingSync, la persona necesita su cuenta EMN: envíale la invitación de usuario antes de la audición.</p>
+      <div id="ag-box"></div>
     </section>
 
     <section class="card">
@@ -288,8 +311,116 @@ async function addDate(){
   if(!k) return emnAlert('Elige una fecha.');
   if(k < key(limaNow())) return emnAlert('Esa fecha ya pasó.');
   if(extra[k]?.length || isFixed(k)){ render(); return emnAlert('Esa fecha ya está en la lista: marca sus horas abajo.'); }
-  // una fecha nueva necesita al menos una hora para existir: empieza con 11 a. m., luego se ajusta
-  if(await saveHoras(k, [11])){ $('#new-date').value = ''; render(); }
+  // una fecha nueva necesita al menos una hora para existir: la elegida, luego se ajusta abajo
+  if(await saveHoras(k, [Math.floor(Number($('#new-time').value) / 60)])){ $('#new-date').value = ''; render(); }
+}
+
+/* ---------- agendar: día + hora, persona, sala SingSync e invitación de usuario ---------- */
+let people = [], slots = [], users = [], pick = null;   // pick = { k, t } del turno que se está llenando
+const mailKey = m => String(m || '').trim().toLowerCase();
+const userOf = a => a && users.find(u => u.id === a.student_id || (a.correo && mailKey(u.email) === mailKey(a.correo)));
+const tOf = s => s.hora * 60 + (s.minuto || 0);
+const hm = t => h12m(Math.floor(t / 60), t % 60);
+
+function fillWho(){
+  const opt = a => `<option value="${a.id}">${esc(a.nombre)}</option>`;
+  const post = people.filter(a => a.postulante && !a.activo), al = people.filter(a => a.activo);
+  $('#f-who').innerHTML = `<option value="">Elige a la persona…</option><option value="nuevo">+ Postulante nuevo</option>
+    ${post.length ? `<optgroup label="Postulantes">${post.map(opt).join('')}</optgroup>` : ''}<optgroup label="Alumnos">${al.map(opt).join('')}</optgroup>`;
+}
+function whoChanged(){
+  const v = $('#f-who').value, a = people.find(x => x.id === v);
+  $('#f-name').hidden = v !== 'nuevo';
+  $('#f-mail').value = a?.correo || '';
+}
+function openFill(){
+  const k = $('#new-date').value, t = Number($('#new-time').value);
+  if(!k) return emnAlert('Elige un día.');
+  if(k < key(limaNow())) return emnAlert('Esa fecha ya pasó.');
+  pick = { k, t };
+  $('#fill-when').textContent = `${longDate(k)}, ${hm(t)} (hora Perú)`;
+  fillWho(); $('#f-name').value = ''; $('#f-mail').value = ''; $('#f-name').hidden = true;
+  $('#done').hidden = true; $('#fill').hidden = false; $('#f-who').focus();
+}
+async function save(){
+  const { k, t } = pick, v = $('#f-who').value, mail = mailKey($('#f-mail').value);
+  let a = people.find(x => x.id === v);
+  const nombre = $('#f-name').value.trim();
+  if(!v) return emnAlert('Elige a la persona.');
+  if(v === 'nuevo' && !nombre) return emnAlert('Escribe su nombre.');
+  if(!/^\S+@\S+\.\S+$/.test(mail)) return emnAlert('Escribe su correo: lo necesita para la invitación de usuario.');
+  const dur = (!a || a.postulante) ? 30 : 60;
+  if(slots.some(s => s.fecha === k && t < tOf(s) + (s.duracion || 60) && tOf(s) < t + dur)) return emnAlert('Ese horario se cruza con otra audición agendada.');
+  if(a && slots.some(s => s.fecha === k && s.alumno_id === a.id)) return emnAlert(`${a.nombre} ya tiene un turno ese día.`);
+  const btn = $('#b-save'); btn.disabled = true;
+  try{
+    if(!a){
+      const r = await emnSupabase.from('alumnos').insert({ nombre, correo: mail, postulante: true, activo: false }).select('id,nombre,correo,postulante,activo,student_id,reserva_token,invitado_at').single();
+      if(r.error) throw r.error;
+      a = r.data; people.push(a); posts.unshift(a);
+    } else if(mailKey(a.correo) !== mail){
+      const r = await emnSupabase.from('alumnos').update({ correo: mail }).eq('id', a.id);
+      if(r.error) throw r.error;
+      a.correo = mail;
+    }
+    const h = Math.floor(t / 60);
+    if(!(isFixed(k) && HORAS.includes(h)) && !(extra[k] || []).includes(h)){
+      if(!(await saveHoras(k, [...(extra[k] || []), h].sort((x, y) => x - y)))) return;
+    }
+    const r = await emnSupabase.from('mock_slots').insert({ fecha: k, hora: h, minuto: t % 60, duracion: dur, alumno_id: a.id, nombre: a.nombre, student_id: a.student_id || null }).select('id,fecha,hora,minuto,duracion,alumno_id,nombre').single();
+    if(r.error) throw r.error;
+    slots.push(r.data); (busy[k] ||= new Set()).add(h);
+    if(!postSlots[a.id]) postSlots[a.id] = r.data;
+    pick = null; $('#fill').hidden = true; $('#new-date').value = '';
+    render(); renderPosts(); renderAgenda(); showDone(r.data);
+  }catch(e){ console.error(e); emnAlert('No se pudo agendar: ' + e.message); }
+  finally{ btn.disabled = false; }
+}
+async function salaLink(id){
+  const { data, error } = await emnSupabase.rpc('singsync_sala_mock', { p_slot: id });
+  if(error){ console.error(error); emnAlert('No se pudo crear el link de SingSync: ' + error.message); return null; }
+  return `${location.origin}/singsync?clase=${data}`;
+}
+async function copyText(txt, label){
+  try{ await navigator.clipboard.writeText(txt); emnAlert(`${label} copiado:\n${txt}`); }
+  catch(e){ emnAlert(`${label}:\n${txt}`); }
+}
+async function showDone(s){
+  const a = people.find(x => x.id === s.alumno_id), link = await salaLink(s.id), box = $('#done');
+  const u = userOf(a);
+  box.innerHTML = `<p><strong>${esc(s.nombre)}</strong> quedó agendado el ${esc(longDate(s.fecha))}, ${hm(tOf(s))}.</p>
+    ${link ? `<p>SingSync: <code>${esc(link)}</code></p>` : ''}
+    <p><strong>⚠ Recuerda enviar la invitación de usuario${a?.correo ? ` a ${esc(a.correo)}` : ''}.</strong> ${u ? (u.status === 'pending' ? 'Ya se le creó la cuenta, pero todavía no consta que haya entrado.' : 'Ya tiene cuenta EMN.') : 'Todavía no tiene cuenta: sin ella no puede entrar a SingSync.'}</p>
+    ${link ? `<button type="button" class="btn" data-sala="${s.id}">Copiar link SingSync</button> ` : ''}<button type="button" class="btn pri" data-user="${s.id}">${u ? 'Reenviar invitación' : 'Enviar invitación de usuario'}</button>`;
+  box.hidden = false;
+}
+function renderAgenda(){
+  const list = [...slots].sort((x, y) => x.fecha.localeCompare(y.fecha) || tOf(x) - tOf(y));
+  $('#ag-box').innerHTML = list.length ? `<table class="pl"><thead><tr><th>Cuándo</th><th>Persona</th><th>Cuenta</th><th></th></tr></thead><tbody>${list.map(s => {
+    const a = people.find(x => x.id === s.alumno_id), u = userOf(a);
+    const st = !u ? '<span class="warn">⚠ Falta invitarlo</span>' : u.status === 'pending' ? 'Invitado' : '<span class="ok">Tiene cuenta</span>';
+    return `<tr><td>${esc(longDate(s.fecha))}, ${hm(tOf(s))}</td><td><strong>${esc(s.nombre)}</strong></td><td>${st}</td>
+      <td class="b"><button type="button" class="btn" data-sala="${s.id}">Copiar link SingSync</button> <button type="button" class="btn${u ? '' : ' pri'}" data-user="${s.id}">${u ? 'Reenviar invitación' : 'Enviar invitación'}</button></td></tr>`;
+  }).join('')}</tbody></table>` : '<p class="none">No hay audiciones agendadas.</p>';
+}
+async function sendUserInvite(id, btn){
+  const s = slots.find(x => x.id === id), a = s && people.find(x => x.id === s.alumno_id);
+  if(!a?.correo) return emnAlert('Esa persona no tiene correo guardado.');
+  const u = userOf(a), email = u?.email || mailKey(a.correo);
+  if(!(await emnConfirm(`¿Enviar el correo de invitación a ${a.nombre} (${email})?`, { yesLabel: 'Enviar' }))) return;
+  btn.disabled = true;
+  try{
+    const res = await fetch(`${EMN_SUPABASE_URL}/functions/v1/invite-student`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${emnSession.access_token}`, 'apikey': EMN_SUPABASE_ANON_KEY },
+      body: JSON.stringify(u ? { email, resend: true } : { email, full_name: a.nombre, role: 'student' })
+    });
+    const out = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error(out.error || 'No se pudo enviar.');
+    if(!u) users.push({ id: out.user_id, email, status: 'pending' });
+    renderAgenda(); btn.textContent = 'Enviada ✓';
+    emnAlert(`Invitación enviada a ${email}.`);
+  }catch(e){ btn.disabled = false; emnAlert(e.message); }
 }
 
 emnInit().then(async () => {
@@ -297,19 +428,31 @@ emnInit().then(async () => {
   if(!emnSession){ gate.innerHTML = 'Inicia sesión para continuar. <a href="/emn-login">Inicia sesión</a>'; gate.style.display = 'block'; return; }
   if(emnStudentProfile?.role !== 'admin'){ gate.textContent = 'Esta página es solo para administradores.'; gate.style.display = 'block'; return; }
   const hoy = key(limaNow());
-  const [fe, sl, cf, po] = await Promise.all([
+  const [fe, sl, cf, po, al, us] = await Promise.all([
     emnSupabase.from('mock_fechas').select('fecha,horas').gte('fecha', hoy),
-    emnSupabase.from('mock_slots').select('fecha,hora,minuto,alumno_id').gte('fecha', hoy),
+    emnSupabase.from('mock_slots').select('id,fecha,hora,minuto,duracion,alumno_id,nombre').gte('fecha', hoy).order('fecha').order('hora'),
     emnSupabase.from('mock_config').select('*').eq('id', 1).maybeSingle(),
     emnSupabase.from('alumnos').select('id,nombre,correo,reserva_token,invitado_at,created_at').eq('postulante', true).neq('activo', true).order('created_at', { ascending: false }),
+    emnSupabase.from('alumnos').select('id,nombre,correo,postulante,activo,student_id').order('nombre'),
+    emnSupabase.from('students').select('id,email,status'),
   ]);
-  if(fe.error || sl.error || cf.error || po.error){ console.error(fe.error || sl.error || cf.error || po.error); gate.textContent = 'No se pudieron cargar las fechas.'; gate.style.display = 'block'; return; }
+  const err = [fe, sl, cf, po, al, us].find(r => r.error)?.error;
+  if(err){ console.error(err); gate.textContent = 'No se pudieron cargar las fechas.'; gate.style.display = 'block'; return; }
   if(cf.data) cfg = { ...cfg, ...cf.data, horas_semana: (cf.data.horas_semana || []).map(Number), horas_finde: (cf.data.horas_finde || []).map(Number), horas_dow: Object.fromEntries(Object.entries(cf.data.horas_dow || {}).map(([k, v]) => [Number(k), (v || []).map(Number).sort((a, b) => a - b)])) };
   posts = po.data || [];
+  people = al.data || []; users = us.data || []; slots = sl.data || [];
   sl.data.forEach(s => { if(!postSlots[s.alumno_id]) postSlots[s.alumno_id] = s; });
   fe.data.forEach(f => { if(f.horas?.length) extra[f.fecha] = f.horas.map(Number).sort((a, b) => a - b); });
   sl.data.forEach(s => { (busy[s.fecha] ||= new Set()).add(Number(s.hora)); });   // hora ocupada (aunque sea un turno de 30 min)
-  $('#body').hidden = false; render(); renderCfg(); renderPosts();
+  $('#body').hidden = false; render(); renderCfg(); renderPosts(); renderAgenda();
+  $('#new-time').innerHTML = ALL.flatMap(h => [h * 60, h * 60 + 30]).map(t => `<option value="${t}"${t === 660 ? ' selected' : ''}>${hm(t)}</option>`).join('');
+  $('#b-fill').addEventListener('click', openFill);
+  $('#f-who').addEventListener('change', whoChanged);
+  $('#b-save').addEventListener('click', save);
+  ['#done', '#ag-box'].forEach(sel => $(sel).addEventListener('click', async e => {
+    const c = e.target.closest('[data-sala]'); if(c){ const l = await salaLink(c.dataset.sala); if(l) copyText(l, 'Link de SingSync'); return; }
+    const u = e.target.closest('[data-user]'); if(u) sendUserInvite(u.dataset.user, u);
+  }));
   document.querySelector('.card').addEventListener('click', async e => {
     const b = e.target.closest('[data-cfg]'); if(!b) return;
     const k = b.dataset.cfg, h = Number(b.dataset.h);
