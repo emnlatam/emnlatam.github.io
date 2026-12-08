@@ -87,7 +87,7 @@ admisiones@emnlatam.com · (+51) 986 658 866
 emnlatam.com`;
 
   const payload: Record<string, unknown> = {
-    from, to: [correo], subject: `${pila}, tu camino en la música empieza hoy 🎶`, html,
+    from, to: [correo], subject: `${pila}, tu camino en la música empieza hoy`, html,
     text,
     attachments: [{ filename, content: pdf }],
   };
