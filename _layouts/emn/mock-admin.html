@@ -40,6 +40,7 @@
   .done code{ word-break:break-all; }
   table.pl .warn{ color:#B45309; font-weight:700; }
   .btn{ border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; color:var(--ink); }
+  a.btn{ display:inline-block; text-decoration:none; white-space:nowrap; }
   .btn:hover{ border-color:var(--red); color:var(--red); }
   .btn.pri{ background:var(--red); border-color:var(--red); color:#fff; }
   .btn.pri:hover{ background:var(--red-dark); color:#fff; }
@@ -121,6 +122,12 @@
         <a class="go alt" href="/simulacro?preview=1">Página de Aplicantes →</a></div>
     </div>
     <p class="lede">Las fechas fijas (último domingo de cada mes, 11 a. m.–3 p. m. hora Perú) siempre aparecen. Aquí agregas fechas extra o más horas a cualquier fecha, por ejemplo para las audiciones de postulantes. Todo en hora Perú, slots de 1 hora. Lo que marques aparece al instante en la página de Mock Audition para agendar.</p>
+
+    <section class="card">
+      <h2>Evaluaciones pasadas</h2>
+      <p class="hint">"Abrir" muestra la evaluación completa. Desde ahí puedes editarla, descargar el PDF o enviarlo por correo al alumno.</p>
+      <div id="ev-box">Cargando…</div>
+    </section>
 
     <section class="card">
       <h2>Horario general de audiciones de postulantes</h2>
@@ -423,6 +430,17 @@ async function sendUserInvite(id, btn){
   }catch(e){ btn.disabled = false; emnAlert(e.message); }
 }
 
+async function loadEvals(){
+  const box = $('#ev-box');
+  const { data, error } = await emnSupabase.from('mock_evaluaciones').select('id,fecha,alumno_nombre,evaluador,enviado_at').order('fecha', { ascending: false }).order('alumno_nombre');
+  if(error){ console.error(error); box.textContent = 'No se pudieron cargar las evaluaciones.'; return; }
+  if(!data.length){ box.textContent = 'Todavía no hay evaluaciones guardadas.'; return; }
+  box.innerHTML = `<table class="pl"><thead><tr><th>Fecha</th><th>Alumno</th><th>Evaluador</th><th>Correo</th><th></th></tr></thead><tbody>` + data.map(e => `<tr>
+    <td>${esc(e.fecha.split('-').reverse().join('/'))}</td><td><strong>${esc(e.alumno_nombre)}</strong></td><td>${esc(e.evaluador)}</td>
+    <td>${e.enviado_at ? '<span class="ok">Enviado ✓</span>' : '<span class="late">Sin enviar</span>'}</td>
+    <td class="b"><a class="btn" href="/mock-audition-test?evaluacion=${encodeURIComponent(e.id)}">Abrir →</a></td></tr>`).join('') + '</tbody></table>';
+}
+
 emnInit().then(async () => {
   const gate = $('#gate-msg');
   if(!emnSession){ gate.innerHTML = 'Inicia sesión para continuar. <a href="/emn-login">Inicia sesión</a>'; gate.style.display = 'block'; return; }
@@ -444,7 +462,7 @@ emnInit().then(async () => {
   sl.data.forEach(s => { if(!postSlots[s.alumno_id]) postSlots[s.alumno_id] = s; });
   fe.data.forEach(f => { if(f.horas?.length) extra[f.fecha] = f.horas.map(Number).sort((a, b) => a - b); });
   sl.data.forEach(s => { (busy[s.fecha] ||= new Set()).add(Number(s.hora)); });   // hora ocupada (aunque sea un turno de 30 min)
-  $('#body').hidden = false; render(); renderCfg(); renderPosts(); renderAgenda();
+  $('#body').hidden = false; render(); renderCfg(); renderPosts(); renderAgenda(); loadEvals();
   $('#new-time').innerHTML = ALL.flatMap(h => [h * 60, h * 60 + 30]).map(t => `<option value="${t}"${t === 660 ? ' selected' : ''}>${hm(t)}</option>`).join('');
   $('#b-fill').addEventListener('click', openFill);
   $('#f-who').addEventListener('change', whoChanged);

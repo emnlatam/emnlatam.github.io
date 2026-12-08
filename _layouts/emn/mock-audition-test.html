@@ -542,12 +542,15 @@ function summaryHTML(d){
 
 /* ---------- datos de la persona evaluada ---------- */
 let alumnos = [], cur = null, evalId = null, evaluador = '';
+// ?evaluacion=<id> abre una evaluación pasada: conserva su fecha y su evaluador al guardar y enviar.
+let pasada = null;
+const fechaEval = () => pasada?.fecha || hoyKey();
 
 function setStudent(id){
   cur = alumnos.find(a => a.id === id) || null;
   evalId = null;
   $('#f-instrument').textContent = cur?.datos?.instrumento || '—';
-  $$('[data-who]').forEach(e => { e.textContent = cur ? `${cur.nombre} · ${longDate(hoyKey())}` : ''; });
+  $$('[data-who]').forEach(e => { e.textContent = cur ? `${cur.nombre} · ${longDate(fechaEval())}` : ''; });
   fill(null);
   if(cur) loadEval();
 }
@@ -582,7 +585,7 @@ function startPrueba(){
   note.textContent = 'MODO PRUEBA · datos de ejemplo. No se guarda nada ni se envía nada a nadie. Puedes cambiar los valores, ver el Resumen y descargar el PDF para ver cómo queda.';
   $('#bar').after(note);
   cur = DEMO_STUDENT;
-  $$('[data-who]').forEach(e => { e.textContent = `${cur.nombre} · ${longDate(hoyKey())}`; });
+  $$('[data-who]').forEach(e => { e.textContent = `${cur.nombre} · ${longDate(fechaEval())}`; });
   $('#f-instrument').textContent = 'Voz';
   fill(demoData());
   setStatus('Modo prueba: nada se guarda ni se envía');
@@ -591,10 +594,10 @@ function startPrueba(){
 async function loadEval(){
   if(PRUEBA) return;
   const id = cur.id;
-  const { data, error } = await emnSupabase.from('mock_evaluaciones').select('id,datos').eq('alumno_id', id).eq('fecha', hoyKey()).maybeSingle();
+  const { data, error } = await emnSupabase.from('mock_evaluaciones').select('id,datos').eq('alumno_id', id).eq('fecha', fechaEval()).maybeSingle();
   if(cur?.id !== id) return;
   if(error){ console.error(error); return setStatus('No se pudo cargar la evaluación guardada.'); }
-  if(data){ evalId = data.id; fill(data.datos); setStatus('Evaluación de hoy recuperada'); }
+  if(data){ evalId = data.id; fill(data.datos); setStatus(pasada ? 'Evaluación del ' + longDate(pasada.fecha) : 'Evaluación de hoy recuperada'); }
 }
 
 /* ---------- guardar ---------- */
@@ -609,7 +612,7 @@ async function doSave(){
   if(!cur || PRUEBA) return null;
   setStatus('Guardando…');
   const d = collect();
-  const row = { alumno_id: cur.id, alumno_nombre: cur.nombre, fecha: hoyKey(), evaluador, evaluador_id: emnSession.user.id,
+  const row = { alumno_id: cur.id, alumno_nombre: cur.nombre, fecha: fechaEval(), evaluador, evaluador_id: pasada ? pasada.evaluador_id : emnSession.user.id,
     instrumento: cur.datos?.instrumento || null, puntaje_performance: perfTotal(), puntaje_sight: num(d.sight.score), datos: d,
     updated_at: new Date().toISOString() };
   const { data, error } = await emnSupabase.from('mock_evaluaciones').upsert(row, { onConflict: 'alumno_id,fecha' }).select('id').single();
@@ -638,7 +641,7 @@ function paginate(d, root){
   const pages = []; let body = null, used = 0, sectionGap = false;
   const mk = (html) => { const b = document.createElement('div'); b.className = 'pp-blk'; b.innerHTML = html; return b; };
   const hOf = b => { measure.innerHTML = ''; measure.appendChild(b); return b.offsetHeight + PGAP; };
-  const who = `${esc(cur.nombre)} · ${esc(longDate(hoyKey()))}`;
+  const who = `${esc(cur.nombre)} · ${esc(longDate(fechaEval()))}`;
   const newPage = (cover) => {
     const p = document.createElement('section'); p.className = 'pp-page';
     p.innerHTML = `${cover ? '' : `<div class="pp-head"><img src="/assets/img/emn-logo.png" alt="EMN"><div class="t"><strong>Mock Audition Evaluation Report</strong>${who}</div></div>`}
@@ -691,7 +694,7 @@ function paginate(d, root){
   body.appendChild(mk(`<div class="pp-cover"><img src="/assets/img/emn-logo.png" alt="EMN">
     <p class="school">EMN – ESCUELA DE MÚSICA Y NEGOCIOS</p><p class="report">Mock Audition Evaluation Report</p><p class="berklee">BERKLEE MOCK AUDITION</p>
     <table class="pp-meta"><tr><td>Student</td><td>${esc(cur.nombre)}</td></tr><tr><td>Instrument</td><td>${esc(cur.datos?.instrumento || '—')}</td></tr>
-    <tr><td>Date</td><td>${esc(longDate(hoyKey()))}</td></tr><tr><td>Evaluator</td><td>${esc(evaluador)}</td></tr></table></div>`));
+    <tr><td>Date</td><td>${esc(longDate(fechaEval()))}</td></tr><tr><td>Evaluator</td><td>${esc(evaluador)}</td></tr></table></div>`));
 
   // Performance (la portada va sola; desde aquí las secciones fluyen una tras otra)
   body = null;
@@ -763,7 +766,7 @@ async function buildPdf(){
     root.remove(); ov.remove();
   }
 }
-const fileName = () => `EMN-Mock-Audition-Report-${(cur?.nombre || 'alumno').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${hoyKey()}.pdf`;
+const fileName = () => `EMN-Mock-Audition-Report-${(cur?.nombre || 'alumno').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${fechaEval()}.pdf`;
 
 function needStudent(){ if(cur) return true; emnAlert('Elige primero al alumno (hoja 1 · Student).'); go(0); return false; }
 
@@ -832,15 +835,27 @@ emnInit().then(async () => {
   if(error){ console.error(error); return show('No se pudieron cargar los alumnos. <a href="/mock-audition">Volver</a>'); }
   alumnos = data.filter(a => a.activo !== false || a.postulante)
     .sort((a, b) => (!!a.postulante - !!b.postulante) || a.nombre.localeCompare(b.nombre));
-  evaluador = emnStudentProfile.full_name || emnSession.user.email;
+  const yo = emnStudentProfile.full_name || emnSession.user.email;
+  evaluador = yo;
+  const evId = PRUEBA ? null : new URLSearchParams(location.search).get('evaluacion');
+  if(evId){
+    const r = await emnSupabase.from('mock_evaluaciones').select('alumno_id,fecha,evaluador,evaluador_id').eq('id', evId).maybeSingle();
+    if(r.error || !r.data){ console.error(r.error); return show('No se encontró esa evaluación. <a href="/mock-admin">Volver</a>'); }
+    pasada = r.data; evaluador = pasada.evaluador;
+    // aunque el alumno ya esté archivado, tiene que aparecer en la lista
+    const al = data.find(a => a.id === pasada.alumno_id);
+    if(al && !alumnos.includes(al)) alumnos.push(al);
+    $('.back').href = '/mock-admin'; $('.back').textContent = '← Administrar';
+  }
 
   $('#f-student').innerHTML = '<option value="">— Elige al alumno —</option>' + alumnos.map(a => `<option value="${esc(a.id)}">${esc(a.nombre)}${a.postulante ? ' · Postulante' : ''}</option>`).join('');
-  $('#f-date').textContent = longDate(hoyKey());
+  $('#f-date').textContent = longDate(fechaEval());
   $('#f-evaluator').textContent = evaluador;
   $('#bar').hidden = false; $('#stage').hidden = false;
 
   $('#f-student').addEventListener('change', async e => {
     if(dirty && cur) await save();
+    if(pasada){ pasada = null; evaluador = yo; $('#f-date').textContent = longDate(fechaEval()); $('#f-evaluator').textContent = evaluador; }
     setStudent(e.target.value);
   });
   $('#steps').addEventListener('click', e => { const s = e.target.closest('[data-go]'); if(s){ if(dirty && cur) save(); go(Number(s.dataset.go)); } });
@@ -866,7 +881,7 @@ emnInit().then(async () => {
   addEventListener('beforeunload', e => { if(dirty){ e.preventDefault(); e.returnValue = ''; } });
 
   if(PRUEBA){ startPrueba(); fit(); return; }
-  const pre = new URLSearchParams(location.search).get('alumno');
+  const pre = pasada ? pasada.alumno_id : new URLSearchParams(location.search).get('alumno');
   if(pre && alumnos.some(a => a.id === pre)){ $('#f-student').value = pre; setStudent(pre); }
   fit();
 });
