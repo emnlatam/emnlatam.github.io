@@ -395,7 +395,7 @@ function emnInjectAdminMenu(st){
   item.className = 'emn-nav__item';
   const path = location.pathname.replace(/\/$/, '');
   const active = ['/administrar', '/comunidad', '/calendario', '/actividad', '/usuarios', '/postulaciones', '/mock-admin', '/invoices', '/data'].includes(path);
-  const opciones = [['comunidad', 'Comunidad'], ['calendario', 'Calendario'], ['actividad', 'Actividad'], ['usuarios', 'Usuarios'], ['mock-admin', 'Mock Audition'], ['data', 'Data']];
+  const opciones = [['comunidad', 'Comunidad'], ['calendario', 'Calendario'], ['actividad', 'Actividad'], ['usuarios', 'Usuarios'], ['mock-admin', 'Mock Audition'], ['invoices', 'Invoices'], ['data', 'Data']];
   item.innerHTML = `<a href="/administrar" class="emn-nav__link${active ? ' is-active' : ''}">Administrar</a>
     <button type="button" class="emn-nav__caret" aria-label="Abrir submenú de Administrar" aria-expanded="false">&#9662;</button>
     <div class="emn-nav__dropdown">${opciones.map(([v, l]) => `<a href="/administrar#${v}" class="emn-nav__dropdown-item${path === '/' + v ? ' is-active' : ''}">${l}</a>`).join('')}</div>`;
