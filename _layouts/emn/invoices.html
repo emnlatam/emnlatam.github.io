@@ -253,6 +253,22 @@
       <div class="card p-break" id="p-break"></div>
 
       <div class="card">
+        <h2>Propuesta para el lead (PDF)</h2>
+        <div class="row">
+          <div class="f"><label for="p-lead">Nombre del postulante</label><input type="text" id="p-lead" placeholder="Nombre y apellido"></div>
+          <div class="f"><label for="p-meta">Su objetivo</label><input type="text" id="p-meta" maxlength="80"></div>
+        </div>
+        <div class="row">
+          <div class="f"><label for="p-valida">Propuesta válida hasta</label><input type="date" id="p-valida"></div>
+          <div class="f"><label for="p-precio">Precio a mostrar (opcional)</label><input type="number" id="p-precio" min="0" step="0.01" placeholder="El total calculado"></div>
+          <div class="f"><label for="p-link">Link de pago (opcional)</label><input type="url" id="p-link" placeholder="https://buy.stripe.com/…"></div>
+        </div>
+        <details style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;font-size:14px">Editar la descripción de cada curso</summary><div id="p-descs" style="margin-top:12px"></div></details>
+        <button type="button" class="btn primary" id="p-pdf">Descargar propuesta PDF</button>
+        <p class="hint">Lleva solo los cursos marcados, el precio final y las cuotas (según "Número de cobros"). No muestra fee de profesores, tu ganancia ni Stripe.</p>
+      </div>
+
+      <div class="card">
         <h2>Guardar</h2>
         <div class="bar">
           <input type="text" id="p-nombre" placeholder="Nombre del presupuesto" style="flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--gray-300);border-radius:8px;font-size:14px">
@@ -267,6 +283,7 @@
 
 <script>
 const TERMS = {{ site.data.terminos.texto | jsonify }};
+const TESTIMONIOS = {{ site.data.testimonios.videos | jsonify }};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -664,15 +681,22 @@ document.querySelector('.pv-head').addEventListener('click', e => {
 
 /* ======================= presupuesto ======================= */
 const P_CURSOS = [
-  { k: 'piece',  n: 'Piece Prep & Impro',            h: 4, r: 30, fijo: false },
-  { k: 'sight',  n: 'Sight-Read & Ear Training',     h: 4, r: 20, fijo: false },
-  { k: 'interv', n: 'Interview Prep',                h: 4, r: 20, fijo: false },
-  { k: 'theory', n: 'Music Theory',                  h: 4, r: 20, fijo: false },
-  { k: 'mock',   n: 'Mock Audition',                 h: 1, r: 20, fijo: true },
-  { k: 'mentor', n: 'Mentoring',                     h: 1, r: 20, fijo: true },
+  { k: 'piece',  n: 'Piece Prep & Impro',            h: 4, r: 30, fijo: false,
+    d: 'Preparamos tu repertorio de audición: interpretación, técnica y sonido propio. Practicas improvisación para responder con soltura frente al jurado.' },
+  { k: 'sight',  n: 'Sight-Read & Ear Training',     h: 4, r: 20, fijo: false,
+    d: 'Entrenas lectura a primera vista y oído: ritmo, intervalos, melodías y acordes. Son habilidades que se evalúan en vivo y que mejoran con práctica guiada.' },
+  { k: 'interv', n: 'Interview Prep',                h: 4, r: 20, fijo: false,
+    d: 'Aprendes a contar tu historia, tus metas y por qué Berklee, en inglés o español. Ensayas preguntas reales de entrevista y recibes correcciones concretas.' },
+  { k: 'theory', n: 'Music Theory',                  h: 4, r: 20, fijo: false,
+    d: 'Escalas, acordes, armonía y forma, siempre conectados con tu instrumento. Construyes la base para improvisar, componer y rendir en tu audición.' },
+  { k: 'mock',   n: 'Mock Audition',                 h: 1, r: 20, fijo: true,
+    d: 'Simulacro completo con la estructura de la audición: pieza, improvisación, lectura y oído. Recibes una evaluación escrita con fortalezas y puntos por mejorar.' },
+  { k: 'mentor', n: 'Mentoring',                     h: 1, r: 20, fijo: true,
+    d: 'Sesiones para ordenar tu plan de postulación, fechas, becas y decisiones importantes. Te acompañamos para que sepas qué hacer en cada etapa.' },
 ];
 const P_KEY = 'emn.presupuestos';
-const pDefault = () => ({ meses: 6, mon: 'USD', spct: 2.9, sfix: 0.30, cobros: 1, gan: 0, gtipo: 'monto',
+const pDefault = () => ({ lead: '', meta: 'Audición para Berklee College of Music', valida: addDays(ymd(new Date()), 7), precio: '', link: '',
+  desc: Object.fromEntries(P_CURSOS.map(c => [c.k, c.d])), meses: 6, mon: 'USD', spct: 2.9, sfix: 0.30, cobros: 1, gan: 0, gtipo: 'monto',
   cursos: Object.fromEntries(P_CURSOS.map(c => [c.k, { on: c.fijo, h: c.h, r: c.r }])) });
 function pRenderRows(st){
   $('#p-body').innerHTML = P_CURSOS.map(c => { const v = st.cursos[c.k]; return `<tr data-k="${c.k}" class="${v.on ? '' : 'off'}">
@@ -685,6 +709,8 @@ function pRenderRows(st){
 function pFill(st){
   $('#p-meses').value = st.meses; $('#p-mon').value = st.mon; $('#p-spct').value = st.spct; $('#p-sfix').value = st.sfix;
   $('#p-cobros').value = st.cobros; $('#p-gan').value = st.gan; $('#p-gtipo').value = st.gtipo;
+  $('#p-lead').value = st.lead; $('#p-meta').value = st.meta; $('#p-valida').value = st.valida; $('#p-precio').value = st.precio; $('#p-link').value = st.link;
+  $('#p-descs').innerHTML = P_CURSOS.map(c => `<div class="f"><label for="pd-${c.k}">${esc(c.n)}</label><textarea id="pd-${c.k}" data-desc="${c.k}" maxlength="190">${esc(st.desc[c.k])}</textarea></div>`).join('');
   pRenderRows(st); pCalc();
 }
 function pRead(){
@@ -694,25 +720,28 @@ function pRead(){
     const c = P_CURSOS.find(x => x.k === tr.dataset.k);
     cursos[c.k] = { on: c.fijo || tr.querySelector('[data-on]').checked, h: parseFloat(tr.querySelector('[data-h]').value) || 0, r: parseFloat(tr.querySelector('[data-r]').value) || 0 };
   });
-  return { meses: num('#p-meses'), mon: $('#p-mon').value, spct: num('#p-spct'), sfix: num('#p-sfix'),
+  const desc = Object.fromEntries([...document.querySelectorAll('[data-desc]')].map(t => [t.dataset.desc, t.value.trim()]));
+  return { lead: $('#p-lead').value.trim(), meta: $('#p-meta').value.trim(), valida: $('#p-valida').value, precio: $('#p-precio').value, link: $('#p-link').value.trim(), desc,
+    meses: num('#p-meses'), mon: $('#p-mon').value, spct: num('#p-spct'), sfix: num('#p-sfix'),
     cobros: Math.max(1, Math.round(num('#p-cobros'))), gan: num('#p-gan'), gtipo: $('#p-gtipo').value, cursos };
+}
+function pTotals(st){
+  const profMes = P_CURSOS.reduce((t, c) => { const v = st.cursos[c.k]; return t + (v.on ? v.h * v.r : 0); }, 0);
+  const prof = profMes * st.meses;
+  const gan = st.gtipo === 'pct' ? prof * st.gan / 100 : st.gan;
+  const neto = prof + gan, p = st.spct / 100;
+  const total = neto > 0 && p < 1 ? (neto + st.sfix * st.cobros) / (1 - p) : 0;
+  return { profMes, prof, gan, total, stripe: total - neto };
 }
 function pCalc(){
   const st = pRead(), cur = st.mon;
-  let profMes = 0;
+  const { profMes, prof, gan, total, stripe } = pTotals(st);
   document.querySelectorAll('#p-body tr[data-k]').forEach(tr => {
     const v = st.cursos[tr.dataset.k], pm = v.on ? v.h * v.r : 0;
     tr.classList.toggle('off', !v.on);
     tr.querySelector('[data-pm]').textContent = v.on ? money(pm, cur) : '-';
     tr.querySelector('[data-pt]').textContent = v.on ? money(pm * st.meses, cur) : '-';
-    profMes += pm;
   });
-  const prof = profMes * st.meses;
-  const gan = st.gtipo === 'pct' ? prof * st.gan / 100 : st.gan;
-  const neto = prof + gan;
-  const p = st.spct / 100;
-  const total = neto > 0 && p < 1 ? (neto + st.sfix * st.cobros) / (1 - p) : 0;
-  const stripe = total - neto;
   $('#p-pmes').textContent = money(profMes, cur); $('#p-ptot').textContent = money(prof, cur);
   $('#p-total').textContent = money(total, cur);
   $('#p-mes').textContent = st.meses > 0 ? `${money(total / st.meses, cur)} por mes · ${st.meses} meses` : '';
@@ -741,8 +770,134 @@ $('#p-clear').addEventListener('click', () => { $('#p-nombre').value = ''; pFill
 $('#p-saved').addEventListener('click', async e => {
   const o = e.target.closest('[data-open]'), d = e.target.closest('[data-delp]');
   const l = pList();
-  if (o){ const x = l[+o.dataset.open]; $('#p-nombre').value = x.nombre; pFill({ ...pDefault(), ...x.datos, cursos: { ...pDefault().cursos, ...x.datos.cursos } }); }
+  if (o){ const x = l[+o.dataset.open]; $('#p-nombre').value = x.nombre; pFill({ ...pDefault(), ...x.datos, cursos: { ...pDefault().cursos, ...x.datos.cursos }, desc: { ...pDefault().desc, ...x.datos.desc } }); }
   if (d){ const x = l[+d.dataset.delp]; if (await emnConfirm(`¿Eliminar el presupuesto "${x.nombre}"?`)){ l.splice(+d.dataset.delp, 1); localStorage.setItem(P_KEY, JSON.stringify(l)); pRenderSaved(); } }
+});
+
+/* ---- propuesta PDF para el lead: nunca incluye costos internos ---- */
+async function buildPropuesta(st){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, H = 297, M = 18, R = W - M, WHITE = [255, 255, 255];
+  const txt = (s, x, y, o) => doc.text(String(s), x, y, o);
+  const font = (w, size, color) => { doc.setFont('helvetica', w).setFontSize(size).setTextColor(...color); };
+  let y = 0;
+  const ensure = h => { if (y + h > H - 22){ doc.addPage(); y = 22; } };
+  const para = (s, x, width, lh) => { for (const l of doc.splitTextToSize(s, width)){ ensure(lh); txt(l, x, y); y += lh; } };
+  const title = (s, keep) => { ensure(keep); font('bold', 11, BRAND); txt(s, M, y); doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M, y + 2, R, y + 2); y += 9; };
+  const meses = st.meses, mesTxt = `${meses} ${meses === 1 ? 'mes' : 'meses'}`;
+  const total = parseFloat(st.precio) > 0 ? parseFloat(st.precio) : Math.round(pTotals(st).total * 100) / 100;
+  const cursos = P_CURSOS.filter(c => st.cursos[c.k].on);
+
+  doc.addImage(await logoData(), 'PNG', M, 14, 22, 22);
+  font('bold', 16, INK); txt('EMN', M + 27, 22);
+  font('normal', 9, GRAY); txt('Escuela de Música y Negocios', M + 27, 27.5); txt('admisiones@emnlatam.com  |  +51 986 658 866', M + 27, 32.5);
+  font('bold', 17, BRAND); txt('PROPUESTA DE ESTUDIO', R, 24, { align: 'right' });
+  font('normal', 9, GRAY); txt(`Emitida el ${dmy(ymd(new Date()))}`, R, 31, { align: 'right' });
+  doc.setDrawColor(...BRAND); doc.setLineWidth(0.8); doc.line(M, 42, R, 42);
+
+  y = 51;
+  font('bold', 8, GRAY); txt('PREPARADA PARA', M, y); y += 8;
+  font('bold', 19, INK); para(st.lead, M, R - M, 8);
+  font('normal', 10, GRAY); para([st.meta, `Programa de ${mesTxt}`].filter(Boolean).join('  |  '), M, R - M, 5);
+  y += 4;
+  font('normal', 10, INK);
+  para('Una audición no se improvisa. Este es tu plan para llegar con seguridad: cada curso trabaja una parte concreta de lo que vas a mostrar, con acompañamiento de principio a fin.', M, R - M, 5);
+  y += 6;
+
+  title('QUÉ VAS A LLEVAR', 34);
+  for (const c of cursos){
+    font('normal', 9.4, GRAY);
+    const ls = doc.splitTextToSize(st.desc[c.k] || '', R - M - 6);
+    ensure(9 + ls.length * 4.5);
+    doc.setFillColor(...BRAND); doc.rect(M, y - 3.6, 1.4, 5.5 + ls.length * 4.5, 'F');
+    font('bold', 11, INK); txt(c.n, M + 5, y);
+    const h = st.cursos[c.k].h;
+    font('bold', 8.5, BRAND); txt(`${h} ${h === 1 ? 'hora' : 'horas'} al mes`, R, y, { align: 'right' });
+    y += 5.2;
+    font('normal', 9.4, GRAY); ls.forEach(l => { txt(l, M + 5, y); y += 4.5; });
+    y += 4.5;
+  }
+
+  if (meses >= 3){
+    const a = Math.round(meses / 3), b = Math.round(meses * 2 / 3);
+    const rango = (x, z) => x === z ? `Mes ${x}` : `Meses ${x} a ${z}`;
+    title('TU CAMINO HASTA LA AUDICIÓN', 42);
+    [[rango(1, a), 'Diagnóstico y bases', 'Vemos tu nivel actual, fijamos metas y armamos tu plan de práctica.'],
+     [rango(a + 1, b), 'Construcción', 'Trabajas repertorio y habilidades, y corriges con retroalimentación constante.'],
+     [rango(b + 1, meses), 'Modo audición', 'Pules tu presentación y la ensayas como si fuera el día real.']].forEach(([m, n, d]) => {
+      font('bold', 9, BRAND); txt(m, M, y);
+      font('bold', 10, INK); txt(n, M + 31, y);
+      font('normal', 9.2, GRAY); y += 4.6; para(d, M + 31, R - M - 31, 4.5); y += 2.6;
+    });
+    y += 3;
+  }
+
+  /* inversión */
+  ensure(46);
+  doc.setFillColor(...INK); doc.roundedRect(M, y, R - M, 38, 2.5, 2.5, 'F');
+  font('bold', 8.5, [190, 193, 198]); txt('TU INVERSIÓN', M + 8, y + 10);
+  font('bold', 24, WHITE); txt(money(total, st.mon), M + 8, y + 22);
+  font('normal', 9.5, [190, 193, 198]); txt(`Programa completo de ${mesTxt}`, M + 8, y + 30);
+  font('bold', 12, WHITE); txt(`${money(total / meses, st.mon)} al mes`, R - 8, y + 18, { align: 'right' });
+  font('normal', 9, [190, 193, 198]); txt('en promedio', R - 8, y + 23, { align: 'right' });
+  if (st.cobros > 1){
+    const cuota = Math.round(total / st.cobros * 100) / 100, ultima = Math.round((total - cuota * (st.cobros - 1)) * 100) / 100;
+    txt(`Pagas en ${st.cobros} cuotas de ${money(cuota, st.mon)}${ultima !== cuota ? ` (la última de ${money(ultima, st.mon)})` : ''}`, R - 8, y + 31, { align: 'right' });
+  }
+  y += 49;
+
+  title('LO QUE DICEN NUESTROS ALUMNOS', 30);
+  for (const t of TESTIMONIOS.slice(0, 3)){
+    font('italic', 9.4, INK);
+    const ls = doc.splitTextToSize(`"${t.quote_es}"`, R - M);
+    ensure(ls.length * 4.5 + 8);
+    ls.forEach(l => { txt(l, M, y); y += 4.5; });
+    font('bold', 8.5, BRAND); txt(t.name, M, y); y += 7;
+  }
+
+  /* inscripción */
+  y += 3;
+  title('INSCRÍBETE EN 3 PASOS', 58);
+  const link = safeUrl(st.link);
+  [link ? 'Reserva tu cupo con el botón de pago.' : 'Escríbenos por WhatsApp para confirmar tu inscripción.',
+   link ? 'Escríbenos por WhatsApp para coordinar tus horarios.' : 'Realiza tu pago con el enlace que te enviamos; así queda reservado tu cupo.',
+   'Empiezas con tu diagnóstico y tu plan de práctica.'].forEach((s, i) => {
+    doc.setFillColor(...BRAND); doc.circle(M + 3, y - 1.3, 3, 'F');
+    font('bold', 9, WHITE); txt(i + 1, M + 3, y - 0.1, { align: 'center' });
+    font('normal', 10, INK); txt(s, M + 10, y); y += 8;
+  });
+  y += 2; ensure(30);
+  const wa = 'https://wa.me/51986658866?text=' + encodeURIComponent(`Hola EMN, soy ${st.lead}. Quiero inscribirme en el programa de ${mesTxt}.`);
+  const boton = (x, label, url, color) => { doc.setFillColor(...color); doc.roundedRect(x, y, 66, 12, 2, 2, 'F'); font('bold', 10.5, WHITE); txt(label, x + 33, y + 7.7, { align: 'center' }); doc.link(x, y, 66, 12, { url }); };
+  if (link){ boton(M, 'RESERVAR MI CUPO', link, BRAND); boton(M + 71, 'ESCRIBIR POR WHATSAPP', wa, [30, 142, 90]); }
+  else boton(M, 'QUIERO INSCRIBIRME', wa, BRAND);
+  y += 19;
+  font('normal', 8.5, GRAY);
+  para(`${st.valida ? `Propuesta y precio válidos hasta el ${dmy(st.valida)}. ` : ''}El cupo se reserva únicamente con el pago. La admisión depende de cada institución; EMN te prepara, pero no la garantiza.`, M, R - M, 4.3);
+
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++){
+    doc.setPage(i);
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M, H - 16, R, H - 16);
+    font('normal', 8, GRAY);
+    txt('Escuela de Música y Negocios (EMN)  |  emnlatam.com', M, H - 11);
+    txt(`Página ${i} de ${n}`, R, H - 11, { align: 'right' });
+  }
+  return doc;
+}
+$('#p-pdf').addEventListener('click', async () => {
+  const st = pRead();
+  if (!st.lead){ emnAlert('Escribe el nombre del postulante.'); return; }
+  if (!(st.meses > 0)){ emnAlert('Escribe la cantidad de meses.'); return; }
+  if (!(parseFloat(st.precio) > 0) && !(pTotals(st).total > 0)){ emnAlert('El precio está en cero: revisa los cursos o escribe el precio a mostrar.'); return; }
+  if (st.link && !safeUrl(st.link)){ emnAlert('El link de pago debe empezar con https://'); return; }
+  const b = $('#p-pdf'); b.disabled = true;
+  try{
+    const slug = st.lead.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    (await buildPropuesta(st)).save(`Propuesta-EMN-${slug}.pdf`);
+  }catch(err){ console.error(err); emnAlert('No se pudo generar el PDF: ' + err.message); }
+  b.disabled = false;
 });
 pFill(pDefault()); pRenderSaved();
 
