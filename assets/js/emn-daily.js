@@ -34,6 +34,10 @@
   // Meta de horas de una semana: la última fijada hasta ese lunes (5 h si no hay). Así un cambio no altera semanas pasadas.
   const horasMeta = (metas, lunes) => metas.reduce((best, m) => m.desde <= lunes && (!best || m.desde > best.desde) ? m : best, null)?.horas || 5;
   const lunesDe = f => addDays(f, -((parse(f).getUTCDay() + 6) % 7));
+  // Voz/canto, batería/percusión, violín y vientos no reciben Armonía · Lectura (si tocan varios instrumentos, solo si todos son de esos).
+  const SIN_ARM = /voz|vocal|canto|cantante|sing|bater[ií]a|drum|percus|viol[ií]n|violin|viento|flaut|flute|piccolo|clarinet|oboe|oboé|saxo|sax\b|trompet|trumpet|trombon|trombón|tromb|tuba|corno|horn|fagot|bassoon/i;
+  const sinArmLectura = () => { const p = String(D.ctx.instrumento || '').split(/[,;\/|+&]|\sy\s|\sand\s/i).map(x => x.trim()).filter(Boolean); return !!p.length && p.every(x => SIN_ARM.test(x)); };
+  const areasDe = m => AREAS.filter(([a]) => !(m === 'lectura' && a === 'armonia' && sinArmLectura()));
   const nivelDe = a => D.cfg?.['nivel_' + a] || 1;
   const desdeDe = m => D.cfg?.['desde_' + m] || null;
   function seedDe(sid, f, m, a){
@@ -64,7 +68,7 @@
       const d = desdeDe(m);
       for(let f = d && (d > min ? d : min); f && f <= max; f = addDays(f, 1)){
         if(esDomingo(f)) continue;
-        AREAS.forEach(([a]) => { if(!hecho.has(key(f, m, a))) out.push({ fecha: f, modo: m, area: a }); });
+        areasDe(m).forEach(([a]) => { if(!hecho.has(key(f, m, a))) out.push({ fecha: f, modo: m, area: a }); });
       }
     });
     return out.sort((x, y) => x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0);
@@ -145,7 +149,7 @@
     let out = '';
     for(let i = 6; i >= 0; i--){
       const f = addDays(today, -i);
-      const total = esDomingo(f) ? 0 : MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).length * 3;
+      const total = esDomingo(f) ? 0 : MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).reduce((n, [m]) => n + areasDe(m).length, 0);
       const n = hechos().filter(x => x.fecha === f).length;
       const cls = total && n >= total ? 'full' : total && f < lunesDe(today) ? 'fail' : n ? 'part' : '';
       out += '<div class="rt-day"><i class="' + cls + '">' + (cls === 'fail' && !n ? '✕' : total ? n + '/' + total : '–') + '</i>' + corto(f) + '</div>';
@@ -188,7 +192,7 @@
   function listaHtml(today){
     const p = pendientes(today);
     if(!p.length) return '<div class="rt-todo"><b>✓ Estás al día. ' + ([0, 6].includes(parse(today).getUTCDay()) ? 'El lunes' : 'Mañana') + ' llegan ejercicios nuevos.</b></div>';
-    return '<div class="rt-sub">⏳ ' + PLAZO + '</div>' + MODOS.map(([m, mt]) => AREAS.map(([a, at, ic]) => {
+    return '<div class="rt-sub">⏳ ' + PLAZO + '</div>' + MODOS.map(([m, mt]) => areasDe(m).map(([a, at, ic]) => {
       const mine = p.filter(x => x.modo === m && x.area === a);
       if(!mine.length) return '';
       return '<div class="rt-todo"><div><b>' + ic + ' ' + at + ' · ' + mt + '</b><div class="rt-sub">' +
@@ -222,7 +226,7 @@
         '<span class="rt-sub">' + (activo ? inicio : 'Apagada: el alumno no recibe ejercicios.') + '</span></div>' +
         AREAS.map(([a, at]) => '<div class="rt-row"><span class="rt-name">' + at + '</span>' + [1,2,3,4,5].map(n => '<button type="button" class="rt-lv' + (nivelDe(a) === n ? ' on' : '') + '" aria-label="' + at + ' nivel ' + n + '" data-act="rt-level" data-a="' + a + '" data-n="' + n + '">' + n + '</button>').join('') + '</div>').join('') +
         (activo ? semanaHtml(today) : '') + respuestasHtml(today) +
-        '<div class="rt-row"><span class="rt-sub">Probar el ejercicio de hoy (no se guarda):</span>' + MODOS.map(([m, mt]) => AREAS.map(([a, at]) => '<button type="button" class="rt-pill" data-act="rt-test" data-m="' + m + '" data-a="' + a + '">' + at + ' · ' + mt + '</button>').join('')).join('') + '</div>' +
+        '<div class="rt-row"><span class="rt-sub">Probar el ejercicio de hoy (no se guarda):</span>' + MODOS.map(([m, mt]) => areasDe(m).map(([a, at]) => '<button type="button" class="rt-pill" data-act="rt-test" data-m="' + m + '" data-a="' + a + '">' + at + ' · ' + mt + '</button>').join('')).join('') + '</div>' +
         badgesHtml() + '</section>';
     }
     const body = !activo ? '<div class="rt-sub">Tu profesor aún no activó tu práctica diaria.</div>'
