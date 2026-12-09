@@ -3,7 +3,7 @@
  * Proprietary software, not open source. See /LICENSE.txt.
  *
  * Práctica diaria en Mi Aula: tarjeta, pop-up de pendientes, ejercicio (Sight Melody en un iframe),
- * badges y animaciones. Tablas: practica_config y practica_hechos (supabase/sql/practica-diaria.sql),
+ * badges de semanas cumplidas y animaciones (apagadas por ahora). Tablas: practica_config y practica_hechos (supabase/sql/practica-diaria.sql),
  * y practica_meta (supabase/sql/practica-meta.sql): horas mínimas por semana de cada alumno.
  *
  * emnDaily.load(studentId)          lee la configuración y lo hecho
@@ -12,7 +12,8 @@
  * emnDaily.popup()                  pop-up de pendientes (solo el alumno, una vez por visita)
  *
  * Hay ejercicios de lunes a viernes; sábado y domingo no llegan nuevos.
- * Plazo semanal: lo de cada semana se puede hacer hasta el domingo 11:59 p.m.; lo que no, queda como fallo.
+ * Plazo diario: los de hoy se pueden hacer hasta las 11:59 p.m. de la zona horaria del alumno; lo que no, queda como fallo.
+ * Margen: se puede fallar 1 día por semana. Los badges premian semanas cumplidas con la meta de horas (ctx.semanas).
  * Lectura y dictado se responden con una grabación (bucket practica-respuestas). El profesor la marca
  * Bien o Mal y se borra un día después; sin revisar, a los 30 días. Queda solo el resultado en texto,
  * que se descarga en Administrar > Data.
@@ -20,7 +21,9 @@
 (function(){
   const AREAS = [['melodia','Melodía','♪'], ['ritmo','Ritmo','♩'], ['armonia','Armonía','♬']];
   const MODOS = [['lectura','Lectura'], ['audio','Audio']];
-  const BADGES = [[7,'Primer compás'], [30,'En tempo'], [100,'Solista'], [200,'Virtuoso']];
+  const BADGES = [[4,'Primer compás'], [12,'En tempo'], [26,'Solista'], [52,'Virtuoso']];   // semanas cumplidas con la meta de horas
+  const ANIMACIONES = false;   // confeti y pop-up de badge: apagados por ahora
+  const MARGEN = 1;            // días de ejercicios que se pueden fallar por semana
   const D = { sid: null, cfg: null, done: [], metas: [], ctx: {}, repaint: () => {}, popped: {}, error: '', urls: {} };
 
   const parse = f => { const [y, m, d] = f.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
@@ -73,11 +76,10 @@
     });
     return out.sort((x, y) => x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0);
   }
-  const pendientes = today => faltan(lunesDe(today), today);                  // esta semana: aún se pueden hacer
-  const fallos = today => faltan('0000-00-00', addDays(lunesDe(today), -1));  // semanas cerradas
+  const pendientes = today => faltan(today, today);                           // solo los de hoy: vencen a las 11:59 p.m.
+  const semanasOk = () => D.ctx.semanas || 0;                                 // semanas cumplidas con la meta de horas
   const hechos = () => D.done.filter(x => x.resultado !== 'no');   // 'no' = quedó escrito como no hecho
-  const nFallos = today => fallos(today).length + D.done.filter(x => x.resultado === 'no').length;
-  const PLAZO = 'Tienes hasta el domingo a las 11:59 p.m. para completar los de esta semana.';
+  const PLAZO = 'Tienes hasta las 11:59 p.m. de hoy para completar los ejercicios.';
 
   // ---------- estilos ----------
   const css = document.createElement('style');
@@ -130,20 +132,20 @@
 
   const medal = (n, size) => '<svg width="' + size + '" height="' + size + '" viewBox="0 0 64 64" aria-hidden="true">' +
     '<path d="M20 2h10l6 18H26zM34 2h10L38 20H28z" fill="#C8102E"/>' +
-    '<circle cx="32" cy="40" r="22" fill="' + ({7:'#D8985C', 30:'#C4C9D4', 100:'#F2C14E', 200:'#1a1a1d'}[n]) + '"/>' +
+    '<circle cx="32" cy="40" r="22" fill="' + ({4:'#D8985C', 12:'#C4C9D4', 26:'#F2C14E', 52:'#1a1a1d'}[n]) + '"/>' +
     '<circle cx="32" cy="40" r="17" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>' +
-    '<text x="32" y="46" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="' + (n > 99 ? 15 : 18) + '" fill="' + (n === 200 ? '#F2C14E' : '#1a1a1d') + '">' + n + '</text></svg>';
+    '<text x="32" y="46" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="18" fill="' + (n === 52 ? '#F2C14E' : '#1a1a1d') + '">' + n + '</text></svg>';
 
   // ---------- tarjeta ----------
   function badgesHtml(){
-    const total = hechos().length, next = BADGES.find(b => b[0] > total);
-    return '<div><div class="rt-row" style="justify-content:space-between"><b>Badges de retos</b><span class="rt-sub">' + total + (total === 1 ? ' ejercicio hecho' : ' ejercicios hechos') +
+    const total = semanasOk(), next = BADGES.find(b => b[0] > total);
+    return '<div><div class="rt-row" style="justify-content:space-between"><b>Badges de semanas cumplidas</b><span class="rt-sub">' + total + (total === 1 ? ' semana con tu meta' : ' semanas con tu meta') +
       (next ? ' · faltan ' + (next[0] - total) + ' para «' + next[1] + '»' : '') + '</span></div>' +
       '<div class="rt-badges" style="margin-top:8px">' + BADGES.map(([n, name]) => '<div class="rt-badge' + (total >= n ? '' : ' off') + '">' + medal(n, 54) + name + '</div>').join('') + '</div></div>';
   }
   function badgesCompactHtml(){
-    const total = hechos().length;
-    return '<div class="rt-badges sm">' + BADGES.map(([n, name]) => '<div class="rt-badge' + (total >= n ? '' : ' off') + '" title="' + name + ' · ' + n + ' ejercicios" aria-label="' + name + ', ' + n + ' ejercicios' + (total >= n ? ', ganado' : '') + '">' + medal(n, 34) + '</div>').join('') + '</div>';
+    const total = semanasOk();
+    return '<div class="rt-badges sm">' + BADGES.map(([n, name]) => '<div class="rt-badge' + (total >= n ? '' : ' off') + '" title="' + name + ' · ' + n + ' semanas con tu meta" aria-label="' + name + ', ' + n + ' semanas con tu meta' + (total >= n ? ', ganado' : '') + '">' + medal(n, 34) + '</div>').join('') + '</div>';
   }
   function semanaHtml(today){
     let out = '';
@@ -151,11 +153,13 @@
       const f = addDays(today, -i);
       const total = esFinde(f) ? 0 : MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).reduce((n, [m]) => n + areasDe(m).length, 0);
       const n = hechos().filter(x => x.fecha === f).length;
-      const cls = total && n >= total ? 'full' : total && f < lunesDe(today) ? 'fail' : n ? 'part' : '';
+      const cls = total && n >= total ? 'full' : total && f < today ? 'fail' : n ? 'part' : '';
       out += '<div class="rt-day"><i class="' + cls + '">' + (cls === 'fail' && !n ? '✕' : total ? n + '/' + total : '–') + '</i>' + corto(f) + '</div>';
     }
-    const x = nFallos(today);
-    return '<div><div class="rt-row" style="justify-content:space-between"><b>Últimos 7 días</b><span class="rt-sub">' + (x ? x + (x === 1 ? ' fallo' : ' fallos') + ' (ejercicios que vencieron sin hacer)' : 'Sin fallos') + '</span></div><div class="rt-dots" style="margin-top:8px">' + out + '</div></div>';
+    // Días de esta semana (lunes hasta ayer) con ejercicios sin completar: se puede fallar MARGEN por semana.
+    const perdidos = new Set(faltan(lunesDe(today), addDays(today, -1)).map(x => x.fecha)).size;
+    const msg = !perdidos ? 'Sin días fallados esta semana' : perdidos <= MARGEN ? 'Usaste tu día de margen de esta semana' : perdidos + ' días sin completar esta semana (el margen es ' + MARGEN + ')';
+    return '<div><div class="rt-row" style="justify-content:space-between"><b>Últimos 7 días</b><span class="rt-sub">' + msg + '</span></div><div class="rt-dots" style="margin-top:8px">' + out + '</div></div>';
   }
   const nom = (list, k) => (list.find(v => v[0] === k) || [])[1] || k;
   // Por revisar (hasta 30 días) y lo revisado hace menos de un día, por si hay que corregir.
@@ -291,7 +295,7 @@
           if(up.error) return fail(up.error, 'No se pudo enviar tu grabación. Revisa tu conexión y vuelve a intentarlo.');
         }
         const { error } = await emnSupabase.from('practica_hechos').insert(Object.assign({ student_id: D.sid }, row));
-        if(error && error.code !== '23505') return fail(error, 'No se pudo guardar. Si ya pasó el domingo, este ejercicio venció.');
+        if(error && error.code !== '23505') return fail(error, 'No se pudo guardar. Si ya pasó el día, este ejercicio venció.');
         if(!error) D.done.push(row);
       }
       close();
@@ -304,8 +308,9 @@
 
   // ---------- animaciones ----------
   function celebrate(row, test){
+    if(!ANIMACIONES) return;
     const left = test ? 1 : pendientes(D.ctx.today).length;
-    const badge = test ? null : BADGES.find(b => b[0] === hechos().length);
+    const badge = null;   // los badges ahora son por semanas cumplidas, no por ejercicios
     const fx = document.createElement('div');
     fx.className = 'rt-fx';
     fx.setAttribute('role', 'status');
@@ -334,7 +339,7 @@
     const draw = () => {
       const n = pendientes(D.ctx.today).length;
       if(!n){ over.remove(); return; }
-      over.innerHTML = '<div class="rt-box" role="dialog" aria-modal="true" aria-label="Tus retos"><h2>Tus retos de la semana</h2><div class="rt-sub">Tienes ' + n + (n === 1 ? ' ejercicio pendiente.' : ' ejercicios pendientes.') + '</div>' + listaHtml(D.ctx.today) + '<button type="button" class="rt-x">Más tarde</button></div>';
+      over.innerHTML = '<div class="rt-box" role="dialog" aria-modal="true" aria-label="Tus retos"><h2>Tus retos de hoy</h2><div class="rt-sub">Tienes ' + n + (n === 1 ? ' ejercicio pendiente.' : ' ejercicios pendientes.') + '</div>' + listaHtml(D.ctx.today) + '<button type="button" class="rt-x">Más tarde</button></div>';
     };
     draw();
     document.body.appendChild(over);

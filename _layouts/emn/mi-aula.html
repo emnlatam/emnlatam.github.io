@@ -85,6 +85,7 @@
 <div style="font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #5b6070; font-weight: 600">Racha de práctica</div>
 <div style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 600; margin-top: 2px">{{rachaTxt}}</div>
 <div style="font-size: 12px; color: #5b6070; margin-top: 2px">{{rachaSub}}</div>
+{{rachaDots}}
 </div>
 </div>
 {{offBanner}}
@@ -421,7 +422,7 @@ async function loadTarget(){
 // Una semana sin meta: si el alumno usa una semana off la racha se protege (sin sumar); si no, vuelve a 0.
 // Máximo 2 semanas off seguidas; luego hay que cumplir una semana. La semana que acaba de terminar queda "pendiente" para decidir.
 function calcRacha(secs, offs, now, metaH){
-  const r = { dias: 0, ciclo: 0, banco: 0, insignias: 0, pendiente: null };
+  const r = { dias: 0, ciclo: 0, banco: 0, insignias: 0, cumplidas: 0, semanas: [], pendiente: null };   // cumplidas: total de semanas con la meta (no se reinicia); semanas: estado de cada una
   const monOf = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   const parse = k => { const [a, b, c] = k.split('-').map(Number); return new Date(a, b - 1, c); };
   const dates = Object.keys(secs).filter(k => secs[k] > 0).sort();
@@ -434,14 +435,16 @@ function calcRacha(secs, offs, now, metaH){
   for(const w = monOf(parse(dates[0])); w <= curMon; w.setDate(w.getDate() + 7)){
     const key = ymd(w);
     if((wk[key] || 0) >= metaH(key) * 3600){
-      r.dias += 7; r.ciclo++; consec = 0;
+      r.dias += 7; r.ciclo++; consec = 0; r.cumplidas++; r.semanas.push({ w: key, e: 'ok' });
       if(r.ciclo >= 4){ r.ciclo = 0; r.banco = Math.min(4, r.banco + 1); r.insignias++; }
       continue;
     }
-    if(key === curKey || r.dias === 0) continue;   // semana en curso, o nada que proteger
+    if(key === curKey){ r.semanas.push({ w: key, e: 'now' }); continue; }   // semana en curso
+    if(r.dias === 0){ r.semanas.push({ w: key, e: 'none' }); continue; }   // nada que proteger
     const puede = r.banco > 0 && consec < 2;
-    if(offs[key] === true && puede){ r.banco--; consec++; continue; }
-    if(offs[key] === undefined && key === prevKey && puede){ r.pendiente = key; continue; }
+    if(offs[key] === true && puede){ r.banco--; consec++; r.semanas.push({ w: key, e: 'off' }); continue; }
+    if(offs[key] === undefined && key === prevKey && puede){ r.pendiente = key; r.semanas.push({ w: key, e: 'pend' }); continue; }
+    r.semanas.push({ w: key, e: 'fail' });
     r.dias = 0; r.ciclo = 0; consec = 0;   // racha rota
   }
   return r;
@@ -520,7 +523,7 @@ function profExtras(now){
     { label: 'Próxima clase', value: esc(proxV), sub: esc(proxS) },
     { label: 'Tareas por revisar', value: porRev + (porRev === 1 ? ' tarea' : ' tareas'), sub: 'Las que tus alumnos marcaron como hechas' },
     { label: 'Alumnos sin practicar', value: sin.length + ' de ' + S.students.length, sub: sin.length ? esc(sin.map(x => firstName(x.full_name)).join(', ')) + ' · 7 días o más' : 'Todos practicaron esta semana' },
-    { label: 'Mis alumnos activos', value: String(S.students.length), sub: top && top.r ? 'Racha más larga: ' + top.r + ' días (' + esc(top.who) + ')' : 'Aún sin rachas' }
+    { label: 'Mis alumnos activos', value: String(S.students.length), sub: top && top.r ? 'Racha más larga: ' + (top.r / 7) + (top.r === 7 ? ' semana' : ' semanas') + ' (' + esc(top.who) + ')' : 'Aún sin rachas' }
   ];
   const driveBtn = driveBtnHtml();
   // Botones del calendario: Todo + un botón por alumno
@@ -641,14 +644,15 @@ function getData(){
   const secs = {};
   S.practice.forEach(r => { secs[r.activity_date] = (secs[r.activity_date] || 0) + (r.seconds || 0); });
   const rc = calcRacha(secs, S.offs, now, emnDaily.meta);
-  const racha = rc.dias;
+  const racha = rc.dias / 7;   // la racha se cuenta en semanas con la meta de horas
+  S.cumplidas = rc.cumplidas;
   const vistaAl = S.target === S.me && !S.isAdmin && !S.isProf;
   let offBanner = '';
   if(rc.pendiente){
     const btn = 'border: 0; border-radius: 10px; padding: 10px 18px; min-height: 44px; font-size: 14px; font-weight: 600; ';
     offBanner = '<div style="border: 1.5px solid #C8102E; background: #FDF1F3; border-radius: 14px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">' +
       '<div style="font-size: 14.5px; line-height: 1.4"><strong>La semana pasada no llegaste a tu meta de ' + emnDaily.meta(rc.pendiente) + ' h.</strong><br>' +
-      (vistaAl ? '¿Usar una semana off para proteger tu racha de ' + racha + ' días? Te quedan ' + rc.banco + '. Si no la usas, tu racha vuelve a 0.' : 'El alumno debe decidir si usa una semana off (le quedan ' + rc.banco + '). Si no la usa, su racha vuelve a 0.') + '</div>' +
+      (vistaAl ? '¿Usar una semana off para proteger tu racha de ' + racha + (racha === 1 ? ' semana' : ' semanas') + '? Te quedan ' + rc.banco + '. Si no la usas, tu racha vuelve a 0.' : 'El alumno debe decidir si usa una semana off (le quedan ' + rc.banco + '). Si no la usa, su racha vuelve a 0.') + '</div>' +
       (vistaAl ? '<div style="display: flex; gap: 10px"><button type="button" data-act="off" data-v="1" style="' + btn + 'background: #C8102E; color: #fff">Usar semana off</button><button type="button" data-act="off" data-v="0" style="' + btn + 'background: #fff; color: #1a1a1d; border: 1px solid #d5d8df">No usar</button></div>' : '') + '</div>';
   }
   const rachaSub = (4 - rc.ciclo) + ' ' + (4 - rc.ciclo === 1 ? 'semana' : 'semanas') + ' para tu próxima semana off · Semanas off: ' + rc.banco;
@@ -700,7 +704,7 @@ function getData(){
   return {
     singsyncHref: esc(singsyncHref(now)), ssArrow: ssArrowHtml(),
     nombre: esc(first), sub: esc(sub), ringDash: (rutaPct * 157.1 / 100).toFixed(1), rutaPct, rutaNote, picker,
-    proxClase, tareasTxt: pendientes + ' por entregar', mockTxt, rachaTxt: racha + (racha === 1 ? ' día' : ' días'), rachaSub, offBanner,
+    proxClase, tareasTxt: pendientes + ' por entregar', mockTxt, rachaTxt: racha + (racha === 1 ? ' semana' : ' semanas'), rachaSub, rachaDots: rachaDotsHtml(rc, wk / 3600), offBanner,
     monthTitle: MESES[S.vm] + ' ' + S.vy, legend: S.legendOpen ? legend : [], legendBtn, cells,
     tasks, tasksCount: pendientes, tasksEmpty: tasks.length ? '' : (vistaAlumno ? 'No tienes tareas pendientes.' : 'Este alumno no tiene tareas.'),
     metaTxt: metaH + ' h', metaPct: Math.min(100, Math.round(wk / (metaH * 3600) * 100)), horasTxt: horas + ' h',
@@ -712,11 +716,25 @@ function getData(){
   };
 }
 
+// Tira de las últimas 8 semanas bajo la racha: cumplida, semana off, fallada, en curso (con las horas que lleva).
+function rachaDotsHtml(rc, horasSemana){
+  const MESC = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const est = { ok: ['#C8102E', '#C8102E', '#fff', '✓', 'cumplida'], off: ['#fff', '#C8102E', '#C8102E', 'off', 'semana off'], pend: ['#FBDDE1', '#FBDDE1', '#6E0A1A', '?', 'por decidir'],
+    fail: ['#1a1a1d', '#1a1a1d', '#fff', '✕', 'no llegaste a la meta'], now: ['#fff', '#C8102E', '#C8102E', '', 'en curso'], none: ['#eceef2', '#eceef2', '#9a9ea9', '', 'sin práctica'] };
+  const ult = rc.semanas.slice(-8);
+  if(!ult.length) return '';
+  return '<div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap">' + ult.map(x => {
+    const [bg, bd, fg, txt, nom] = est[x.e], [y, m, d] = x.w.split('-').map(Number);
+    const extra = x.e === 'now' ? ' · ' + (Math.round(horasSemana * 10) / 10) + ' h' : '';
+    return '<span title="Semana del ' + d + ' ' + MESC[m - 1] + ' · ' + nom + extra + '" aria-label="Semana del ' + d + ' ' + MESC[m - 1] + ': ' + nom + '" style="width: 22px; height: 22px; border-radius: 50%; background: ' + bg + '; border: 1.5px ' + (x.e === 'off' ? 'dashed' : 'solid') + ' ' + bd + '; color: ' + fg + '; font-size: ' + (txt === 'off' ? 8 : 11) + 'px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">' + txt + '</span>';
+  }).join('') + '</div>';
+}
+
 // Práctica diaria (emn-daily.js): el alumno hace sus retos; admin y profesor eligen modo y niveles del alumno que miran.
 function retoCardHtml(now){
   const staff = S.isAdmin || S.isProf;
   if(S.isAdmin && S.target === S.me) return '';   // la vista propia del admin no es un alumno
-  return emnDaily.card({ today: dayIn(now), staff, own: !staff && S.target === S.me && !emnStudentProfile?._viewAs,
+  return emnDaily.card({ today: dayIn(now), semanas: S.cumplidas || 0, staff, own: !staff && S.target === S.me && !emnStudentProfile?._viewAs,
     instrumento: S.resumen?.alumno?.instrumento || '' });
 }
 
