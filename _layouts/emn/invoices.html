@@ -241,7 +241,7 @@
           <thead><tr><th>Curso</th><th>Clases al mes</th><th>Horario (opcional)</th><th>Fee del profesor por hora</th><th class="num">Por mes</th><th class="num">Total</th></tr></thead>
           <tbody id="p-body"></tbody>
         </table></div>
-        <p class="hint">Marca los cursos que llevaría. Mock Audition y Mentoring siempre van incluidos.</p>
+        <p class="hint">Marca los cursos que llevaría. Mock Audition y Mentoring vienen marcados, pero puedes desmarcarlos (si los desmarcas, no salen en el PDF).</p>
       </div>
 
       <div class="card">
@@ -263,6 +263,7 @@
 
       <div class="card">
         <h2>Propuesta para el lead (PDF)</h2>
+        <div class="f"><label for="p-sel">Elegir alumno o postulante</label><select id="p-sel"><option value="">Elige para llenar nombre y correo…</option></select></div>
         <div class="row">
           <div class="f"><label for="p-lead">Nombre del postulante</label><input type="text" id="p-lead" placeholder="Nombre y apellido"></div>
           <div class="f"><label for="p-meta">Su objetivo</label><input type="text" id="p-meta" maxlength="80"></div>
@@ -270,7 +271,7 @@
         <div class="f"><label for="p-correo">Correo del postulante</label><input type="email" id="p-correo" placeholder="nombre@correo.com"></div>
         <div class="row">
           <div class="f"><label for="p-valida">Propuesta válida hasta</label><input type="date" id="p-valida"></div>
-          <div class="f"><label for="p-precio">Precio a mostrar (opcional)</label><input type="number" id="p-precio" min="0" step="0.01" placeholder="El total calculado"></div>
+          <div class="f"><label for="p-precio">Precio a mostrar</label><input type="number" id="p-precio" min="0" step="0.01" placeholder="El costo total"></div>
           <div class="f"><label for="p-link">Link de pago (opcional)</label><input type="url" id="p-link" placeholder="https://buy.stripe.com/…"></div>
         </div>
         <details style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;font-size:14px">Editar la descripción de cada curso</summary><div id="p-descs" style="margin-top:12px"></div></details>
@@ -711,7 +712,7 @@ const pDefault = () => ({ titulo: '', nota: '', lead: '', meta: 'Audición para 
   cursos: Object.fromEntries(P_CURSOS.map(c => [c.k, { on: c.fijo, h: c.h, r: c.r }])) });
 function pRenderRows(st){
   $('#p-body').innerHTML = P_CURSOS.map(c => { const v = st.cursos[c.k]; return `<tr data-k="${c.k}" class="${v.on ? '' : 'off'}">
-    <td><label class="ck"><input type="checkbox" data-on ${v.on ? 'checked' : ''} ${c.fijo ? 'disabled' : ''}> ${esc(c.n)}${c.fijo ? ' <small style="color:var(--gray-500);font-weight:500">(siempre)</small>' : ''}</label></td>
+    <td><label class="ck"><input type="checkbox" data-on ${v.on ? 'checked' : ''} > ${esc(c.n)}</label></td>
     <td><input type="number" data-h min="0" step="0.5" value="${v.h}"></td>
     <td><input type="text" data-t maxlength="60" placeholder="Lun y mié 6 pm" value="${esc(v.t || '')}" aria-label="Horario de ${esc(c.n)}"></td>
     <td><input type="number" data-r min="0" step="0.01" value="${v.r}"></td>
@@ -722,7 +723,8 @@ function pFill(st){
   $('#p-meses').value = st.meses; $('#p-mon').value = st.mon; $('#p-spct').value = st.spct; $('#p-sfix').value = st.sfix;
   $('#p-cobros').value = st.cobros; $('#p-gan').value = st.gan; $('#p-gtipo').value = st.gtipo;
   $('#p-titulo').value = st.titulo; $('#p-nota').value = st.nota;
-  $('#p-lead').value = st.lead; $('#p-correo').value = st.correo || ''; $('#p-meta').value = st.meta; $('#p-valida').value = st.valida; $('#p-precio').value = st.precio; $('#p-link').value = st.link;
+  $('#p-lead').value = st.lead; $('#p-correo').value = st.correo || ''; $('#p-meta').value = st.meta; $('#p-valida').value = st.valida; $('#p-link').value = st.link;
+  $('#p-precio').value = st.precio; $('#p-precio').dataset.manual = (st.precio !== '' && st.precio != null && Math.abs(parseFloat(st.precio) - Math.round(pTotals(st).total * 100) / 100) > 0.005) ? '1' : '0';
   $('#p-descs').innerHTML = P_CURSOS.map(c => `<div class="f"><label for="pd-${c.k}">${esc(c.n)}</label><textarea id="pd-${c.k}" data-desc="${c.k}" maxlength="190">${esc(st.desc[c.k])}</textarea></div>`).join('');
   pRenderRows(st); pCalc();
 }
@@ -731,7 +733,7 @@ function pRead(){
   const cursos = {};
   document.querySelectorAll('#p-body tr[data-k]').forEach(tr => {
     const c = P_CURSOS.find(x => x.k === tr.dataset.k);
-    cursos[c.k] = { on: c.fijo || tr.querySelector('[data-on]').checked, h: parseFloat(tr.querySelector('[data-h]').value) || 0, r: parseFloat(tr.querySelector('[data-r]').value) || 0, t: tr.querySelector('[data-t]').value.trim() };
+    cursos[c.k] = { on: tr.querySelector('[data-on]').checked, h: parseFloat(tr.querySelector('[data-h]').value) || 0, r: parseFloat(tr.querySelector('[data-r]').value) || 0, t: tr.querySelector('[data-t]').value.trim() };
   });
   const desc = Object.fromEntries([...document.querySelectorAll('[data-desc]')].map(t => [t.dataset.desc, t.value.trim()]));
   return { titulo: $('#p-titulo').value.trim(), nota: $('#p-nota').value.trim(), lead: $('#p-lead').value.trim(), correo: $('#p-correo').value.trim(), meta: $('#p-meta').value.trim(), valida: $('#p-valida').value, precio: $('#p-precio').value, link: $('#p-link').value.trim(), desc,
@@ -775,6 +777,7 @@ function pCalc(){
   });
   $('#p-pmes').textContent = money(profMes, cur); $('#p-ptot').textContent = money(prof, cur);
   $('#p-total').textContent = money(total, cur);
+  if ($('#p-precio').dataset.manual !== '1') $('#p-precio').value = total > 0 ? (Math.round(total * 100) / 100).toFixed(2) : '';
   $('#p-mes').textContent = st.meses > 0 ? `${money(total / st.meses, cur)} por mes · ${st.meses} meses` : '';
   $('#p-break').innerHTML = `<div><span>Profesores (${st.meses} meses)</span><strong>${money(prof, cur)}</strong></div>
     <div><span>Mi ganancia${st.gtipo === 'pct' ? ` (${st.gan}%)` : ''}</span><strong>${money(gan, cur)}</strong></div>
@@ -805,6 +808,11 @@ $('#p-tabs').addEventListener('click', async e => {
   if (e.target.closest('[data-delopc]') && await emnConfirm(`¿Quitar la propuesta ${pIdx + 1}?`, { yesLabel: 'Quitar' })){
     const st = pAll(); pOpts.splice(pIdx, 1); pGo(Math.min(pIdx, pOpts.length - 1), st);
   }
+});
+$('#p-precio').addEventListener('input', e => { e.target.dataset.manual = e.target.value.trim() === '' ? '0' : '1'; });
+$('#p-sel').addEventListener('change', e => {
+  const a = alumnos.find(x => x.id === e.target.value); if (!a) return;
+  $('#p-lead').value = a.nombre || ''; $('#p-correo').value = a.correo || '';
 });
 $('#v-pre').addEventListener('input', pCalc);
 $('#v-pre').addEventListener('change', pCalc);
@@ -1031,6 +1039,8 @@ async function boot(){
   const opt = x => `<option value="${x.id}">${esc(x.nombre)}</option>`;
   $('#g-al').innerHTML = '<option value="">Elige un alumno…</option>' + alumnos.filter(x => x.activo !== false).map(opt).join('')
     + (alumnos.some(x => x.activo === false) ? '<optgroup label="Archivados">' + alumnos.filter(x => x.activo === false).map(opt).join('') + '</optgroup>' : '');
+  const grp = (l, f) => { const xs = alumnos.filter(f); return xs.length ? `<optgroup label="${l}">` + xs.map(opt).join('') + '</optgroup>' : ''; };
+  $('#p-sel').innerHTML = '<option value="">Elige para llenar nombre y correo…</option>' + grp('Alumnos', x => x.activo !== false && !x.postulante) + grp('Postulantes', x => x.postulante) + grp('Archivados', x => x.activo === false && !x.postulante);
   $('#g-fecha').value = ymd(new Date());
   $('#g-v1').value = addDays(ymd(new Date()), 7);
   $('#body-i').style.display = 'block';
