@@ -79,7 +79,12 @@
   const pendientes = today => faltan(today, today);                           // solo los de hoy: vencen a las 11:59 p.m.
   const semanasOk = () => D.ctx.semanas || 0;                                 // semanas cumplidas con la meta de horas
   const hechos = () => D.done.filter(x => x.resultado !== 'no');   // 'no' = quedó escrito como no hecho
-  const PLAZO = 'Tienes hasta las 11:59 p.m. de hoy para completar los ejercicios.';
+  const tiempoHtml = () => {
+    const r = D.ctx.restante;
+    if(typeof r !== 'number') return '<div class="rt-time">⏳ Tienes hasta las 11:59 p.m. de hoy para completar los ejercicios.</div>';
+    const h = Math.floor(r / 60), m = r % 60;
+    return '<div class="rt-time' + (r < 120 ? ' urg' : '') + '">⏳ Te quedan ' + (h ? h + ' h ' : '') + m + ' min para completar los de hoy (hasta las 11:59 p.m.)</div>';
+  };
 
   // ---------- estilos ----------
   const css = document.createElement('style');
@@ -96,12 +101,29 @@
   .rt-todo{ display:flex; align-items:center; justify-content:space-between; gap:12px; background:#FAFAFB; border:1px solid #eceef2; border-radius:12px; padding:10px 14px; }
   .rt-todo b{ font-size:14.5px; }
   .rt-go{ background:#C8102E; color:#fff; border:0; border-radius:999px; padding:9px 20px; min-height:40px; font-weight:700; font-size:13.5px; flex:none; }
-  .rt-dots{ display:flex; gap:8px; flex-wrap:wrap; }
-  .rt-day{ display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:#5b6070; }
-  .rt-day i{ width:26px; height:26px; border-radius:50%; background:#eceef2; display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:700; font-size:10px; color:#5b6070; }
-  .rt-day i.full{ background:#C8102E; color:#fff; }
-  .rt-day i.part{ background:#FBDDE1; color:#6E0A1A; }
-  .rt-day i.fail{ background:#1a1a1d; color:#fff; }
+  .rt-wk{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+  .rt-d{ display:flex; flex-direction:column; align-items:center; gap:5px; font-size:12px; font-weight:600; color:#5b6070; }
+  .rt-d.cur{ color:#C8102E; font-weight:800; }
+  .rt-d i{ width:100%; max-width:60px; aspect-ratio:1; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:800; font-size:clamp(14px,4.6vw,20px); background:#eceef2; color:#9a9ea9; }
+  .rt-d i.full{ background:#C8102E; color:#fff; }
+  .rt-d i.hoy{ background:#fff; color:#C8102E; border:3px solid #C8102E; font-size:clamp(12px,3.8vw,16px); }
+  .rt-d i.mar{ background:#FBDDE1; color:#6E0A1A; }
+  .rt-d i.fail{ background:#1a1a1d; color:#fff; }
+  .rt-leg{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:#5b6070; }
+  .rt-leg span{ display:inline-flex; align-items:center; gap:5px; }
+  .rt-leg b{ width:11px; height:11px; border-radius:50%; display:inline-block; }
+  .rt-time{ background:#FDF1F3; border:1.5px solid #C8102E; color:#6E0A1A; border-radius:12px; padding:11px 14px; font-weight:700; font-size:14.5px; line-height:1.35; }
+  .rt-time.urg{ background:#1a1a1d; border-color:#1a1a1d; color:#fff; }
+  .rt-prog{ display:flex; flex-direction:column; gap:6px; }
+  .rt-bar{ height:12px; border-radius:999px; background:#eceef2; overflow:hidden; }
+  .rt-bar div{ height:100%; background:#C8102E; border-radius:999px; }
+  .rt-done{ background:#FDF1F3; border:1.5px solid #C8102E; border-radius:14px; padding:14px 16px; font-weight:700; font-size:15px; color:#6E0A1A; }
+  @media (max-width:520px){
+    .rt-card{ padding:16px 14px; }
+    .rt-todo{ padding:12px 14px; }
+    .rt-go{ min-height:48px; padding:10px 22px; font-size:15px; }
+    .rt-badges.sm{ width:100%; justify-content:space-between; }
+  }
   .rt-ans{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; border-bottom:1px solid #eceef2; padding:8px 0; font-size:13.5px; }
   .rt-ans audio{ height:36px; max-width:100%; }
   .rt-badges{ display:flex; gap:14px; flex-wrap:wrap; }
@@ -145,21 +167,33 @@
   }
   function badgesCompactHtml(){
     const total = semanasOk();
-    return '<div class="rt-badges sm">' + BADGES.map(([n, name]) => '<div class="rt-badge' + (total >= n ? '' : ' off') + '" title="' + name + ' · ' + n + ' semanas con tu meta" aria-label="' + name + ', ' + n + ' semanas con tu meta' + (total >= n ? ', ganado' : '') + '">' + medal(n, 34) + '</div>').join('') + '</div>';
+    return '<div class="rt-badges sm">' + BADGES.map(([n, name]) => '<div class="rt-badge' + (total >= n ? '' : ' off') + '" title="' + name + ' · ' + n + ' semanas con tu meta" aria-label="' + name + ', ' + n + ' semanas con tu meta' + (total >= n ? ', ganado' : '') + '">' + medal(n, 46) + '</div>').join('') + '</div>';
   }
+  function badgeProgresoHtml(){
+    const total = semanasOk(), next = BADGES.find(b => b[0] > total);
+    if(!next) return '<div class="rt-done">🏅 ¡Tienes todos los badges!</div>';
+    const prev = [...BADGES].reverse().find(b => b[0] <= total), base = prev ? prev[0] : 0;
+    return '<div class="rt-prog"><div class="rt-row" style="justify-content:space-between"><b style="font-size:14px">Próximo badge: «' + next[1] + '»</b><span class="rt-sub">' + total + ' de ' + next[0] + ' semanas</span></div>' +
+      '<div class="rt-bar"><div style="width:' + Math.max(4, Math.round((total - base) / (next[0] - base) * 100)) + '%"></div></div>' +
+      '<div class="rt-sub">Cada semana que llegas a tu meta de horas cuenta. El total nunca se reinicia.</div></div>';
+  }
+  // Semana en curso (lunes a viernes): círculos grandes para el celular. Se puede fallar MARGEN días por semana.
   function semanaHtml(today){
-    let out = '';
-    for(let i = 6; i >= 0; i--){
-      const f = addDays(today, -i);
-      const total = esFinde(f) ? 0 : MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).reduce((n, [m]) => n + areasDe(m).length, 0);
+    const lunes = lunesDe(today), DIAS = ['Lun','Mar','Mié','Jue','Vie'];
+    let usados = 0, out = '';
+    for(let i = 0; i < 5; i++){
+      const f = addDays(lunes, i);
+      const total = MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).reduce((n, [m]) => n + areasDe(m).length, 0);
       const n = hechos().filter(x => x.fecha === f).length;
-      const cls = total && n >= total ? 'full' : total && f < today ? 'fail' : n ? 'part' : '';
-      out += '<div class="rt-day"><i class="' + cls + '">' + (cls === 'fail' && !n ? '✕' : total ? n + '/' + total : '–') + '</i>' + corto(f) + '</div>';
+      let cls = 'fut', txt = parse(f).getUTCDate();
+      if(total && n >= total){ cls = 'full'; txt = '✓'; }
+      else if(total && f === today){ cls = 'hoy'; txt = n + '/' + total; }
+      else if(total && f < today){ cls = ++usados <= MARGEN ? 'mar' : 'fail'; txt = '✕'; }
+      out += '<div class="rt-d' + (f === today ? ' cur' : '') + '"><i class="' + cls + '">' + txt + '</i>' + (f === today ? 'Hoy' : DIAS[i]) + '</div>';
     }
-    // Días de esta semana (lunes hasta ayer) con ejercicios sin completar: se puede fallar MARGEN por semana.
-    const perdidos = new Set(faltan(lunesDe(today), addDays(today, -1)).map(x => x.fecha)).size;
-    const msg = !perdidos ? 'Sin días fallados esta semana' : perdidos <= MARGEN ? 'Usaste tu día de margen de esta semana' : perdidos + ' días sin completar esta semana (el margen es ' + MARGEN + ')';
-    return '<div><div class="rt-row" style="justify-content:space-between"><b>Últimos 7 días</b><span class="rt-sub">' + msg + '</span></div><div class="rt-dots" style="margin-top:8px">' + out + '</div></div>';
+    const msg = !usados ? 'Sin días fallados esta semana' : usados <= MARGEN ? 'Usaste tu día de margen de esta semana' : usados + ' días sin completar (el margen es ' + MARGEN + ')';
+    return '<div><div class="rt-row" style="justify-content:space-between"><b>Esta semana</b><span class="rt-sub">' + msg + '</span></div><div class="rt-wk" style="margin-top:10px">' + out + '</div>' +
+      '<div class="rt-leg" style="margin-top:10px"><span><b style="background:#C8102E"></b>hecho</span><span><b style="background:#FBDDE1"></b>margen</span><span><b style="background:#1a1a1d"></b>fallado</span></div></div>';
   }
   const nom = (list, k) => (list.find(v => v[0] === k) || [])[1] || k;
   // Por revisar (hasta 30 días) y lo revisado hace menos de un día, por si hay que corregir.
@@ -195,8 +229,8 @@
   }
   function listaHtml(today){
     const p = pendientes(today);
-    if(!p.length) return '<div class="rt-todo"><b>✓ Estás al día. ' + ([0, 5, 6].includes(parse(today).getUTCDay()) ? 'El lunes' : 'Mañana') + ' llegan ejercicios nuevos.</b></div>';
-    return '<div class="rt-sub">⏳ ' + PLAZO + '</div>' + MODOS.map(([m, mt]) => areasDe(m).map(([a, at, ic]) => {
+    if(!p.length) return '<div class="rt-done">✓ Estás al día. ' + ([0, 5, 6].includes(parse(today).getUTCDay()) ? 'El lunes' : 'Mañana') + ' llegan ejercicios nuevos.</div>';
+    return tiempoHtml() + MODOS.map(([m, mt]) => areasDe(m).map(([a, at, ic]) => {
       const mine = p.filter(x => x.modo === m && x.area === a);
       if(!mine.length) return '';
       return '<div class="rt-todo"><div><b>' + ic + ' ' + at + ' · ' + mt + '</b><div class="rt-sub">' +
@@ -236,7 +270,7 @@
     const body = !activo ? '<div class="rt-sub">Tu profesor aún no activó tu práctica diaria.</div>'
       : (inicio ? '<div class="rt-sub">' + inicio + '.</div>' : '') +
         (MODOS.some(([m]) => desdeDe(m) && desdeDe(m) <= today) ? (ctx.own ? listaHtml(today) : '<div class="rt-sub">' + pendientes(today).length + ' ejercicios pendientes.</div>') + semanaHtml(today) : '');
-    return '<section class="rt-card"><div class="rt-head"><h2>Práctica diaria</h2>' + (D.error ? '' : badgesCompactHtml()) + '</div>' + body + '</section>';
+    return '<section class="rt-card"><div class="rt-head"><h2>Práctica diaria</h2>' + (D.error ? '' : badgesCompactHtml()) + '</div>' + (D.error ? '' : badgeProgresoHtml()) + body + '</section>';
   }
 
   // ---------- guardar cambios del profesor / admin ----------
