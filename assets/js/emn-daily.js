@@ -11,7 +11,7 @@
  * emnDaily.bind(el, repaint)        clics de la tarjeta (una sola vez)
  * emnDaily.popup()                  pop-up de pendientes (solo el alumno, una vez por visita)
  *
- * Hay ejercicios de lunes a sábado; el domingo no llegan nuevos.
+ * Hay ejercicios de lunes a viernes; sábado y domingo no llegan nuevos.
  * Plazo semanal: lo de cada semana se puede hacer hasta el domingo 11:59 p.m.; lo que no, queda como fallo.
  * Lectura y dictado se responden con una grabación (bucket practica-respuestas). El profesor la marca
  * Bien o Mal y se borra un día después; sin revisar, a los 30 días. Queda solo el resultado en texto,
@@ -30,9 +30,9 @@
   const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const corto = f => { const d = parse(f); return d.getUTCDate() + ' ' + MES[d.getUTCMonth()]; };
   const key = (f, m, a) => f + '|' + m + '|' + a;
-  const esDomingo = f => parse(f).getUTCDay() === 0;
-  // Meta de horas de una semana: la última fijada hasta ese lunes (5 h si no hay). Así un cambio no altera semanas pasadas.
-  const horasMeta = (metas, lunes) => metas.reduce((best, m) => m.desde <= lunes && (!best || m.desde > best.desde) ? m : best, null)?.horas || 5;
+  const esFinde = f => [0, 6].includes(parse(f).getUTCDay());   // sábado y domingo: sin ejercicios
+  // Meta de horas de una semana: la última fijada hasta ese lunes (4 h si no hay). Así un cambio no altera semanas pasadas.
+  const horasMeta = (metas, lunes) => metas.reduce((best, m) => m.desde <= lunes && (!best || m.desde > best.desde) ? m : best, null)?.horas || 4;
   const lunesDe = f => addDays(f, -((parse(f).getUTCDay() + 6) % 7));
   // Voz/canto, batería/percusión, violín y vientos no reciben Armonía · Lectura (si tocan varios instrumentos, solo si todos son de esos).
   const SIN_ARM = /voz|vocal|canto|cantante|sing|bater[ií]a|drum|percus|viol[ií]n|violin|viento|flaut|flute|piccolo|clarinet|oboe|oboé|saxo|sax\b|trompet|trumpet|trombon|trombón|tromb|tuba|corno|horn|fagot|bassoon/i;
@@ -67,7 +67,7 @@
     MODOS.forEach(([m]) => {
       const d = desdeDe(m);
       for(let f = d && (d > min ? d : min); f && f <= max; f = addDays(f, 1)){
-        if(esDomingo(f)) continue;
+        if(esFinde(f)) continue;
         areasDe(m).forEach(([a]) => { if(!hecho.has(key(f, m, a))) out.push({ fecha: f, modo: m, area: a }); });
       }
     });
@@ -149,7 +149,7 @@
     let out = '';
     for(let i = 6; i >= 0; i--){
       const f = addDays(today, -i);
-      const total = esDomingo(f) ? 0 : MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).reduce((n, [m]) => n + areasDe(m).length, 0);
+      const total = esFinde(f) ? 0 : MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).reduce((n, [m]) => n + areasDe(m).length, 0);
       const n = hechos().filter(x => x.fecha === f).length;
       const cls = total && n >= total ? 'full' : total && f < lunesDe(today) ? 'fail' : n ? 'part' : '';
       out += '<div class="rt-day"><i class="' + cls + '">' + (cls === 'fail' && !n ? '✕' : total ? n + '/' + total : '–') + '</i>' + corto(f) + '</div>';
@@ -191,7 +191,7 @@
   }
   function listaHtml(today){
     const p = pendientes(today);
-    if(!p.length) return '<div class="rt-todo"><b>✓ Estás al día. ' + ([0, 6].includes(parse(today).getUTCDay()) ? 'El lunes' : 'Mañana') + ' llegan ejercicios nuevos.</b></div>';
+    if(!p.length) return '<div class="rt-todo"><b>✓ Estás al día. ' + ([0, 5, 6].includes(parse(today).getUTCDay()) ? 'El lunes' : 'Mañana') + ' llegan ejercicios nuevos.</b></div>';
     return '<div class="rt-sub">⏳ ' + PLAZO + '</div>' + MODOS.map(([m, mt]) => areasDe(m).map(([a, at, ic]) => {
       const mine = p.filter(x => x.modo === m && x.area === a);
       if(!mine.length) return '';
@@ -220,7 +220,7 @@
     if(D.error) return '<section class="rt-card">' + head + '<div class="rt-sub">' + D.error + '</div></div></section>';
     const inicio = MODOS.map(([m, mt]) => desdeDe(m) && desdeDe(m) > today ? mt + ' empieza el lunes ' + corto(desdeDe(m)) : '').filter(Boolean).join(' · ');
     if(ctx.staff){
-      return '<section class="rt-card">' + head + '<div class="rt-sub">Elige qué recibe este alumno de lunes a sábado. Un modo nuevo empieza el lunes siguiente.</div></div>' +
+      return '<section class="rt-card">' + head + '<div class="rt-sub">Elige qué recibe este alumno de lunes a viernes. Un modo nuevo empieza el lunes siguiente.</div></div>' +
         metaHtml(today) +
         '<div class="rt-row"><span class="rt-name">Modo</span>' + MODOS.map(([m, mt]) => '<button type="button" class="rt-pill' + (desdeDe(m) ? ' on' : '') + '" aria-pressed="' + !!desdeDe(m) + '" data-act="rt-mode" data-m="' + m + '">' + (desdeDe(m) ? '✓ ' : '') + mt + '</button>').join('') +
         '<span class="rt-sub">' + (activo ? inicio : 'Apagada: el alumno no recibe ejercicios.') + '</span></div>' +

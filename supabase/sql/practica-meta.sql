@@ -3,7 +3,7 @@
 -- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
 
 -- Meta de horas por semana de cada alumno (2026-12-07). La fija el admin o su profesor.
--- Una fila por cambio: vale desde ese lunes en adelante. Sin fila, la meta es 5 h.
+-- Una fila por cambio: vale desde ese lunes en adelante. Sin fila, la meta es 4 h.
 create table if not exists public.practica_meta (
   student_id uuid not null references public.students(id) on delete cascade,
   desde date not null check (extract(isodow from desde) = 1),

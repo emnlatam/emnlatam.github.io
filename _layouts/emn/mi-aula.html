@@ -417,7 +417,7 @@ async function loadTarget(){
 }
 
 // ===== Racha en días con semanas off =====
-// Cada semana (lunes a domingo) que llega a la meta del alumno (practica_meta, 5 h si no hay) suma +7 días. Cada 4 semanas cumplidas se gana 1 semana off (máx. 4 guardadas).
+// Cada semana (lunes a domingo) que llega a la meta del alumno (practica_meta, 4 h si no hay) suma +7 días. Cada 4 semanas cumplidas se gana 1 semana off (máx. 4 guardadas).
 // Una semana sin meta: si el alumno usa una semana off la racha se protege (sin sumar); si no, vuelve a 0.
 // Máximo 2 semanas off seguidas; luego hay que cumplir una semana. La semana que acaba de terminar queda "pendiente" para decidir.
 function calcRacha(secs, offs, now, metaH){

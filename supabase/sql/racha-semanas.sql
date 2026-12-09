@@ -3,7 +3,7 @@
 -- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
 
 -- Racha en días con semanas off (Mi Aula, 2026-11-25).
--- Cada semana (lunes a domingo) con >= 5 h cuenta +7 días. Cada 4 semanas cumplidas se gana 1 semana off.
+-- Cada semana (lunes a domingo) con >= la meta (4 h por defecto) cuenta +7 días. Cada 4 semanas cumplidas se gana 1 semana off.
 -- Esta tabla guarda la decisión del alumno sobre una semana que no llegó a la meta:
 --   usada = true  -> gastó una semana off (la racha se protege)
 --   usada = false -> decidió no usarla (la racha vuelve a 0)
