@@ -102,6 +102,9 @@
   .rt-badge{ display:flex; flex-direction:column; align-items:center; gap:4px; width:84px; text-align:center; font-size:11.5px; font-weight:600; color:#2b2e36; }
   .rt-badge.off{ color:#9a9ea9; }
   .rt-badge.off svg{ filter:grayscale(1); opacity:.35; }
+  .rt-head{ display:flex; align-items:center; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; }
+  .rt-badges.sm{ gap:8px; flex-wrap:nowrap; align-items:center; }
+  .rt-badges.sm .rt-badge{ width:auto; }
   .rt-over{ position:fixed; inset:0; z-index:1000; background:rgba(20,20,24,.55); display:flex; align-items:center; justify-content:center; padding:16px; font-family:Inter,system-ui,sans-serif; }
   .rt-box{ background:#fff; border-radius:18px; padding:20px; width:min(520px,100%); max-height:90vh; overflow:auto; display:flex; flex-direction:column; gap:12px; }
   .rt-play{ width:min(1200px,100%); height:92vh; padding:0; gap:0; overflow:hidden; position:relative; }
@@ -133,6 +136,10 @@
     return '<div><div class="rt-row" style="justify-content:space-between"><b>Badges de retos</b><span class="rt-sub">' + total + (total === 1 ? ' ejercicio hecho' : ' ejercicios hechos') +
       (next ? ' · faltan ' + (next[0] - total) + ' para «' + next[1] + '»' : '') + '</span></div>' +
       '<div class="rt-badges" style="margin-top:8px">' + BADGES.map(([n, name]) => '<div class="rt-badge' + (total >= n ? '' : ' off') + '">' + medal(n, 54) + name + '</div>').join('') + '</div></div>';
+  }
+  function badgesCompactHtml(){
+    const total = hechos().length;
+    return '<div class="rt-badges sm">' + BADGES.map(([n, name]) => '<div class="rt-badge' + (total >= n ? '' : ' off') + '" title="' + name + ' · ' + n + ' ejercicios" aria-label="' + name + ', ' + n + ' ejercicios' + (total >= n ? ', ganado' : '') + '">' + medal(n, 34) + '</div>').join('') + '</div>';
   }
   function semanaHtml(today){
     let out = '';
@@ -221,7 +228,7 @@
     const body = !activo ? '<div class="rt-sub">Tu profesor aún no activó tu práctica diaria.</div>'
       : (inicio ? '<div class="rt-sub">' + inicio + '.</div>' : '') +
         (MODOS.some(([m]) => desdeDe(m) && desdeDe(m) <= today) ? (ctx.own ? listaHtml(today) : '<div class="rt-sub">' + pendientes(today).length + ' ejercicios pendientes.</div>') + semanaHtml(today) : '');
-    return '<section class="rt-card">' + head + '</div>' + body + badgesHtml() + '</section>';
+    return '<section class="rt-card"><div class="rt-head"><h2>Práctica diaria</h2>' + (D.error ? '' : badgesCompactHtml()) + '</div>' + body + '</section>';
   }
 
   // ---------- guardar cambios del profesor / admin ----------
