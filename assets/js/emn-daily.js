@@ -165,9 +165,11 @@
       (next ? ' · faltan ' + (next[0] - total) + ' para «' + next[1] + '»' : '') + '</span></div>' +
       '<div class="rt-badges" style="margin-top:8px">' + BADGES.map(([n, name]) => '<div class="rt-badge' + (total >= n ? '' : ' off') + '">' + medal(n, 54) + name + '</div>').join('') + '</div></div>';
   }
-  function badgesCompactHtml(){
-    const total = semanasOk();
-    return '<div class="rt-badges sm">' + BADGES.map(([n, name]) => '<div class="rt-badge' + (total >= n ? '' : ' off') + '" title="' + name + ' · ' + n + ' semanas con tu meta" aria-label="' + name + ', ' + n + ' semanas con tu meta' + (total >= n ? ', ganado' : '') + '">' + medal(n, 46) + '</div>').join('') + '</div>';
+  // Solo las insignias ganadas, pequeñas, para ponerlas al lado del nombre (sin casillas vacías).
+  function badgesInline(semanas){
+    const ganadas = BADGES.filter(b => semanas >= b[0]);
+    if(!ganadas.length) return '';
+    return '<span class="rt-badges sm" style="display:inline-flex">' + ganadas.map(([n, name]) => '<span class="rt-badge" title="' + name + ' · ' + n + ' semanas con tu meta" aria-label="' + name + ', ' + n + ' semanas con tu meta">' + medal(n, 32) + '</span>').join('') + '</span>';
   }
   function badgeProgresoHtml(){
     const total = semanasOk(), next = BADGES.find(b => b[0] > total);
@@ -265,12 +267,12 @@
         AREAS.map(([a, at]) => '<div class="rt-row"><span class="rt-name">' + at + '</span>' + [1,2,3,4,5].map(n => '<button type="button" class="rt-lv' + (nivelDe(a) === n ? ' on' : '') + '" aria-label="' + at + ' nivel ' + n + '" data-act="rt-level" data-a="' + a + '" data-n="' + n + '">' + n + '</button>').join('') + '</div>').join('') +
         (activo ? semanaHtml(today) : '') + respuestasHtml(today) +
         '<div class="rt-row"><span class="rt-sub">Probar el ejercicio de hoy (no se guarda):</span>' + MODOS.map(([m, mt]) => areasDe(m).map(([a, at]) => '<button type="button" class="rt-pill" data-act="rt-test" data-m="' + m + '" data-a="' + a + '">' + at + ' · ' + mt + '</button>').join('')).join('') + '</div>' +
-        badgesHtml() + '</section>';
+        '</section>';
     }
     const body = !activo ? '<div class="rt-sub">Tu profesor aún no activó tu práctica diaria.</div>'
       : (inicio ? '<div class="rt-sub">' + inicio + '.</div>' : '') +
         (MODOS.some(([m]) => desdeDe(m) && desdeDe(m) <= today) ? (ctx.own ? listaHtml(today) : '<div class="rt-sub">' + pendientes(today).length + ' ejercicios pendientes.</div>') + semanaHtml(today) : '');
-    return '<section class="rt-card"><div class="rt-head"><h2>Práctica diaria</h2>' + (D.error ? '' : badgesCompactHtml()) + '</div>' + (D.error ? '' : badgeProgresoHtml()) + body + '</section>';
+    return '<section class="rt-card"><div class="rt-head"><h2>Práctica diaria</h2></div>' + body + (ctx.off != null ? '<div class="rt-sub">Semanas off: <b style="color:#C8102E">' + ctx.off + '</b></div>' : '') + '</section>';
   }
 
   // ---------- guardar cambios del profesor / admin ----------
@@ -413,5 +415,5 @@
     });
   }
 
-  window.emnDaily = { load, card, bind, popup, horasMeta, meta: lunes => horasMeta(D.metas, lunes) };
+  window.emnDaily = { load, card, bind, popup, horasMeta, badgesInline, meta: lunes => horasMeta(D.metas, lunes) };
 })();

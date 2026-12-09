@@ -22,34 +22,7 @@
   #mi-aula-app button:hover{ filter:brightness(0.95); }
   #aula-gate{ text-align:center; padding:80px 20px; color:#5b6070; font-family:Inter,system-ui,sans-serif; }
   #aula-gate a{ color:#C8102E; font-weight:600; }
-  /* Racha en semanas: número grande, tira de 8 semanas y barra de horas (sin animaciones) */
-  #mi-aula-app .rc-box{ padding:14px 18px !important; }
-  .rc-top{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:#5b6070; font-weight:600; }
-  .rc-top b{ color:#C8102E; font-size:13px; }
-  .rc-big{ display:flex; align-items:baseline; gap:8px; margin-top:2px; }
-  .rc-num{ font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-size:56px; line-height:1; color:#C8102E; }
-  .rc-unit{ font-family:'Source Serif 4',Georgia,serif; font-weight:600; font-size:20px; }
-  .rc-strip{ display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:4px; margin-top:12px; }
-  .rc-w{ display:flex; flex-direction:column; align-items:center; gap:4px; }
-  .rc-w i{ width:100%; max-width:42px; aspect-ratio:1; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:800; font-size:clamp(11px,3.6vw,17px); }
-  .rc-w small{ font-size:clamp(8.5px,2.5vw,10.5px); color:#5b6070; white-space:nowrap; }
-  .rc-w.cur small{ color:#C8102E; font-weight:800; }
-  .rc-w .e-ok{ background:#C8102E; color:#fff; }
-  .rc-w .e-off{ background:#fff; border:2px dashed #C8102E; color:#C8102E; font-size:clamp(8px,2.4vw,11px); }
-  .rc-w .e-pend{ background:#FBDDE1; color:#6E0A1A; }
-  .rc-w .e-fail{ background:#1a1a1d; color:#fff; }
-  .rc-w .e-now{ background:#fff; border:3px solid #C8102E; color:#C8102E; }
-  .rc-w .e-none{ background:#eceef2; color:#9a9ea9; }
-  .rc-hrs{ margin-top:12px; display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:13.5px; font-weight:600; }
-  .rc-hrs b{ color:#C8102E; font-size:16px; }
-  .rc-bar{ height:12px; border-radius:999px; background:#eceef2; overflow:hidden; margin-top:6px; }
-  .rc-bar div{ height:100%; background:#C8102E; border-radius:999px; }
-  .rc-pips{ display:flex; align-items:center; gap:10px; margin-top:12px; font-size:12.5px; color:#5b6070; line-height:1.3; }
-  .rc-pip{ display:flex; gap:5px; flex:none; }
-  .rc-pip i{ width:15px; height:15px; border-radius:50%; background:#eceef2; display:block; }
-  .rc-pip i.on{ background:#C8102E; }
   @media (max-width:640px){
-    #mi-aula-app .rc-num{ font-size:64px; }
     #mi-aula-app .st-box{ border:1.5px solid #C8102E !important; }
     #mi-aula-app .ss-long{ display:none; }
     #mi-aula-app .day-top{ flex-wrap:wrap !important; }
@@ -75,7 +48,7 @@
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px">
 <div style="display: flex; align-items: center; gap: 16px">
 <div>
-<h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1.1; color: #17171a">Hola, {{nombre}}</h1>
+<h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1.1; color: #17171a; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px">Hola, {{nombre}} {{insignias}}</h1>
 <p style="margin: 4px 0 0; color: #5b6070; font-size: 14px">{{sub}}</p>
 </div>
 <div style="position: relative; width: 60px; height: 60px; flex: none" role="img" aria-label="Progreso hacia tu audición: {{rutaPct}} por ciento">
@@ -108,10 +81,9 @@
 <div style="font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #5b6070; font-weight: 600">Mock Audition</div>
 <div style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 600; margin-top: 2px">{{mockTxt}}</div>
 </div>
-<div class="st-box rc-box" style="border: 1px solid #e3e5ea; border-radius: 14px; padding: 12px 18px">
-<div class="rc-top"><span>Racha de práctica</span><span>Semanas off: <b>{{rachaOff}}</b></span></div>
-<div class="rc-big"><span class="rc-num">{{rachaNum}}</span><span class="rc-unit">{{rachaUnit}}</span></div>
-{{rachaDots}}
+<div class="st-box" style="border: 1px solid #e3e5ea; border-radius: 14px; padding: 12px 18px">
+<div style="font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #5b6070; font-weight: 600">Racha de práctica</div>
+<div style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: 600; margin-top: 2px"><span style="color: #C8102E; font-size: 23px; font-weight: 700">{{rachaNum}}</span> {{rachaUnit}}</div>
 </div>
 </div>
 {{offBanner}}
@@ -672,7 +644,7 @@ function getData(){
   S.practice.forEach(r => { secs[r.activity_date] = (secs[r.activity_date] || 0) + (r.seconds || 0); });
   const rc = calcRacha(secs, S.offs, now, emnDaily.meta);
   const racha = rc.dias / 7;   // la racha se cuenta en semanas con la meta de horas
-  S.cumplidas = rc.cumplidas;
+  S.cumplidas = rc.cumplidas; S.off = rc.banco;
   const vistaAl = S.target === S.me && !S.isAdmin && !S.isProf;
   let offBanner = '';
   if(rc.pendiente){
@@ -682,7 +654,6 @@ function getData(){
       (vistaAl ? '¿Usar una semana off para proteger tu racha de ' + racha + (racha === 1 ? ' semana' : ' semanas') + '? Te quedan ' + rc.banco + '. Si no la usas, tu racha vuelve a 0.' : 'El alumno debe decidir si usa una semana off (le quedan ' + rc.banco + '). Si no la usa, su racha vuelve a 0.') + '</div>' +
       (vistaAl ? '<div style="display: flex; gap: 10px"><button type="button" data-act="off" data-v="1" style="' + btn + 'background: #C8102E; color: #fff">Usar semana off</button><button type="button" data-act="off" data-v="0" style="' + btn + 'background: #fff; color: #1a1a1d; border: 1px solid #d5d8df">No usar</button></div>' : '') + '</div>';
   }
-  const rachaSub = (4 - rc.ciclo) + ' ' + (4 - rc.ciclo === 1 ? 'semana' : 'semanas') + ' para tu próxima semana off · Semanas off: ' + rc.banco;
   const mon = new Date(now); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7)); const monStr = ymd(mon);
   let wk = 0; Object.keys(secs).forEach(f => { if(f >= monStr && f <= todayStr) wk += secs[f]; });
   const horas = Math.round(wk / 360) / 10;
@@ -731,7 +702,7 @@ function getData(){
   return {
     singsyncHref: esc(singsyncHref(now)), ssArrow: ssArrowHtml(),
     nombre: esc(first), sub: esc(sub), ringDash: (rutaPct * 157.1 / 100).toFixed(1), rutaPct, rutaNote, picker,
-    proxClase, tareasTxt: pendientes + ' por entregar', mockTxt, rachaNum: racha, rachaUnit: racha === 1 ? 'semana seguida' : 'semanas seguidas', rachaOff: rc.banco, rachaDots: rachaDotsHtml(rc, wk / 3600, metaH, monStr, rachaSub), offBanner,
+    proxClase, tareasTxt: pendientes + ' por entregar', mockTxt, rachaNum: racha, rachaUnit: racha === 1 ? 'semana seguida' : 'semanas seguidas', rachaOff: rc.banco, insignias: emnDaily.badgesInline(rc.cumplidas || 0), offBanner,
     monthTitle: MESES[S.vm] + ' ' + S.vy, legend: S.legendOpen ? legend : [], legendBtn, cells,
     tasks, tasksCount: pendientes, tasksEmpty: tasks.length ? '' : (vistaAlumno ? 'No tienes tareas pendientes.' : 'Este alumno no tiene tareas.'),
     metaTxt: metaH + ' h', metaPct: Math.min(100, Math.round(wk / (metaH * 3600) * 100)), horasTxt: horas + ' h',
@@ -743,25 +714,11 @@ function getData(){
   };
 }
 
-// Bajo la racha: tira de las últimas 8 semanas (cumplida, off, fallada, en curso), horas de esta semana y avance hacia la próxima semana off.
-function rachaDotsHtml(rc, horasSemana, metaH, monStr, rachaSub){
-  const MESC = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-  const est = { ok: ['ok', '✓', 'cumplida'], off: ['off', 'off', 'semana off'], pend: ['pend', '?', 'por decidir'], fail: ['fail', '✕', 'no llegaste a la meta'], now: ['now', '', 'en curso'], none: ['none', '', 'sin práctica'] };
-  const ult = rc.semanas.slice(-8);
-  const h = Math.round(horasSemana * 10) / 10, pct = Math.min(100, Math.round(horasSemana / metaH * 100));
-  const strip = ult.length ? '<div class="rc-strip" style="grid-template-columns: repeat(' + ult.length + ', minmax(0, 1fr))">' + ult.map(x => {
-    const [cls, txt, nom] = est[x.e], [y, m, d] = x.w.split('-').map(Number), cur = x.w === monStr;
-    return '<div class="rc-w' + (cur ? ' cur' : '') + '" title="Semana del ' + d + ' ' + MESC[m - 1] + ' · ' + nom + '" aria-label="Semana del ' + d + ' ' + MESC[m - 1] + ': ' + nom + '"><i class="e-' + cls + '">' + txt + '</i><small>' + (cur ? 'Ahora' : d + ' ' + MESC[m - 1]) + '</small></div>';
-  }).join('') + '</div>' : '';
-  const pips = '<div class="rc-pips"><span class="rc-pip">' + [0, 1, 2, 3].map(i => '<i' + (i < rc.ciclo ? ' class="on"' : '') + '></i>').join('') + '</span><span>' + rachaSub + '</span></div>';
-  return strip + '<div class="rc-hrs"><span>Esta semana</span><span><b>' + h + ' h</b> de ' + metaH + ' h</span></div><div class="rc-bar"><div style="width:' + pct + '%"></div></div>' + pips;
-}
-
 // Práctica diaria (emn-daily.js): el alumno hace sus retos; admin y profesor eligen modo y niveles del alumno que miran.
 function retoCardHtml(now){
   const staff = S.isAdmin || S.isProf;
   if(S.isAdmin && S.target === S.me) return '';   // la vista propia del admin no es un alumno
-  return emnDaily.card({ today: dayIn(now), restante: minsHoy(now), semanas: S.cumplidas || 0, staff, own: !staff && S.target === S.me && !emnStudentProfile?._viewAs,
+  return emnDaily.card({ today: dayIn(now), restante: minsHoy(now), semanas: S.cumplidas || 0, off: S.off, staff, own: !staff && S.target === S.me && !emnStudentProfile?._viewAs,
     instrumento: S.resumen?.alumno?.instrumento || '' });
 }
 
