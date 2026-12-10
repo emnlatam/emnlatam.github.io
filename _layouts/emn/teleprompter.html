@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<!--
+  © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+  Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+  this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>Teleprompter · EMN</title>
+{% include emn-favicon.html %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{ --red:#C8102E; --ink:#fff; --soft:#a9adb8; --said:#575b66; --panel:#15161a; --line:#2c2e36; --size:1; }
+*{ box-sizing:border-box; margin:0; padding:0; }
+[hidden]{ display:none !important; }
+html,body{ background:#000; color:var(--ink); font-family:'Atkinson Hyperlegible',-apple-system,'Segoe UI',sans-serif; -webkit-text-size-adjust:100%; }
+button,select,textarea,.boton{ font:inherit; color:inherit; }
+button,.boton{ min-height:48px; padding:0 20px; border:1px solid var(--line); border-radius:10px; background:var(--panel); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; touch-action:manipulation; }
+button:disabled,.boton[aria-disabled="true"]{ opacity:.4; cursor:default; }
+:focus-visible{ outline:3px solid var(--red); outline-offset:2px; }
+
+#inicio{ max-width:720px; margin:0 auto; padding:max(32px,env(safe-area-inset-top)) 20px 40px; display:flex; flex-direction:column; gap:16px; }
+h1{ font-size:2rem; line-height:1.15; }
+#inicio p{ color:var(--soft); line-height:1.5; }
+#texto{ width:100%; min-height:44vh; resize:vertical; padding:16px; border:1px solid var(--line); border-radius:10px; background:var(--panel); font-size:1.1rem; line-height:1.55; }
+.fila{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+select{ min-height:48px; padding:0 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+#cuenta{ color:var(--soft); }
+#empezar{ background:var(--red); border-color:var(--red); font-weight:700; font-size:1.15rem; min-height:56px; }
+#aviso{ border-left:4px solid var(--red); padding:4px 0 4px 12px; color:var(--ink) !important; }
+
+/* El texto va arriba, cerca de la cámara. */
+#escena{ position:fixed; inset:0; display:flex; flex-direction:column; height:100vh; height:100dvh; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background:#000; }
+#progreso{ height:3px; background:var(--line); }
+#barra{ height:100%; background:var(--red); transition:width .25s; }
+#lector{ position:relative; flex:1; min-height:0; overflow-y:auto; padding:2vh 6vw 20vh; }
+#guion{ max-width:22em; margin:0 auto; text-align:center; font-weight:700; font-size:calc(var(--size) * clamp(2rem, 5.2vw, 3.6rem)); line-height:1.35; }
+#guion span{ transition:color .15s; }
+#guion span.dicha{ color:var(--said); }
+#guion span.ahora{ text-decoration:underline; text-decoration-color:var(--red); text-decoration-thickness:.1em; text-underline-offset:.18em; }
+#fin{ margin-top:24px; text-align:center; color:var(--soft); font-size:1.2rem; }
+#controles{ display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; padding:10px; color:var(--soft); }
+#controles button{ padding:0 14px; }
+#mic::before{ content:''; width:10px; height:10px; border-radius:50%; background:var(--said); margin-right:8px; flex:none; }
+#mic.activo::before{ background:var(--red); }
+#numero{ min-width:5em; text-align:center; }
+@media (prefers-reduced-motion: reduce){ *{ transition:none !important; scroll-behavior:auto !important; } }
+</style>
+</head>
+<body>
+
+<main id="inicio">
+  <h1>Teleprompter</h1>
+  <p>Pega tu guion. Cada párrafo separado por una línea en blanco es una sección. Las palabras que digas se ponen grises y, al terminar la sección, pasa a la siguiente.</p>
+  <p id="aviso" hidden></p>
+  <textarea id="texto" aria-label="Guion" placeholder="Pega aquí tu guion"></textarea>
+  <div class="fila">
+    <label for="idioma">Idioma</label>
+    <select id="idioma">
+      <option value="es-US">Español</option>
+      <option value="en-US">English</option>
+    </select>
+    <span id="cuenta"></span>
+  </div>
+  <button id="empezar" type="button" disabled>Empezar a leer</button>
+  <div class="fila">
+    <a class="boton" id="whatsapp" target="_blank" rel="noopener" aria-disabled="true">Enviar enlace por WhatsApp</a>
+    <button id="copiar" type="button" disabled>Copiar enlace</button>
+  </div>
+  <p>El enlace lleva tu guion dentro: no se guarda en ningún servidor, y quien tenga el enlace puede leerlo.</p>
+</main>
+
+<div id="escena" hidden>
+  <div id="progreso"><div id="barra"></div></div>
+  <div id="lector">
+    <div id="guion"></div>
+    <p id="fin" hidden>Fin del guion</p>
+  </div>
+  <div id="controles">
+    <button id="salir" type="button">Salir</button>
+    <button id="anterior" type="button">Anterior</button>
+    <button id="reiniciar" type="button">Repetir</button>
+    <span id="numero"></span>
+    <button id="siguiente" type="button">Siguiente</button>
+    <button id="menos" type="button" aria-label="Letra más pequeña">A−</button>
+    <button id="mas" type="button" aria-label="Letra más grande">A+</button>
+    <button id="mic" type="button">Micrófono</button>
+  </div>
+</div>
+
+<script src="/assets/js/emn-teleprompter.js?v={{ site.time | date: '%s' }}"></script>
+</body>
+</html>
