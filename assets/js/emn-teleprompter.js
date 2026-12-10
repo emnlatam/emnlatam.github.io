@@ -114,7 +114,7 @@
   var Recognition = root.SpeechRecognition || root.webkitSpeechRecognition;
   var KEY = 'emn.teleprompter';
 
-  var list = [], pos = 0, spans = [], script = [], spanAt = [], starts = [], editing = 0;
+  var list = [], pos = 0, spans = [], script = [], spanAt = [], starts = [], began = 0, ended = 0, ticker = null;
   var rec = null, listening = false, running = false, session = null, lock = null;
 
   function store(data) { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
@@ -208,14 +208,16 @@
     });
     $('numero').textContent = (current() + 1) + ' de ' + list.length;
     $('barra').style.width = (script.length ? pos / script.length * 100 : 0) + '%';
-    $('fin').hidden = pos < script.length;
+    var done = pos >= script.length;
+    $('fin').hidden = !done;
+    if (!done) ended = 0; else if (!ended) { ended = Date.now(); tick(); }
     scrollToWord(jump);
   }
 
   // La línea que toca queda arriba, cerca de la cámara. Con la voz solo sube; con los botones, también baja.
   function scrollToWord(jump) {
     var word = document.querySelector('#guion .ahora');
-    if (!word) return;
+    if (!word || document.activeElement === $('guion')) return;
     var box = $('lector');
     var line = parseFloat(getComputedStyle($('guion')).lineHeight) || 40;
     var top = Math.max(0, word.offsetTop - line * 0.6);
@@ -233,8 +235,20 @@
     seek(starts[Math.max(0, i)]);
   }
 
+  /* Cronómetro: desde que se empieza hasta la última palabra, o hasta salir. */
+  function tick() {
+    var t = Math.floor(((ended || Date.now()) - began) / 1000);
+    $('reloj').textContent = Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2);
+  }
+  function restart() {
+    began = Date.now(); ended = 0;
+    tick();
+    clearInterval(ticker);
+    ticker = setInterval(tick, 250);
+  }
+
   function onResult(e) {
-    if (!running) return;
+    if (!running || dirty) return;
     for (var r = e.resultIndex; r < e.results.length; r++) {
       var heard = words(e.results[r][0].transcript);
       if (!(r in session.base)) { session.base[r] = pos; session.skip[r] = 0; }
@@ -295,6 +309,7 @@
     $('inicio').hidden = true;
     $('escena').hidden = false;
     render();
+    restart();
     seek(0);
     wake();
     resume();
@@ -305,32 +320,40 @@
     save(); refreshLink();
   }
 
-  /* Corregir la toma en pantalla. Un Enter la parte en dos; si queda vacía, se borra. */
-  var wasRunning = false;
-  function edit() {
+  /*
+   * El texto en pantalla se edita ahí mismo. Al cambiar algo se pausa el micrófono;
+   * al tocar fuera se guarda y se sigue leyendo desde el mismo sitio.
+   */
+  var dirty = false, wasRunning = false;
+  function changed() {
+    if (dirty) return;
+    dirty = true;
     wasRunning = running;
     stop();
-    micState('En pausa. Toca para seguir', false);
-    editing = current();
-    $('toma').value = list[editing];
-    $('editor').hidden = false;
-    $('toma').focus();
+    micState('Editando. Toca fuera del texto para seguir', false);
   }
-  function closeEdit(keep) {
-    if (keep) {
-      Array.prototype.splice.apply(list, [editing, 1].concat(sections($('toma').value)));
-      $('texto').value = list.join('\n');
-      save(); refreshLink();
-    }
-    $('editor').hidden = true;
+  function commit() {
+    if (!dirty) return;
+    dirty = false;
+    var old = script, p = pos;
+    list = sections($('guion').innerText);
+    $('texto').value = list.join('\n');
+    save(); refreshLink();
     if (!list.length) { back(); return; }
-    session = null;
     render();
-    go(Math.min(editing, list.length - 1));
-    if (wasRunning) resume();
+    // Si el cambio fue antes de donde ibas, la posición se corre lo mismo que el texto.
+    var same0 = 0;
+    while (same0 < p && old[same0] === script[same0]) same0++;
+    if (same0 < p) p += script.length - old.length;
+    session = null;
+    seek(Math.max(0, Math.min(script.length, p)));
+    if (wasRunning) resume(); else micState('En pausa. Toca para seguir', false);
   }
 
   function back() {
+    clearInterval(ticker);
+    dirty = false;
+    $('guion').blur();
     stop();
     if (lock) { lock.release().catch(function () {}); lock = null; }
     $('escena').hidden = true;
@@ -377,11 +400,10 @@
       var replaces = !box.value.trim() || (box.selectionStart === 0 && box.selectionEnd === box.value.length);
       if (replaces) setTimeout(split, 0);
     });
-    $('editar').onclick = edit;
-    $('guardar').onclick = function () { closeEdit(true); };
-    $('cancelar').onclick = function () { closeEdit(false); };
+    $('guion').addEventListener('input', changed);
+    $('guion').addEventListener('blur', commit);
+    $('capo').onclick = function () { restart(); seek(0); $('lector').scrollTo({ top: 0, behavior: 'smooth' }); };
     $('anterior').onclick = function () { go(current() - 1); };
-    $('reiniciar').onclick = function () { go(current()); };
     $('siguiente').onclick = function () { go(current() + 1); };
     $('menos').onclick = function () { setSize(size - 0.1); };
     $('mas').onclick = function () { setSize(size + 0.1); };
@@ -389,7 +411,8 @@
       if (running) { stop(); micState('En pausa. Toca para seguir', false); } else resume();
     };
     document.addEventListener('keydown', function (e) {
-      if ($('escena').hidden || !$('editor').hidden) return;
+      if ($('escena').hidden) return;
+      if (document.activeElement === $('guion')) { if (e.key === 'Escape') $('guion').blur(); return; }
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(current() + 1); }
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current() - 1); }
     });
