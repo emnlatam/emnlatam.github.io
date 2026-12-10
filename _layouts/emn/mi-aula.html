@@ -201,6 +201,7 @@
 <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><span style="font-weight: 700; font-size: 15px">Meta semanal</span><strong style="font-size: 18px">{{metaTxt}}</strong></div>
 <div style="height: 12px; border-radius: 999px; background: #cfd2da; overflow: hidden"><div style="width: {{metaPct}}%; height: 100%; background: #C8102E; border-radius: 999px"></div></div>
 <div style="font-size: 14px; font-weight: 600">Horas trabajadas <strong style="color: #C8102E; font-size: 16px">{{horasTxt}}</strong></div>
+{{semanasOff}}
 </div>
 <div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: 16px">
 <button type="button" data-href="/improvisation-lab" style="aspect-ratio: 8 / 5; border: 0; border-radius: 14px; background: #FBDDE1; color: #6E0A1A; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 14px; line-height: 1.25; text-align: center">
@@ -747,6 +748,7 @@ function getData(){
     monthTitle: MESES[S.vm] + ' ' + S.vy, legend: S.legendOpen ? legend : [], legendBtn, cells,
     tasks, tasksCount: pendientes, tasksEmpty: tasks.length ? '' : (vistaAlumno ? 'No tienes tareas pendientes.' : 'Este alumno no tiene tareas.'),
     metaTxt: metaH + ' h', metaPct: Math.min(100, Math.round(wk / (metaH * 3600) * 100)), horasTxt: horas + ' h',
+    semanasOff: S.isAdmin || S.isProf ? '' : '<div style="font-size: 13px; color: #5b6070">Semanas off: <b style="color: #C8102E">' + rc.banco + '</b></div>',
     ...buildProgreso(now), progress, cpEmpty: progress.length ? '' : 'Aún no tienes elementos en tu Career Progress.',
     driveBtn: driveBtnHtml(),
     profsHtml: profsHtml(),

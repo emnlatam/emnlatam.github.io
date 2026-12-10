@@ -111,9 +111,11 @@
   .rt-d i.hoy{ background:#fff; color:#C8102E; border:3px solid #C8102E; font-size:clamp(12px,3.8vw,16px); }
   .rt-d i.mar{ background:#FBDDE1; color:#6E0A1A; }
   .rt-d i.fail{ background:#1a1a1d; color:#fff; }
-  .rt-leg{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:#5b6070; }
-  .rt-leg span{ display:inline-flex; align-items:center; gap:5px; }
-  .rt-leg b{ width:11px; height:11px; border-radius:50%; display:inline-block; }
+  .rt-card.mini{ padding:10px 16px; gap:8px; }
+  .rt-wk.mini{ grid-template-columns:repeat(5,36px); gap:8px; }
+  .rt-wk.mini .rt-d{ gap:2px; font-size:11px; }
+  .rt-wk.mini i{ width:30px; font-size:13px; }
+  .rt-wk.mini i.hoy{ border-width:2px; font-size:11px; }
   .rt-time{ background:#FDF1F3; border:1.5px solid #C8102E; color:#6E0A1A; border-radius:12px; padding:11px 14px; font-weight:700; font-size:14.5px; line-height:1.35; }
   .rt-time.urg{ background:#1a1a1d; border-color:#1a1a1d; color:#fff; }
   .rt-prog{ display:flex; flex-direction:column; gap:6px; }
@@ -122,6 +124,7 @@
   .rt-done{ background:#FDF1F3; border:1.5px solid #C8102E; border-radius:14px; padding:14px 16px; font-weight:700; font-size:15px; color:#6E0A1A; }
   @media (max-width:520px){
     .rt-card{ padding:16px 14px; }
+    .rt-card.mini{ padding:10px 12px; }
     .rt-todo{ padding:12px 14px; }
     .rt-go{ min-height:48px; padding:10px 22px; font-size:15px; }
     .rt-badges.sm{ width:100%; justify-content:space-between; }
@@ -182,7 +185,7 @@
       '<div class="rt-sub">Cada semana que llegas a tu meta de horas cuenta. El total nunca se reinicia.</div></div>';
   }
   // Semana en curso (lunes a viernes): círculos grandes para el celular. Se puede fallar MARGEN días por semana.
-  function semanaHtml(today){
+  function semanaHtml(today, mini){
     const lunes = lunesDe(today), DIAS = ['Lun','Mar','Mié','Jue','Vie'];
     let usados = 0, out = '';
     for(let i = 0; i < 5; i++){
@@ -195,9 +198,8 @@
       else if(total && f < today){ cls = ++usados <= MARGEN ? 'mar' : 'fail'; txt = '✕'; }
       out += '<div class="rt-d' + (f === today ? ' cur' : '') + '"><i class="' + cls + '">' + txt + '</i>' + (f === today ? 'Hoy' : DIAS[i]) + '</div>';
     }
-    const msg = !usados ? 'Sin días fallados esta semana' : usados <= MARGEN ? 'Usaste tu día de margen de esta semana' : usados + ' días sin completar (el margen es ' + MARGEN + ')';
-    return '<div><div class="rt-row" style="justify-content:space-between"><b>Esta semana</b><span class="rt-sub">' + msg + '</span></div><div class="rt-wk" style="margin-top:10px">' + out + '</div>' +
-      '<div class="rt-leg" style="margin-top:10px"><span><b style="background:#C8102E"></b>hecho</span><span><b style="background:#FBDDE1"></b>margen</span><span><b style="background:#1a1a1d"></b>fallado</span></div></div>';
+    return mini ? '<div class="rt-wk mini">' + out + '</div>'
+      : '<div><b>Esta semana</b><div class="rt-wk" style="margin-top:10px">' + out + '</div></div>';
   }
   const nom = (list, k) => (list.find(v => v[0] === k) || [])[1] || k;
   // Por revisar (hasta 30 días) y lo revisado hace menos de un día, por si hay que corregir.
@@ -233,7 +235,7 @@
   }
   function listaHtml(today){
     const p = pendientes(today);
-    if(!p.length) return '<div class="rt-done">✓ Estás al día. ' + ([0, 5, 6].includes(parse(today).getUTCDay()) ? 'El lunes' : 'Mañana') + ' llegan ejercicios nuevos.</div>';
+    if(!p.length) return '';
     return tiempoHtml() + MODOS.map(([m, mt]) => areasDe(m).map(([a, at, ic]) => {
       const mine = p.filter(x => x.modo === m && x.area === a);
       if(!mine.length) return '';
@@ -271,10 +273,11 @@
         '<div class="rt-row"><span class="rt-sub">Probar el ejercicio de hoy (no se guarda):</span>' + MODOS.map(([m, mt]) => areasDe(m).map(([a, at]) => '<button type="button" class="rt-pill" data-act="rt-test" data-m="' + m + '" data-a="' + a + '">' + at + ' · ' + mt + '</button>').join('')).join('') + '</div>' +
         '</section>';
     }
+    const empezo = activo && MODOS.some(([m]) => desdeDe(m) && desdeDe(m) <= today);
     const body = !activo ? '<div class="rt-sub">Tu profesor aún no activó tu práctica diaria.</div>'
       : (inicio ? '<div class="rt-sub">' + inicio + '.</div>' : '') +
-        (MODOS.some(([m]) => desdeDe(m) && desdeDe(m) <= today) ? (ctx.own ? listaHtml(today) : '<div class="rt-sub">' + pendientes(today).length + ' ejercicios pendientes.</div>') + semanaHtml(today) : '');
-    return '<section class="rt-card"><div class="rt-head"><h2>Práctica diaria</h2></div>' + body + (ctx.off != null ? '<div class="rt-sub">Semanas off: <b style="color:#C8102E">' + ctx.off + '</b></div>' : '') + '</section>';
+        (empezo ? (ctx.own ? listaHtml(today) : '<div class="rt-sub">' + pendientes(today).length + ' ejercicios pendientes.</div>') : '');
+    return '<section class="rt-card mini"><div class="rt-head"><h2>Práctica diaria</h2>' + (empezo ? semanaHtml(today, true) : '') + '</div>' + body + '</section>';
   }
 
   // ---------- guardar cambios del profesor / admin ----------
