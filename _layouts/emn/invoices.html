@@ -948,7 +948,7 @@ async function buildPropuesta(st){
     const ls = doc.splitTextToSize(`"${t.quote_es}"`, R - M);
     ensure(ls.length * 4.5 + 8);
     ls.forEach(l => { txt(l, M, y); y += 4.5; });
-    font('bold', 8.5, BRAND); txt(t.name, M, y); y += 7;
+    font('bold', 8.5, BRAND); txt(t.instrumento ? `${t.name} - ${t.instrumento}` : t.name, M, y); y += 7;
   }
 
   /* inscripción */
