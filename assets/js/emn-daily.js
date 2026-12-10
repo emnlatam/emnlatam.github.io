@@ -29,7 +29,6 @@
   const parse = f => { const [y, m, d] = f.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
   const fmt = d => d.toISOString().slice(0, 10);
   const addDays = (f, n) => { const d = parse(f); d.setUTCDate(d.getUTCDate() + n); return fmt(d); };
-  const nextMonday = f => addDays(f, (8 - parse(f).getUTCDay()) % 7 || 7);
   const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const corto = f => { const d = parse(f); return d.getUTCDate() + ' ' + MES[d.getUTCMonth()]; };
   const key = (f, m, a) => f + '|' + m + '|' + a;
@@ -258,9 +257,9 @@
     const today = ctx.today, activo = MODOS.some(([m]) => desdeDe(m));
     const head = '<div><h2>Práctica diaria</h2>';
     if(D.error) return '<section class="rt-card">' + head + '<div class="rt-sub">' + D.error + '</div></div></section>';
-    const inicio = MODOS.map(([m, mt]) => desdeDe(m) && desdeDe(m) > today ? mt + ' empieza el lunes ' + corto(desdeDe(m)) : '').filter(Boolean).join(' · ');
+    const inicio = MODOS.map(([m, mt]) => desdeDe(m) && desdeDe(m) > today ? mt + ' empieza el ' + corto(desdeDe(m)) : '').filter(Boolean).join(' · ');
     if(ctx.staff){
-      return '<section class="rt-card">' + head + '<div class="rt-sub">Elige qué recibe este alumno de lunes a viernes. Un modo nuevo empieza el lunes siguiente.</div></div>' +
+      return '<section class="rt-card">' + head + '<div class="rt-sub">Elige qué recibe este alumno de lunes a viernes. Un modo nuevo empieza hoy mismo.</div></div>' +
         metaHtml(today) +
         '<div class="rt-row"><span class="rt-name">Modo</span>' + MODOS.map(([m, mt]) => '<button type="button" class="rt-pill' + (desdeDe(m) ? ' on' : '') + '" aria-pressed="' + !!desdeDe(m) + '" data-act="rt-mode" data-m="' + m + '">' + (desdeDe(m) ? '✓ ' : '') + mt + '</button>').join('') +
         '<span class="rt-sub">' + (activo ? inicio : 'Apagada: el alumno no recibe ejercicios.') + '</span></div>' +
@@ -410,7 +409,7 @@
       }
       else if(act === 'rt-all') grade(porRevisar(D.ctx.today).filter(x => x.audio_path && !x.resultado), 'bien');
       else if(act === 'rt-test') open({ fecha: D.ctx.today, modo: m, area: a }, true);
-      else if(act === 'rt-mode') saveCfg({ ['desde_' + m]: desdeDe(m) ? null : nextMonday(D.ctx.today) });
+      else if(act === 'rt-mode') saveCfg({ ['desde_' + m]: desdeDe(m) ? null : D.ctx.today });
       else if(act === 'rt-level') saveCfg({ ['nivel_' + a]: Number(b.dataset.n) });
     });
   }
