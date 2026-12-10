@@ -47,23 +47,26 @@
   }
 
   /*
-   * Avanza por `script` (palabras de la sección) con lo que se ha oído, desde la posición `pos`.
-   * Solo hacia adelante. La palabra siguiente avanza sola; para saltar palabras hacen falta dos
-   * seguidas que coincidan, así repetir una frase anterior no empuja el texto.
-   * Devuelve la nueva posición y cuántas palabras oídas se usaron para llegar al final.
+   * Avanza por `script` (todas las palabras del guion) con lo oído, desde la posición `pos`. Solo hacia adelante.
+   * Va sin esperar: acepta la última palabra a medio decir y salta una mal entendida si la que sigue es larga.
+   * Para saltos mayores pide dos seguidas, así repetir una frase anterior no empuja el texto.
    */
   function follow(script, heard, pos) {
     for (var i = 0; i < heard.length && pos < script.length; i++) {
-      if (same(heard[i], script[pos])) { pos++; continue; }
+      var w = heard[i];
+      if (same(w, script[pos]) || (i === heard.length - 1 && w.length >= 3 && script[pos].indexOf(w) === 0)) { pos++; continue; }
+      if (w.length >= 5 && w === script[pos + 1]) { pos += 2; continue; }
+      if (w.length >= 6 && w === script[pos + 2]) { pos += 3; continue; }
       if (i === 0) continue;
-      for (var k = pos + 1; k < Math.min(pos + 7, script.length); k++) {
-        if (same(heard[i], script[k]) && same(heard[i - 1], script[k - 1]) && (heard[i] + heard[i - 1]).length >= 7) {
+      for (var k = pos + 1; k < Math.min(pos + 14, script.length); k++) {
+        var near = k - pos <= 6;
+        if (same(w, script[k]) && same(heard[i - 1], script[k - 1]) && (w + heard[i - 1]).length >= (near ? 5 : 8)) {
           pos = k + 1;
           break;
         }
       }
     }
-    return { pos: pos, used: i };
+    return { pos: pos };
   }
 
   // Cada línea es una toma: lo que se dice de corrido. Las líneas en blanco no cuentan.
@@ -111,8 +114,8 @@
   var Recognition = root.SpeechRecognition || root.webkitSpeechRecognition;
   var KEY = 'emn.teleprompter';
 
-  var list = [], at = 0, pos = 0, spans = [], script = [], spanAt = [];
-  var rec = null, listening = false, running = false, session = null, endTimer = null, nextTimer = null, lock = null;
+  var list = [], pos = 0, spans = [], script = [], spanAt = [], starts = [], editing = 0;
+  var rec = null, listening = false, running = false, session = null, lock = null;
 
   function store(data) { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
@@ -166,72 +169,68 @@
   function setSize(v) {
     size = Math.max(0.6, Math.min(1.8, Math.round(v * 10) / 10));
     document.documentElement.style.setProperty('--size', size);
-    scrollToWord();
+    scrollToWord(true);
     save();
   }
 
-  /* Sección en pantalla */
-  function show(i) {
-    clearTimeout(nextTimer); nextTimer = null;
-    at = Math.max(0, Math.min(list.length - 1, i));
-    pos = 0; spans = []; script = []; spanAt = [];
+  /* Todo el guion en una sola columna, como créditos. `starts` guarda dónde empieza cada toma. */
+  function render() {
+    spans = []; script = []; spanAt = []; starts = [];
     var box = $('guion');
     box.textContent = '';
-    list[at].split(' ').forEach(function (w) {
-      var s = document.createElement('span');
-      s.textContent = w;
-      box.appendChild(s);
-      box.appendChild(document.createTextNode(' '));
-      var n = norm(w);
-      if (n) { script.push(n); spanAt.push(spans.length); }
-      spans.push(s);
+    list.forEach(function (take) {
+      var p = document.createElement('p');
+      starts.push(script.length);
+      take.split(' ').forEach(function (w) {
+        var s = document.createElement('span');
+        s.textContent = w;
+        p.appendChild(s);
+        p.appendChild(document.createTextNode(' '));
+        var n = norm(w);
+        if (n) { script.push(n); spanAt.push(spans.length); }
+        spans.push(s);
+      });
+      box.appendChild(p);
     });
-    $('numero').textContent = (at + 1) + ' de ' + list.length;
-    $('barra').style.width = ((at + 1) / list.length * 100) + '%';
-    $('fin').hidden = true;
-    $('lector').scrollTop = 0;
-    paint();
   }
 
-  // Lo que ya se oyó antes de cambiar de sección no cuenta para la nueva.
-  function forget() {
-    if (!session) return;
-    Object.keys(session.count).forEach(function (r) { session.skip[r] = session.count[r]; session.base[r] = 0; });
+  function current() {
+    var i = starts.length - 1;
+    while (i > 0 && starts[i] > pos) i--;
+    return i;
   }
-  function go(i) { forget(); show(i); }
 
-  function paint() {
+  function paint(jump) {
     var upto = pos >= script.length ? spans.length : (pos ? spanAt[pos - 1] + 1 : 0);
     spans.forEach(function (s, i) {
-      s.className = i < upto ? 'dicha' : (i === upto ? 'ahora' : '');
+      var c = i < upto ? 'dicha' : (i === upto ? 'ahora' : '');
+      if (s.className !== c) s.className = c;
     });
-    scrollToWord();
+    $('numero').textContent = (current() + 1) + ' de ' + list.length;
+    $('barra').style.width = (script.length ? pos / script.length * 100 : 0) + '%';
+    $('fin').hidden = pos < script.length;
+    scrollToWord(jump);
   }
 
-  function scrollToWord() {
-    var current = document.querySelector('#guion .ahora');
-    if (!current) return;
+  // La línea que toca queda arriba, cerca de la cámara. Con la voz solo sube; con los botones, también baja.
+  function scrollToWord(jump) {
+    var word = document.querySelector('#guion .ahora');
+    if (!word) return;
     var box = $('lector');
     var line = parseFloat(getComputedStyle($('guion')).lineHeight) || 40;
-    var top = current.offsetTop - line;
-    if (top > box.scrollTop) box.scrollTo({ top: top, behavior: 'smooth' });
+    var top = Math.max(0, word.offsetTop - line * 0.6);
+    if (jump || top > box.scrollTop) box.scrollTo({ top: top, behavior: 'smooth' });
   }
 
-  function advance() {
-    clearTimeout(nextTimer); nextTimer = null;
-    if (at < list.length - 1) show(at + 1);
-    else { $('fin').hidden = false; }
-  }
-
-  function setPos(p) {
-    if (p <= pos) return;
+  // Salto con los botones: lo que ya se oyó no cuenta para el sitio nuevo.
+  function seek(p) {
     pos = p;
-    paint();
-    clearTimeout(endTimer);
-    // Si solo falta la última palabra y no se reconoce, pasa igual tras una pausa.
-    if (pos === script.length - 1 && script.length > 3) {
-      endTimer = setTimeout(function () { if (running && pos === script.length - 1) { forget(); advance(); } }, 2500);
-    }
+    if (session) Object.keys(session.count).forEach(function (r) { session.skip[r] = session.count[r]; session.base[r] = p; });
+    paint(true);
+  }
+  function go(i) {
+    if (i >= starts.length) { seek(script.length); return; }
+    seek(starts[Math.max(0, i)]);
   }
 
   function onResult(e) {
@@ -240,19 +239,8 @@
       var heard = words(e.results[r][0].transcript);
       if (!(r in session.base)) { session.base[r] = pos; session.skip[r] = 0; }
       session.count[r] = heard.length;
-      // Puede cruzar varias secciones si se habla sin pausa.
-      for (var guard = 0; guard < 4; guard++) {
-        var rest = heard.slice(session.skip[r]);
-        var f = follow(script, rest, session.base[r]);
-        setPos(f.pos);
-        if (pos < script.length || !script.length) break;
-        clearTimeout(endTimer);
-        if (at >= list.length - 1) { $('fin').hidden = false; break; }
-        session.skip[r] += f.used;
-        session.base[r] = 0;
-        Object.keys(session.base).forEach(function (k) { if (+k !== r) { session.base[k] = 0; session.skip[k] = session.count[k] || 0; } });
-        show(at + 1);
-      }
+      var p = follow(script, heard.slice(session.skip[r]), session.base[r]).pos;
+      if (p > pos) { pos = p; paint(false); }
     }
   }
 
@@ -279,14 +267,13 @@
     };
     rec.onend = function () {
       listening = false;
-      if (running) { micState('Reconectando', false); setTimeout(listen, 150); }
+      if (running) { micState('Reconectando', false); setTimeout(listen, 30); }
     };
     try { rec.start(); listening = true; } catch (e) { setTimeout(listen, 500); }
   }
 
   function stop() {
     running = false;
-    clearTimeout(endTimer);
     if (rec) { rec.onend = null; rec.onresult = null; try { rec.abort(); } catch (e) {} }
     listening = false;
   }
@@ -307,7 +294,8 @@
     save();
     $('inicio').hidden = true;
     $('escena').hidden = false;
-    show(0);
+    render();
+    seek(0);
     wake();
     resume();
   }
@@ -323,20 +311,22 @@
     wasRunning = running;
     stop();
     micState('En pausa. Toca para seguir', false);
-    $('toma').value = list[at];
+    editing = current();
+    $('toma').value = list[editing];
     $('editor').hidden = false;
     $('toma').focus();
   }
   function closeEdit(keep) {
     if (keep) {
-      Array.prototype.splice.apply(list, [at, 1].concat(sections($('toma').value)));
+      Array.prototype.splice.apply(list, [editing, 1].concat(sections($('toma').value)));
       $('texto').value = list.join('\n\n');
       save(); refreshLink();
     }
     $('editor').hidden = true;
     if (!list.length) { back(); return; }
     session = null;
-    show(at);
+    render();
+    go(Math.min(editing, list.length - 1));
     if (wasRunning) resume();
   }
 
@@ -390,9 +380,9 @@
     $('editar').onclick = edit;
     $('guardar').onclick = function () { closeEdit(true); };
     $('cancelar').onclick = function () { closeEdit(false); };
-    $('anterior').onclick = function () { go(at - 1); };
-    $('reiniciar').onclick = function () { go(at); };
-    $('siguiente').onclick = function () { forget(); advance(); };
+    $('anterior').onclick = function () { go(current() - 1); };
+    $('reiniciar').onclick = function () { go(current()); };
+    $('siguiente').onclick = function () { go(current() + 1); };
     $('menos').onclick = function () { setSize(size - 0.1); };
     $('mas').onclick = function () { setSize(size + 0.1); };
     $('mic').onclick = function () {
@@ -400,8 +390,8 @@
     };
     document.addEventListener('keydown', function (e) {
       if ($('escena').hidden || !$('editor').hidden) return;
-      if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); forget(); advance(); }
-      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(at - 1); }
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(current() + 1); }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current() - 1); }
     });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' && !$('escena').hidden) wake();
