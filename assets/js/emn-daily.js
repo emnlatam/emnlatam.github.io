@@ -105,6 +105,7 @@
   .rt-go{ background:#C8102E; color:#fff; border:0; border-radius:999px; padding:9px 20px; min-height:40px; font-weight:700; font-size:13.5px; flex:none; }
   .rt-wk{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
   .rt-d{ display:flex; flex-direction:column; align-items:center; gap:5px; font-size:12px; font-weight:600; color:#5b6070; }
+  button.rt-d{ background:none; border:0; padding:0; font-family:inherit; cursor:pointer; }
   .rt-d.cur{ color:#C8102E; font-weight:800; }
   .rt-d i{ width:100%; max-width:60px; aspect-ratio:1; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:800; font-size:clamp(14px,4.6vw,20px); background:#eceef2; color:#9a9ea9; }
   .rt-d i.full{ background:#C8102E; color:#fff; }
@@ -196,7 +197,8 @@
       if(total && n >= total){ cls = 'full'; txt = '✓'; }
       else if(total && f === today){ cls = 'hoy'; txt = n + '/' + total; }
       else if(total && f < today){ cls = ++usados <= MARGEN ? 'mar' : 'fail'; txt = '✕'; }
-      out += '<div class="rt-d' + (f === today ? ' cur' : '') + '"><i class="' + cls + '">' + txt + '</i>' + (f === today ? 'Hoy' : DIAS[i]) + '</div>';
+      const abre = cls === 'hoy' && D.ctx.own;   // la bolita de hoy abre lo que falta
+      out += (abre ? '<button type="button" data-act="rt-hoy" aria-label="Abrir el ejercicio de hoy" ' : '<div ') + 'class="rt-d' + (f === today ? ' cur' : '') + '"><i class="' + cls + '">' + txt + '</i>' + (f === today ? 'Hoy' : DIAS[i]) + (abre ? '</button>' : '</div>');
     }
     return mini ? '<div class="rt-wk mini">' + out + '</div>'
       : '<div><b>Esta semana</b><div class="rt-wk" style="margin-top:10px">' + out + '</div></div>';
@@ -374,6 +376,9 @@
   function popup(){
     if(!D.ctx.own || D.popped[D.sid] || D.error) return;
     D.popped[D.sid] = true;
+    retos();
+  }
+  function retos(){
     if(!pendientes(D.ctx.today).length) return;
     const over = document.createElement('div');
     over.className = 'rt-over';
@@ -397,6 +402,12 @@
     const item = pendientes(D.ctx.today).find(x => x.modo === m && x.area === a);
     if(item) open(item, false);
   }
+  // Clic en la bolita de hoy: con un solo pendiente lo abre; con varios muestra la lista.
+  function hoy(){
+    if(!D.ctx.own) return;
+    const p = pendientes(D.ctx.today);
+    if(p.length === 1) open(p[0], false); else retos();
+  }
 
   function bind(el, repaint){
     D.repaint = repaint;
@@ -406,6 +417,7 @@
       if(!b) return;
       const act = b.dataset.act, m = b.dataset.m, a = b.dataset.a;
       if(act === 'rt-do') hacer(m, a);
+      else if(act === 'rt-hoy') hoy();
       else if(!D.ctx.staff) return;
       else if(act === 'rt-listen') listen(b.dataset.k);
       else if(act === 'rt-view') view(b.dataset.k);
