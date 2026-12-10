@@ -63,6 +63,9 @@
     }
   }
 
+  // Alumno ficticio para videos (emn-demo.js): llena la tarjeta sin tocar la base.
+  function demo(sid, cfg, done){ D.sid = sid; D.cfg = cfg; D.done = done; D.metas = []; D.error = ''; D.urls = {}; }
+
   // Lo que no se hizo entre `min` y `max` (ambos incluidos), lo más antiguo primero.
   function faltan(min, max){
     const hecho = new Set(D.done.map(x => key(x.fecha, x.modo, x.area))), out = [];
@@ -414,5 +417,5 @@
     });
   }
 
-  window.emnDaily = { load, card, bind, popup, horasMeta, badgesInline, meta: lunes => horasMeta(D.metas, lunes) };
+  window.emnDaily = { load, demo, card, bind, popup, horasMeta, badgesInline, meta: lunes => horasMeta(D.metas, lunes) };
 })();

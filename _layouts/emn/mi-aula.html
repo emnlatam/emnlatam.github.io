@@ -16,6 +16,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/assets/js/emn-daily.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/emn-demo.js?v={{ site.time | date: '%s' }}"></script>
 <style>
   body{ margin:0; background:#fff; }
   #mi-aula-app button{ font-family:Inter,system-ui,sans-serif; cursor:pointer; }
@@ -431,6 +432,12 @@ function soloMisClases(data){
 async function loadTarget(){
   const sb = emnSupabase, tid = S.target;
   S.resumen = null; S.practice = []; S.offs = {}; S.career = null;
+  if(S.demo){   // alumno ficticio para videos (emn-demo.js): nada sale de la base
+    const d = emnDemo.datos();
+    S.resumen = d.resumen; S.practice = d.practice; S.career = d.career;
+    emnDaily.demo(tid, d.cfg, d.done);
+    return;
+  }
   try{
     const { data, error } = await sb.rpc('mi_aula_resumen', { p_student: (tid === S.me && !emnStudentProfile?._viewAs) ? null : tid });   // admin "viendo como" un alumno: S.me es el alumno, pero la sesión real es la del admin, así que hay que pedir ese alumno por id
     if(error) throw error;
@@ -604,7 +611,7 @@ function profTpl(){
 }
 
 function getData(){
-  const now = new Date(), todayStr = dayIn(now);
+  const now = S.demo ? emnDemo.now() : new Date(), todayStr = dayIn(now);
   const al = S.resumen?.alumno || null;
   const prof = S.students.find(x => x.id === S.target);
   const first = (al?.nombre || prof?.full_name || (S.target === S.me ? emnStudentProfile?.full_name : '') || '').trim().split(/\s+/)[0] || '';
@@ -774,7 +781,7 @@ function fxBarHtml(){
 function retoCardHtml(now){
   const staff = S.isAdmin || S.isProf;
   if(S.isAdmin && S.target === S.me) return '';   // la vista propia del admin no es un alumno
-  return emnDaily.card({ today: dayIn(now), restante: minsHoy(now), semanas: S.cumplidas || 0, off: S.off, staff, own: !staff && S.target === S.me && !emnStudentProfile?._viewAs,
+  return emnDaily.card({ today: dayIn(now), restante: minsHoy(now), semanas: S.cumplidas || 0, off: S.off, staff, own: !staff && S.target === S.me && (!emnStudentProfile?._viewAs || S.demo),
     instrumento: S.resumen?.alumno?.instrumento || '' });
 }
 
@@ -819,6 +826,7 @@ function paint(){
   [1,2,3,4].forEach(n => app.classList.toggle('fx' + n, !!(S.isAdmin && S.fx[n])));
   app.innerHTML = render(S.isProf ? profTpl() : document.getElementById('tpl').textContent, getData());
   app.hidden = false;
+  const yo = S.demo && document.querySelector('.emn-nav__link--user'); if(yo) yo.textContent = emnDemo.nombre;
 }
 emnInit().then(async () => {
   const gate = document.getElementById('aula-gate');
@@ -832,7 +840,8 @@ emnInit().then(async () => {
     gate.hidden = false; return;
   }
   S.me = emnSession.user.id; S.target = S.me; S.isAdmin = role === 'admin'; S.isProf = role === 'professor';
-  const n = new Date(); S.vy = n.getFullYear(); S.vm = n.getMonth();
+  S.demo = emnStudentProfile?._viewAs === 'student';   // admin en modo "Estudiante": alumno ficticio
+  const n = S.demo ? emnDemo.now() : new Date(); S.vy = n.getFullYear(); S.vm = n.getMonth();
   if(S.isProf){
     // El profesor ve a SUS alumnos (los que lo tienen asignado en algún curso) en un desplegable.
     let mis;
@@ -883,6 +892,7 @@ emnInit().then(async () => {
       const tl = S.resumen?.alumno?.tareas || [];
       S.resumen.alumno.tareas = tl.map(t => t.id === a.dataset.id ? { ...t, hecha: true, hecha_por: 'alumno' } : t);   // desaparece al instante
       paint();
+      if(S.demo) return;
       emnSupabase.rpc('mi_aula_tarea_hecha', { p_id: a.dataset.id }).then(({ error }) => {
         if(error){ console.error(error); S.resumen.alumno.tareas = tl; paint(); }   // si falla, vuelve a aparecer
       });
@@ -904,7 +914,7 @@ emnInit().then(async () => {
     else if(act === 'calfiltro'){ S.calFilter = a.dataset.id; paint(); }
     else if(act === 'actprev' || act === 'actnext'){ S.actOff += act === 'actnext' ? 1 : -1; loadAct().then(paint); }
     else if(act === 'legend'){ S.legendOpen = !S.legendOpen; paint(); }
-    else if(act === 'today'){ const t = new Date(); S.vy = t.getFullYear(); S.vm = t.getMonth(); paint(); }
+    else if(act === 'today'){ const t = S.demo ? emnDemo.now() : new Date(); S.vy = t.getFullYear(); S.vm = t.getMonth(); paint(); }
   });
   app.addEventListener('change', async (e) => {
     if(e.target.dataset.act === 'area'){ S.area = e.target.value; paint(); return; }
