@@ -2,11 +2,11 @@
  * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
  * Proprietary software, not open source. See /LICENSE.txt.
  *
- * Mi Aula: al cumplir la meta de horas de la semana, el alumno ve una frase o una historia de un músico.
- * La semana cumplida número N muestra siempre la entrada N de la lista, así que no se repiten para un mismo alumno.
- * Para añadir más, agregarlas SOLO al final (cambiar el orden haría repetir). Al acabarse la lista no sale nada.
+ * Mi Aula: al completar los ejercicios del día, el alumno ve una frase o una historia de un músico.
+ * El día de práctica número N muestra la entrada N de la lista; al acabarse vuelve a empezar.
+ * Para añadir más, agregarlas SOLO al final (cambiar el orden haría repetir).
  *
- * emnFrases.semana(studentId, n)   muestra la de la semana cumplida n, una sola vez
+ * emnFrases.dia(studentId, fecha, n)   muestra la del día de práctica n, una sola vez por día
  * emnFrases.ver()                  vista previa (admin): recorre la lista sin guardar nada
  */
 (function(){
@@ -79,19 +79,17 @@
     over.querySelector('.fr-ok').focus({ preventScroll: true });
   }
 
-  function semana(sid, n){
-    const x = LISTA[n - 1];
-    if(!x) return;
-    const k = 'emn-frase-' + sid;
+  function dia(sid, fecha, n){
+    const k = 'emn-frase-dia-' + sid;
     try{
-      if(Number(localStorage.getItem(k)) >= n) return;
-      localStorage.setItem(k, n);
+      if(localStorage.getItem(k) === fecha) return;
+      localStorage.setItem(k, fecha);
     }catch(e){ return; }   // sin almacenamiento saldría en cada visita
-    mostrar(x, 'Semana ' + n + ' cumplida');
+    mostrar(LISTA[(n - 1) % LISTA.length], 'Reto de hoy cumplido');
   }
 
   let i = 0;
   const ver = () => { mostrar(LISTA[i], 'Vista previa ' + (i + 1) + ' de ' + LISTA.length); i = (i + 1) % LISTA.length; };
 
-  window.emnFrases = { semana, ver };
+  window.emnFrases = { dia, ver };
 })();

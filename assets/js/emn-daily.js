@@ -11,7 +11,7 @@
  * emnDaily.bind(el, repaint)        clics de la tarjeta (una sola vez)
  * emnDaily.popup()                  pop-up de pendientes (solo el alumno, una vez por visita)
  *
- * Hay ejercicios de lunes a viernes; sábado y domingo no llegan nuevos.
+ * Hay ejercicios de lunes a sábado; el domingo no llegan nuevos.
  * Plazo diario: los de hoy se pueden hacer hasta las 11:59 p.m. de la zona horaria del alumno; lo que no, queda como fallo.
  * Margen: se puede fallar 1 día por semana. Los badges premian semanas cumplidas con la meta de horas (ctx.semanas).
  * Lectura y dictado se responden con una grabación (bucket practica-respuestas). El profesor la marca
@@ -32,7 +32,7 @@
   const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const corto = f => { const d = parse(f); return d.getUTCDate() + ' ' + MES[d.getUTCMonth()]; };
   const key = (f, m, a) => f + '|' + m + '|' + a;
-  const esFinde = f => [0, 6].includes(parse(f).getUTCDay());   // sábado y domingo: sin ejercicios
+  const esDescanso = f => parse(f).getUTCDay() === 0;   // domingo: sin ejercicios
   // Meta de horas de una semana: la última fijada hasta ese lunes (4 h si no hay). Así un cambio no altera semanas pasadas.
   const horasMeta = (metas, lunes) => metas.reduce((best, m) => m.desde <= lunes && (!best || m.desde > best.desde) ? m : best, null)?.horas || 4;
   const lunesDe = f => addDays(f, -((parse(f).getUTCDay() + 6) % 7));
@@ -72,7 +72,7 @@
     MODOS.forEach(([m]) => {
       const d = desdeDe(m);
       for(let f = d && (d > min ? d : min); f && f <= max; f = addDays(f, 1)){
-        if(esFinde(f)) continue;
+        if(esDescanso(f)) continue;
         areasDe(m).forEach(([a]) => { if(!hecho.has(key(f, m, a))) out.push({ fecha: f, modo: m, area: a }); });
       }
     });
@@ -111,7 +111,7 @@
   .rt-todo{ display:flex; align-items:center; justify-content:space-between; gap:12px; background:#FAFAFB; border:1px solid #eceef2; border-radius:12px; padding:10px 14px; }
   .rt-todo b{ font-size:14.5px; }
   .rt-go{ background:#C8102E; color:#fff; border:0; border-radius:999px; padding:9px 20px; min-height:40px; font-weight:700; font-size:13.5px; flex:none; }
-  .rt-wk{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+  .rt-wk{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
   .rt-d{ display:flex; flex-direction:column; align-items:center; gap:5px; font-size:12px; font-weight:600; color:#5b6070; }
   button.rt-d{ background:none; border:0; padding:0; font-family:inherit; cursor:pointer; }
   .rt-d.cur{ color:#C8102E; font-weight:800; }
@@ -124,7 +124,7 @@
   .rt-left{ color:#6E0A1A; font-size:12.5px; font-weight:600; }
   .rt-left.urg{ background:#1a1a1d; color:#fff; border-radius:999px; padding:4px 10px; }
   .rt-end{ display:flex; align-items:center; gap:16px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; }
-  .rt-wk.mini{ grid-template-columns:repeat(5,36px); gap:8px; }
+  .rt-wk.mini{ grid-template-columns:repeat(6,36px); gap:8px; }
   .rt-wk.mini .rt-d{ gap:2px; font-size:11px; }
   .rt-wk.mini i{ width:30px; font-size:13px; }
   .rt-wk.mini i.hoy{ border-width:2px; font-size:11px; }
@@ -196,11 +196,11 @@
       '<div class="rt-bar"><div style="width:' + Math.max(4, Math.round((total - base) / (next[0] - base) * 100)) + '%"></div></div>' +
       '<div class="rt-sub">Cada semana que llegas a tu meta de horas cuenta. El total nunca se reinicia.</div></div>';
   }
-  // Semana en curso (lunes a viernes): círculos grandes para el celular. Se puede fallar MARGEN días por semana.
+  // Semana en curso (lunes a sábado): círculos grandes para el celular. Se puede fallar MARGEN días por semana.
   function semanaHtml(today, mini){
-    const lunes = lunesDe(today), DIAS = ['Lun','Mar','Mié','Jue','Vie'];
+    const lunes = lunesDe(today), DIAS = ['Lun','Mar','Mié','Jue','Vie','Sáb'];
     let usados = 0, out = '';
-    for(let i = 0; i < 5; i++){
+    for(let i = 0; i < 6; i++){
       const f = addDays(lunes, i);
       const total = MODOS.filter(([m]) => desdeDe(m) && f >= desdeDe(m)).reduce((n, [m]) => n + areasDe(m).length, 0);
       const n = hechos().filter(x => x.fecha === f).length;
@@ -277,7 +277,7 @@
     if(D.error) return '<section class="rt-card">' + head + '<div class="rt-sub">' + D.error + '</div></div></section>';
     const inicio = MODOS.map(([m, mt]) => desdeDe(m) && desdeDe(m) > today ? mt + ' empieza el ' + corto(desdeDe(m)) : '').filter(Boolean).join(' · ');
     if(ctx.staff){
-      return '<section class="rt-card">' + head + '<div class="rt-sub">Elige qué recibe este alumno de lunes a viernes. Un modo nuevo empieza hoy mismo.</div></div>' +
+      return '<section class="rt-card">' + head + '<div class="rt-sub">Elige qué recibe este alumno de lunes a sábado. Un modo nuevo empieza hoy mismo.</div></div>' +
         metaHtml(today) +
         '<div class="rt-row"><span class="rt-name">Modo</span>' + MODOS.map(([m, mt]) => '<button type="button" class="rt-pill' + (desdeDe(m) ? ' on' : '') + '" aria-pressed="' + !!desdeDe(m) + '" data-act="rt-mode" data-m="' + m + '">' + (desdeDe(m) ? '✓ ' : '') + mt + '</button>').join('') +
         '<span class="rt-sub">' + (activo ? inicio : 'Apagada: el alumno no recibe ejercicios.') + '</span></div>' +
@@ -446,5 +446,12 @@
     });
   }
 
-  window.emnDaily = { load, demo, card, bind, popup, horasMeta, badgesInline, meta: lunes => horasMeta(D.metas, lunes) };
+  // Si hoy ya completó todos sus ejercicios: cuántos días lleva practicando (elige la frase del día). Si no, 0.
+  function diaCumplido(){
+    const t = D.ctx.today;
+    if(!t || D.error || esDescanso(t) || !MODOS.some(([m]) => desdeDe(m) && desdeDe(m) <= t) || pendientes(t).length) return 0;
+    return new Set(hechos().filter(x => x.fecha <= t).map(x => x.fecha)).size;
+  }
+
+  window.emnDaily = { diaCumplido, load, demo, card, bind, popup, horasMeta, badgesInline, meta: lunes => horasMeta(D.metas, lunes) };
 })();

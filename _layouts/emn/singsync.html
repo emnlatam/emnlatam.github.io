@@ -78,7 +78,7 @@ body{ margin:0; background:#FBFBFC; }
 .cb-ico{ width:36px; padding:0; min-width:36px; }
 .cb-ico svg{ width:18px; height:18px; }
 .cb-ico, .cb-ico:hover{ background:none; border:0; box-shadow:none; color:#111; }   /* mic tachado, negro, sin fondo */
-.cb-ico.on{ color:var(--red); }   /* silenciado: el mismo icono en rojo */
+.cb-ico.on{ color:var(--red); }   /* silenciado: icono rojo relleno (micoff) */
 #refBox{ padding-right:22px; margin-right:10px; border-right:1px solid var(--g2); }   /* separa el toggle de la llamada */
 .cb-top .cb-status{ max-width:62%; text-align:right; }
 .cb-dock .cb-meter{ width:70px; }
@@ -1176,7 +1176,9 @@ function callUi(){
   $('callJoin').hidden = open; $('callVolBox').hidden = !open; $('dockMore').hidden = !open;
   $('callMute').hidden = !open; $('callLeave').hidden = !open;
   $('callMute').classList.toggle('on', CALL.muted);
-  $('callMute').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>' + '<path d="M4 4l16 16"/></svg>';
+  $('callMute').innerHTML = CALL.muted
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="#F15864" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2" width="7" height="13.5" rx="3.5" fill="#F15864" stroke="none"/><path d="M5 10.5v1a7 7 0 0 0 14 0v-1M12 18.5V21M8.5 21.5h7"/><path d="M3.5 3.5l17 17" stroke="#ED1C28" stroke-width="2.2"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></svg>';
   $('callMute').title = $('callMute').ariaLabel = CALL.muted ? 'Activar mi micrófono' : 'Silenciar mi micrófono';
   $('callLeave').textContent = 'Salir';
 }

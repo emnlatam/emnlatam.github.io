@@ -684,9 +684,6 @@ function getData(){
   const rc = calcRacha(secs, S.offs, now, emnDaily.meta);
   const racha = rc.dias / 7;   // la racha se cuenta en semanas con la meta de horas
   S.cumplidas = rc.cumplidas; S.off = rc.banco;
-  // ¿La última semana cumplida es esta o la anterior? Solo entonces sale su frase (no por semanas antiguas).
-  const lun = new Date(now); lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7) - 7);
-  S.semanaReciente = rc.semanas.some(s => s.e === 'ok' && s.w >= ymd(lun));
   const vistaAl = S.target === S.me && !S.isAdmin && !S.isProf;
   let offBanner = '';
   if(rc.pendiente){
@@ -833,8 +830,9 @@ function paint(){
   [1,2,3,4].forEach(n => app.classList.toggle('fx' + n, !!(S.isAdmin && S.fx[n])));
   app.innerHTML = render(S.isProf ? profTpl() : document.getElementById('tpl').textContent, getData());
   app.hidden = false;
-  // Frase de la semana: solo el alumno en su propia vista.
-  if(S.semanaReciente && S.target === S.me && !S.isAdmin && !S.isProf && !emnStudentProfile?._viewAs) emnFrases.semana(S.me, S.cumplidas);
+  // Frase del día, al completar los ejercicios: solo el alumno en su propia vista.
+  const dp = S.target === S.me && !S.isAdmin && !S.isProf && !emnStudentProfile?._viewAs ? emnDaily.diaCumplido() : 0;
+  if(dp) emnFrases.dia(S.me, dayIn(new Date()), dp);
   const yo = S.demo && document.querySelector('.emn-nav__link--user'); if(yo) yo.textContent = emnDemo.nombre;
 }
 emnInit().then(async () => {
