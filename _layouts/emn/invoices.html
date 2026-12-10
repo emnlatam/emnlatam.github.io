@@ -235,6 +235,7 @@
         <h2>Presupuesto (simulación del costo)</h2>
         <div class="row">
           <div class="f"><label for="p-meses">Cantidad de meses</label><div class="with-suffix"><input type="number" id="p-meses" min="1" step="1" value="6"><span>meses</span></div></div>
+          <div class="f"><label for="p-cobros">Se paga en los primeros</label><div class="with-suffix"><input type="number" id="p-cobros" min="1" step="1" value="2"><span>meses</span></div></div>
           <div class="f"><label for="p-mon">Moneda</label><select id="p-mon"><option>USD</option><option>PEN</option><option>EUR</option></select></div>
         </div>
         <div style="overflow-x:auto"><table class="t">
@@ -249,13 +250,12 @@
         <div class="row">
           <div class="f"><label for="p-spct">Stripe: % por cobro</label><div class="with-suffix"><input type="number" id="p-spct" min="0" step="0.01" value="2.9"><span>%</span></div></div>
           <div class="f"><label for="p-sfix">Stripe: fijo por cobro</label><input type="number" id="p-sfix" min="0" step="0.01" value="0.30"></div>
-          <div class="f"><label for="p-cobros">Número de cobros</label><input type="number" id="p-cobros" min="1" step="1" value="1"></div>
         </div>
         <div class="row">
           <div class="f"><label for="p-gan">Mi ganancia</label><input type="number" id="p-gan" min="0" step="0.01" value="0"></div>
           <div class="f"><label for="p-gtipo">Ganancia en</label><select id="p-gtipo"><option value="monto">Monto fijo</option><option value="pct">% sobre profesores</option></select></div>
         </div>
-        <p class="hint">Stripe cobra 2.9% + 0.30 USD por cada pago con tarjeta de EE. UU. (tarjetas internacionales +1.5%, conversión de moneda +1%). El fee se calcula sobre el total cobrado, para que te quede completo lo de profesores + ganancia. Si el alumno paga en 2 cuotas, pon 2 cobros.</p>
+        <p class="hint">Stripe cobra 2.9% + 0.30 USD por cada pago con tarjeta de EE. UU. (tarjetas internacionales +1.5%, conversión de moneda +1%). El fee se calcula sobre el total cobrado, para que te quede completo lo de profesores + ganancia. Cada mes de pago cuenta como un cobro (se elige arriba, en "Se paga en los primeros").</p>
       </div>
 
       <div class="p-total"><div><small>Costo total para el alumno</small><strong id="p-total">-</strong></div><span id="p-mes"></span></div>
@@ -277,7 +277,7 @@
         <details style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;font-size:14px">Editar la descripción de cada curso</summary><div id="p-descs" style="margin-top:12px"></div></details>
         <button type="button" class="btn primary" id="p-pdf">Descargar propuesta PDF</button>
         <button type="button" class="btn" id="p-send">Enviar por correo</button>
-        <p class="hint">Lleva todas las propuestas de arriba: los cursos marcados, horarios, el precio final y las cuotas (según "Número de cobros"). No muestra fee de profesores, tu ganancia ni Stripe.</p>
+        <p class="hint">Lleva todas las propuestas de arriba: los cursos marcados, horarios, el precio final y la forma de pago (según "Se paga en los primeros"). No muestra fee de profesores, tu ganancia ni Stripe.</p>
       </div>
 
       <div class="card">
@@ -708,7 +708,7 @@ const P_CURSOS = [
 ];
 const P_KEY = 'emn.presupuestos';
 const pDefault = () => ({ titulo: '', nota: '', lead: '', meta: 'Audición para Berklee College of Music', valida: addDays(ymd(new Date()), 7), precio: '', link: '',
-  desc: Object.fromEntries(P_CURSOS.map(c => [c.k, c.d])), meses: 6, mon: 'USD', spct: 2.9, sfix: 0.30, cobros: 1, gan: 0, gtipo: 'monto',
+  desc: Object.fromEntries(P_CURSOS.map(c => [c.k, c.d])), meses: 6, mon: 'USD', spct: 2.9, sfix: 0.30, cobros: 2, gan: 0, gtipo: 'monto',
   cursos: Object.fromEntries(P_CURSOS.map(c => [c.k, { on: c.fijo, h: c.h, r: c.r }])) });
 function pRenderRows(st){
   $('#p-body').innerHTML = P_CURSOS.map(c => { const v = st.cursos[c.k]; return `<tr data-k="${c.k}" class="${v.on ? '' : 'off'}">
@@ -758,12 +758,14 @@ function pLoad(st){
   pOpts = (st.opciones?.length ? st.opciones : [st]).map(o => pPick({ ...def, ...o, cursos: { ...def.cursos, ...o.cursos } }));
   pGo(0, { ...def, ...st, desc: { ...def.desc, ...st.desc } });
 }
+// no se puede repartir en más meses de los que dura el programa
+const pCobros = st => Math.max(1, Math.min(Math.round(st.cobros) || 1, Math.floor(st.meses) || 1));
 function pTotals(st){
   const profMes = P_CURSOS.reduce((t, c) => { const v = st.cursos[c.k]; return t + (v.on ? v.h * v.r : 0); }, 0);
   const prof = profMes * st.meses;
   const gan = st.gtipo === 'pct' ? prof * st.gan / 100 : st.gan;
   const neto = prof + gan, p = st.spct / 100;
-  const total = neto > 0 && p < 1 ? (neto + st.sfix * st.cobros) / (1 - p) : 0;
+  const total = neto > 0 && p < 1 ? (neto + st.sfix * pCobros(st)) / (1 - p) : 0;
   return { profMes, prof, gan, total, stripe: total - neto };
 }
 function pCalc(){
@@ -781,7 +783,7 @@ function pCalc(){
   $('#p-mes').textContent = st.meses > 0 ? `${money(total / st.meses, cur)} por mes · ${st.meses} meses` : '';
   $('#p-break').innerHTML = `<div><span>Profesores (${st.meses} meses)</span><strong>${money(prof, cur)}</strong></div>
     <div><span>Mi ganancia${st.gtipo === 'pct' ? ` (${st.gan}%)` : ''}</span><strong>${money(gan, cur)}</strong></div>
-    <div><span>Fee de Stripe (${st.spct}% + ${money(st.sfix, cur)} × ${st.cobros} cobro${st.cobros > 1 ? 's' : ''})</span><strong>${money(stripe, cur)}</strong></div>
+    <div><span>Fee de Stripe (${st.spct}% + ${money(st.sfix, cur)} × ${pCobros(st)} cobro${pCobros(st) > 1 ? 's' : ''})</span><strong>${money(stripe, cur)}</strong></div>
     <div style="border:0"><span><strong>Costo total</strong></span><strong>${money(total, cur)}</strong></div>`;
 }
 const pList = () => { try { return JSON.parse(localStorage.getItem(P_KEY)) || []; } catch { return []; } };
@@ -850,11 +852,12 @@ async function buildPropuesta(st){
   const varias = opcs.length > 1;
   const { meses, mesTxt, total, lista: cursos } = opcs[0];
   const clases = h => `${h} ${h === 1 ? 'clase' : 'clases'} al mes`;
-  const cuotas = o => {
-    if (!(o.cobros > 1)) return '';
-    const cuota = Math.round(o.total / o.cobros * 100) / 100, ultima = Math.round((o.total - cuota * (o.cobros - 1)) * 100) / 100;
-    return `Pagas en ${o.cobros} cuotas de ${money(cuota, st.mon)}${ultima !== cuota ? ` (la última de ${money(ultima, st.mon)})` : ''}`;
+  // partes iguales en los primeros meses; la última absorbe el redondeo
+  const pagos = o => {
+    const n = pCobros(o), cuota = Math.round(o.total / n * 100) / 100;
+    return Array.from({ length: n }, (_, i) => ({ mes: i + 1, monto: i < n - 1 ? cuota : Math.round((o.total - cuota * (n - 1)) * 100) / 100 }));
   };
+  const formaPago = o => { const p = pagos(o); return p.length === 1 ? `Forma de pago: un solo pago de ${money(o.total, st.mon)} en el primer mes.` : `Forma de pago: ${p.map(x => `mes ${x.mes}: ${money(x.monto, st.mon)}`).join('  |  ')}`; };
 
   doc.addImage(await logoData(), 'PNG', M, 14, 22, 22);
   font('bold', 16, INK); txt('EMN', M + 27, 22);
@@ -914,7 +917,7 @@ async function buildPropuesta(st){
         font('bold', 8.5, BRAND); txt(clases(f.v.h), R, y, { align: 'right' });
         y += Math.max(1, f.hs.length) * 4.5 + 2.5;
       }
-      const link = safeUrl(o.link), nota = cuotas(o);
+      const link = safeUrl(o.link);
       doc.setFillColor(...INK); doc.roundedRect(M, y, R - M, 28, 2.5, 2.5, 'F');
       font('bold', 8.5, [190, 193, 198]); txt(`INVERSIÓN PROPUESTA ${i + 1}`, M + 8, y + 8);
       font('bold', 19, WHITE); txt(money(o.total, st.mon), M + 8, y + 18);
@@ -924,8 +927,7 @@ async function buildPropuesta(st){
         font('bold', 9.5, WHITE); txt('RESERVAR ESTA', R - 34, y + 12.5, { align: 'center' });
         doc.link(R - 60, y + 6, 52, 10, { url: link });
       }
-      if (nota){ font('normal', 8.5, [190, 193, 198]); txt(nota, R - 8, y + 23, { align: 'right' }); }
-      y += 39;
+      y += 33; font('bold', 9, INK); para(formaPago(o), M, R - M, 4.6); y += 6;
     });
   }
 
@@ -938,8 +940,15 @@ async function buildPropuesta(st){
     font('normal', 9.5, [190, 193, 198]); txt(`Programa completo de ${mesTxt}`, M + 8, y + 30);
     font('bold', 12, WHITE); txt(`${money(total / meses, st.mon)} al mes`, R - 8, y + 18, { align: 'right' });
     font('normal', 9, [190, 193, 198]); txt('en promedio', R - 8, y + 23, { align: 'right' });
-    if (opcs[0].cobros > 1) txt(cuotas(opcs[0]), R - 8, y + 31, { align: 'right' });
     y += 49;
+
+    const plan = pagos(opcs[0]);
+    title('FORMA DE PAGO', 15 + plan.length * 6);
+    font('normal', 10, INK);
+    para(plan.length === 1 ? 'Un solo pago en el primer mes.' : `El costo total se abona en partes iguales durante los primeros ${plan.length} meses.`, M, R - M, 5);
+    y += 1;
+    for (const x of plan){ ensure(6); font('normal', 10, INK); txt(`Mes ${x.mes}`, M, y); font('bold', 10, INK); txt(money(x.monto, st.mon), R, y, { align: 'right' }); y += 6; }
+    y += 5;
   }
 
   title('LO QUE DICEN NUESTROS ALUMNOS', 30);
