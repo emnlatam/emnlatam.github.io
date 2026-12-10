@@ -102,7 +102,7 @@
         else out.push(p);
       });
     });
-    return out.join('\n\n');
+    return out.join('\n');
   }
 
   var core = { norm: norm, words: words, follow: follow, sections: sections, takes: takes };
@@ -319,7 +319,7 @@
   function closeEdit(keep) {
     if (keep) {
       Array.prototype.splice.apply(list, [editing, 1].concat(sections($('toma').value)));
-      $('texto').value = list.join('\n\n');
+      $('texto').value = list.join('\n');
       save(); refreshLink();
     }
     $('editor').hidden = true;

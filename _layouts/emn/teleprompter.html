@@ -40,8 +40,7 @@ select{ min-height:48px; padding:0 12px; border:1px solid var(--line); border-ra
 #progreso{ height:3px; background:var(--line); }
 #barra{ height:100%; background:var(--red); transition:width .25s; }
 #lector{ position:relative; flex:1; min-height:0; overflow-y:auto; padding:2vh 6vw 75vh; }
-#guion{ max-width:22em; margin:0 auto; text-align:center; font-weight:700; font-size:calc(var(--size) * clamp(1.8rem, 4.6vw, 3.2rem)); line-height:1.35; }
-#guion p{ margin-bottom:.9em; }
+#guion{ max-width:22em; margin:0 auto; text-align:center; font-weight:700; font-size:calc(var(--size) * clamp(1.5rem, 3.4vw, 2.5rem)); line-height:1.3; }
 #guion span.dicha{ color:var(--said); }
 #guion span.ahora{ text-decoration:underline; text-decoration-color:var(--red); text-decoration-thickness:.1em; text-underline-offset:.18em; }
 #editor{ position:absolute; inset:0 0 auto 0; z-index:1; display:flex; flex-direction:column; gap:12px; padding:max(16px,env(safe-area-inset-top)) 6vw 16px; background:#000; border-bottom:1px solid var(--line); color:var(--soft); }
@@ -60,6 +59,7 @@ select{ min-height:48px; padding:0 12px; border:1px solid var(--line); border-ra
 
 <main id="inicio">
   <h1>Teleprompter</h1>
+  <p>Versión 3: todo el guion seguido.</p>
   <p>Pega tu guion y se divide en tomas: lo que dices de corrido antes de hacer una pausa. Para cambiar un corte, da Enter donde quieras separar o borra el salto para unir.</p>
   <p id="aviso" hidden></p>
   <textarea id="texto" aria-label="Guion" placeholder="Pega aquí tu guion"></textarea>
