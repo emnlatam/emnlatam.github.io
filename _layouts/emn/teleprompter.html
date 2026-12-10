@@ -44,6 +44,9 @@ select{ min-height:48px; padding:0 12px; border:1px solid var(--line); border-ra
 #guion span{ transition:color .15s; }
 #guion span.dicha{ color:var(--said); }
 #guion span.ahora{ text-decoration:underline; text-decoration-color:var(--red); text-decoration-thickness:.1em; text-underline-offset:.18em; }
+#editor{ position:absolute; inset:0 0 auto 0; z-index:1; display:flex; flex-direction:column; gap:12px; padding:max(16px,env(safe-area-inset-top)) 6vw 16px; background:#000; border-bottom:1px solid var(--line); color:var(--soft); }
+#toma{ width:100%; height:32vh; padding:14px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); font:inherit; font-size:1.4rem; line-height:1.45; }
+#guardar{ background:var(--red); border-color:var(--red); color:#fff; }
 #fin{ margin-top:24px; text-align:center; color:var(--soft); font-size:1.2rem; }
 #controles{ display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; padding:10px; color:var(--soft); }
 #controles button{ padding:0 14px; }
@@ -57,7 +60,7 @@ select{ min-height:48px; padding:0 12px; border:1px solid var(--line); border-ra
 
 <main id="inicio">
   <h1>Teleprompter</h1>
-  <p>Pega tu guion. Cada párrafo separado por una línea en blanco es una sección. Las palabras que digas se ponen grises y, al terminar la sección, pasa a la siguiente.</p>
+  <p>Pega tu guion y se divide en tomas: lo que dices de corrido antes de hacer una pausa. Para cambiar un corte, da Enter donde quieras separar o borra el salto para unir.</p>
   <p id="aviso" hidden></p>
   <textarea id="texto" aria-label="Guion" placeholder="Pega aquí tu guion"></textarea>
   <div class="fila">
@@ -68,6 +71,7 @@ select{ min-height:48px; padding:0 12px; border:1px solid var(--line); border-ra
     </select>
     <span id="cuenta"></span>
   </div>
+  <button id="dividir" type="button" disabled>Dividir en tomas</button>
   <button id="empezar" type="button" disabled>Empezar a leer</button>
   <div class="fila">
     <a class="boton" id="whatsapp" target="_blank" rel="noopener" aria-disabled="true">Enviar enlace por WhatsApp</a>
@@ -82,12 +86,21 @@ select{ min-height:48px; padding:0 12px; border:1px solid var(--line); border-ra
     <div id="guion"></div>
     <p id="fin" hidden>Fin del guion</p>
   </div>
+  <div id="editor" hidden>
+    <textarea id="toma" aria-label="Texto de esta toma"></textarea>
+    <p>Enter separa en dos tomas.</p>
+    <div class="fila">
+      <button id="guardar" type="button">Guardar</button>
+      <button id="cancelar" type="button">Cancelar</button>
+    </div>
+  </div>
   <div id="controles">
     <button id="salir" type="button">Salir</button>
     <button id="anterior" type="button">Anterior</button>
     <button id="reiniciar" type="button">Repetir</button>
     <span id="numero"></span>
     <button id="siguiente" type="button">Siguiente</button>
+    <button id="editar" type="button">Editar</button>
     <button id="menos" type="button" aria-label="Letra más pequeña">A−</button>
     <button id="mas" type="button" aria-label="Letra más grande">A+</button>
     <button id="mic" type="button">Micrófono</button>

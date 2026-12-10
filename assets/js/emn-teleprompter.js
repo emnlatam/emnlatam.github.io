@@ -66,26 +66,43 @@
     return { pos: pos, used: i };
   }
 
-  // Un párrafo (línea en blanco) = una sección. Los párrafos largos se cortan por frases.
-  function sections(text, max) {
-    max = max || 40;
-    var out = [];
-    String(text).replace(/\r/g, '').split(/\n\s*\n/).forEach(function (par) {
-      par = par.replace(/\s+/g, ' ').trim();
-      if (!par) return;
-      var chunk = [];
-      (par.match(/[^.!?…]+[.!?…]*["”»)]*\s*/g) || [par]).forEach(function (sentence) {
-        var w = sentence.trim().split(' ').filter(Boolean);
-        if (chunk.length && chunk.length + w.length > max) { out.push(chunk.join(' ')); chunk = []; }
-        chunk = chunk.concat(w);
-        while (chunk.length > max * 1.5) out.push(chunk.splice(0, max).join(' '));
-      });
-      if (chunk.length) out.push(chunk.join(' '));
-    });
-    return out;
+  // Cada línea es una toma: lo que se dice de corrido. Las líneas en blanco no cuentan.
+  function sections(text) {
+    return String(text).split(/\r?\n/).map(function (l) { return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
   }
 
-  var core = { norm: norm, words: words, follow: follow, sections: sections };
+  function count(s) { return s.split(' ').length; }
+
+  // Propone las tomas: corta por frases, junta las muy cortas y parte las muy largas por sus comas.
+  function takes(text) {
+    var out = [];
+    sections(text).forEach(function (line) {
+      var parts = [];
+      (line.match(/.+?(?:[.!?…]+["”»)]*(?=\s|$)|$)/g) || [line]).forEach(function (sentence) {
+        sentence = sentence.trim();
+        if (!sentence) return;
+        if (count(sentence) <= 28) { parts.push(sentence); return; }
+        var group = '';
+        sentence.split(/(?<=[,;:])\s+/).forEach(function (clause) {
+          if (group && count(group + ' ' + clause) > 22) { parts.push(group); group = ''; }
+          group = group ? group + ' ' + clause : clause;
+          var w = group.split(' ');
+          while (w.length > 34) parts.push(w.splice(0, 22).join(' '));
+          group = w.join(' ');
+        });
+        if (group) parts.push(group);
+      });
+      var first = out.length;
+      parts.forEach(function (p) {
+        var last = out.length - 1;
+        if (last >= first && (count(out[last]) < 8 || count(p) < 5) && count(out[last] + ' ' + p) <= 28) out[last] += ' ' + p;
+        else out.push(p);
+      });
+    });
+    return out.join('\n\n');
+  }
+
+  var core = { norm: norm, words: words, follow: follow, sections: sections, takes: takes };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
 
   /* ---------- Página ---------- */
@@ -130,12 +147,13 @@
   var linkJob = 0;
   function refreshLink() {
     var text = $('texto').value.trim(), job = ++linkJob;
-    var count = sections(text).length;
-    $('empezar').disabled = !count;
-    $('whatsapp').setAttribute('aria-disabled', String(!count));
-    $('copiar').disabled = !count;
-    $('cuenta').textContent = count ? count + (count === 1 ? ' sección' : ' secciones') : '';
-    if (!count) { link = ''; $('whatsapp').removeAttribute('href'); return; }
+    var total = sections(text).length;
+    $('empezar').disabled = !total;
+    $('whatsapp').setAttribute('aria-disabled', String(!total));
+    $('copiar').disabled = !total;
+    $('dividir').disabled = !total;
+    $('cuenta').textContent = total ? total + (total === 1 ? ' toma' : ' tomas') : '';
+    if (!total) { link = ''; $('whatsapp').removeAttribute('href'); return; }
     encode(text).then(function (code) {
       if (job !== linkJob) return;
       link = location.origin + location.pathname + '#l=' + $('idioma').value + '&g=' + code;
@@ -294,6 +312,34 @@
     resume();
   }
 
+  function split() {
+    $('texto').value = takes($('texto').value);
+    save(); refreshLink();
+  }
+
+  /* Corregir la toma en pantalla. Un Enter la parte en dos; si queda vacía, se borra. */
+  var wasRunning = false;
+  function edit() {
+    wasRunning = running;
+    stop();
+    micState('En pausa. Toca para seguir', false);
+    $('toma').value = list[at];
+    $('editor').hidden = false;
+    $('toma').focus();
+  }
+  function closeEdit(keep) {
+    if (keep) {
+      Array.prototype.splice.apply(list, [at, 1].concat(sections($('toma').value)));
+      $('texto').value = list.join('\n\n');
+      save(); refreshLink();
+    }
+    $('editor').hidden = true;
+    if (!list.length) { back(); return; }
+    session = null;
+    show(at);
+    if (wasRunning) resume();
+  }
+
   function back() {
     stop();
     if (lock) { lock.release().catch(function () {}); lock = null; }
@@ -334,6 +380,16 @@
         .then(function () { setTimeout(function () { $('copiar').textContent = 'Copiar enlace'; }, 2000); });
     };
     $('salir').onclick = back;
+    $('dividir').onclick = split;
+    // Al pegar un guion nuevo se proponen las tomas; después manda lo que escribas.
+    $('texto').addEventListener('paste', function () {
+      var box = $('texto');
+      var replaces = !box.value.trim() || (box.selectionStart === 0 && box.selectionEnd === box.value.length);
+      if (replaces) setTimeout(split, 0);
+    });
+    $('editar').onclick = edit;
+    $('guardar').onclick = function () { closeEdit(true); };
+    $('cancelar').onclick = function () { closeEdit(false); };
     $('anterior').onclick = function () { go(at - 1); };
     $('reiniciar').onclick = function () { go(at); };
     $('siguiente').onclick = function () { forget(); advance(); };
@@ -343,7 +399,7 @@
       if (running) { stop(); micState('En pausa. Toca para seguir', false); } else resume();
     };
     document.addEventListener('keydown', function (e) {
-      if ($('escena').hidden) return;
+      if ($('escena').hidden || !$('editor').hidden) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); forget(); advance(); }
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(at - 1); }
     });
