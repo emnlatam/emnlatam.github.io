@@ -173,10 +173,10 @@
 </section><!--@/CAL-->
 
 <div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
-<section style="flex: 1; border: 1px solid #e3e5ea; border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<!--@TAREAS--><section style="flex: 1; border: 1px solid #e3e5ea; border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
 <h2 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; font-size: 24px; color: #C8102E">Tareas pendientes</h2>
-<span style="background: #FDE8EB; color: #8F0B20; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 3px 11px">{{tasksCount}}</span>
+<div style="display: flex; align-items: center; gap: 10px"><span style="background: #FDE8EB; color: #8F0B20; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 3px 11px">{{tasksCount}}</span>{{tareaAdd}}</div>
 </div>
 <div style="color: #5b6070; font-size: 14px; padding: 6px 0">{{tasksEmpty}}</div>
 <sc-for list="{{tasks}}" as="t" hint-placeholder-count="4">
@@ -185,7 +185,7 @@
 <div style="flex: 1; min-width: 0"><div style="font-weight: 600; font-size: 14.5px">{{t.title}}</div><div style="font-size: 12.5px; color: #5b6070">{{t.meta}}</div></div>
 </div>
 </sc-for>
-</section>
+</section><!--@/TAREAS-->
 
 </div>
 </div>
@@ -602,7 +602,8 @@ function profTpl(){
     '<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">{{picker}}{{driveBtn}}</div></div>' +
   '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px">' +
     '<sc-for list="{{statBoxes}}" as="b"><div class="st-box" style="border: 1px solid #e3e5ea; border-radius: 14px; padding: 12px 18px"><div style="font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: #5b6070; font-weight: 600">{{b.label}}</div><div style="' + serif + ' font-size: 22px; font-weight: 600; margin-top: 2px">{{b.value}}</div><div style="font-size: 12px; color: #5b6070; margin-top: 2px">{{b.sub}}</div></div></sc-for></div>' +
-  '<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">' + tplPart('CAL') + '</div>' +
+  '<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">' + tplPart('CAL') +
+    '<div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column">' + tplPart('TAREAS') + '</div></div>' +
   '{{retoCard}}' +
   '<section style="' + card + '"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px"><div><h2 style="' + h2 + '">Actividad · {{alNombre}}</h2><p style="margin: 2px 0 0; color: #5b6070; font-size: 13px">Horas de práctica por herramienta, semana a semana.</p></div>' +
     '<div style="display: flex; align-items: center; gap: 10px"><button type="button" data-act="actprev" aria-label="Semana anterior" style="' + arrow + '">‹</button><span style="font-size: 14px; font-weight: 600; min-width: 130px; text-align: center">{{actLabel}}</span><button type="button" data-act="actnext" aria-label="Semana siguiente" style="' + arrow + '">›</button></div></div>' +
@@ -743,6 +744,7 @@ function getData(){
     nombre: esc(first), sub: esc(sub), ringDash: (rutaPct * 157.1 / 100).toFixed(1), ...ringClips(rutaPct), ringDeg: (rutaPct * 3.6).toFixed(1), rutaPct, rutaNote, picker,
     proxClase, tareasTxt: pendientes + ' por entregar', mockTxt, rachaNum: racha, rachaUnit: racha === 1 ? 'semana seguida' : 'semanas seguidas', rachaOff: rc.banco, insignias: S.demo ? '<img src="' + emnDemo.insignia + '" width="56" height="56" alt="Insignia de ' + emnDemo.nombre + '" style="display: block">' : emnDaily.badgesInline(rc.cumplidas || 0), offBanner,
     monthTitle: MESES[S.vm] + ' ' + S.vy, legend: S.legendOpen ? legend : [], legendBtn, cells,
+    tareaAdd: puedeDejarTareas() ? '<button type="button" data-act="tarea-add" aria-label="Dejar una tarea" title="Dejar una tarea" style="width: 40px; height: 40px; border-radius: 50%; border: 0; background: #C8102E; color: #fff; font-size: 24px; line-height: 1; padding: 0">+</button>' : '',
     tasks, tasksCount: pendientes, tasksEmpty: tasks.length ? '' : (vistaAlumno ? 'No tienes tareas pendientes.' : 'Este alumno no tiene tareas.'),
     metaTxt: metaH + ' h', metaPct: Math.min(100, Math.round(wk / (metaH * 3600) * 100)), horasTxt: horas + ' h',
     semanasOff: S.isAdmin || S.isProf ? '' : '<div style="font-size: 13px; color: #5b6070">Semanas off: <b style="color: #C8102E">' + rc.banco + '</b></div>',
@@ -799,6 +801,45 @@ function profsHtml(){
   return '<div style="border-top: 1px solid #eceef2; padding-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13.5px; color: #5b6070">' +
     '<span style="font-weight: 700; color: #1a1a1d">Tus profesores</span>' +
     filas.map(([c, p]) => '<span>' + esc(c) + ' · dictado por <b style="color: #1a1a1d">' + esc(p) + '</b></span>').join('') + '</div>';
+}
+
+// ===== Tareas: el profesor o admin las deja desde el + de la tarjeta (se guardan igual que en /calendario) =====
+// Solo en el perfil de un alumno; el alumno nunca ve el botón. La base ya limita la escritura en `alumnos` al personal.
+const puedeDejarTareas = () => (S.isAdmin || S.isProf) && S.target !== S.me && !!S.resumen?.alumno?.id;
+function nuevaTarea(){
+  if(!puedeDejarTareas()) return;
+  const al = S.resumen.alumno, sid = S.target;
+  let cursos = (al.cursos || []).concat('Tutoring').filter((c, i, l) => l.indexOf(c) === i);
+  if(S.viewProf) cursos = cursos.filter(c => normProf(al.profes_curso?.[c]) === S.viewProf).concat(cursos.filter(c => normProf(al.profes_curso?.[c]) !== S.viewProf));   // primero los del profesor
+  const over = document.createElement('div');
+  over.className = 'rt-over';
+  const campo = 'font-family: Inter, system-ui, sans-serif; font-size: 16px; color: #1a1a1d; border: 1.5px solid #d5d8df; border-radius: 12px; padding: 10px 12px; width: 100%; box-sizing: border-box; background: #fff';
+  over.innerHTML = '<form class="rt-box" role="dialog" aria-modal="true" aria-label="Nueva tarea"><h2>Nueva tarea · ' + esc(al.nombre || '') + '</h2>' +
+    '<select name="curso" aria-label="Curso" style="' + campo + '">' + cursos.map(c => '<option>' + esc(c) + '</option>').join('') + '</select>' +
+    '<textarea name="texto" rows="4" required aria-label="Tarea" placeholder="Escribe la tarea (puedes pegar un link)" style="' + campo + '; resize: vertical"></textarea>' +
+    '<div class="rt-row" style="justify-content: flex-end"><button type="button" class="rt-x">Cancelar</button><button type="submit" class="rt-go">Dejar tarea</button></div></form>';
+  document.body.appendChild(over);
+  const form = over.querySelector('form');
+  form.texto.focus();
+  over.querySelector('.rt-x').onclick = () => over.remove();
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const texto = form.texto.value.trim(), btn = form.querySelector('.rt-go');
+    if(!texto) return;
+    btn.disabled = true;
+    // Se relee la ficha antes de escribir para no pisar cambios hechos desde otro lado.
+    const r = await emnSupabase.from('alumnos').select('datos').eq('id', al.id).single();
+    const list = r.error ? null : [...(r.data.datos?._tareas || []), { id: crypto.randomUUID(), curso: form.curso.value, texto, hecha: false }];
+    const w = list && await emnSupabase.from('alumnos').update({ datos: { ...(r.data.datos || {}), _tareas: list } }).eq('id', al.id).select('id');
+    if(!w || w.error || !w.data?.length){
+      console.error('tarea', r.error || w?.error);
+      btn.disabled = false;
+      return emnAlert('No se pudo guardar la tarea.');
+    }
+    over.remove();
+    [S.resumen, S.allRes?.[sid]].forEach(x => { if(x?.alumno?.id === al.id) x.alumno.tareas = list; });
+    paint();
+  };
 }
 
 // ===== Renderizador minimo: sc-for / sc-if / {{ruta}} =====
@@ -895,6 +936,7 @@ emnInit().then(async () => {
       });
       return;
     }
+    if(act === 'tarea-add'){ nuevaTarea(); return; }
     if(act === 'tarea'){
       if(!(S.target === S.me && !S.isAdmin && !S.isProf)) return;   // solo el alumno marca las suyas
       const tl = S.resumen?.alumno?.tareas || [];
