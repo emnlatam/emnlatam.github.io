@@ -51,14 +51,14 @@
     for(let w = 1; w <= 6; w++) [58, 52, 61, 55, 50].forEach((min, i) => sumar(add(lunes, -7 * w + i), min));
     [55, 50, 58, 47].forEach((min, i) => sumar(add(lunes, i), min));
 
-    // Práctica diaria completa de lunes a jueves.
+    // Práctica diaria completa de lunes a miércoles; hoy (jueves) solo falta un dictado (Melodía · Audio).
     const done = [];
     for(let i = 0; i < 4; i++){
       ['lectura', 'audio'].forEach(modo => ['melodia', 'ritmo', 'armonia'].forEach(area =>
-        done.push({ fecha: ymd(add(lunes, i)), modo, area, resultado: 'bien' })));
+        { if(!(i === 3 && modo === 'audio' && area === 'melodia')) done.push({ fecha: ymd(add(lunes, i)), modo, area, resultado: 'bien' }); }));
     }
     const inicio = ymd(add(lunes, -42));
-    const cfg = { desde_lectura: inicio, desde_audio: inicio, nivel_melodia: 3, nivel_ritmo: 3, nivel_armonia: 3 };
+    const cfg = { desde_lectura: inicio, desde_audio: inicio, nivel_melodia: 1, nivel_ritmo: 1, nivel_armonia: 1 };
 
     const tarea = (id, curso, texto) => ({ id, curso, texto, hecha: false });
     const tareas = [

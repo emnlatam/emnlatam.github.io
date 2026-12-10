@@ -49,7 +49,7 @@
   }
 
   async function load(sid){
-    D.sid = sid; D.cfg = null; D.done = []; D.metas = []; D.error = ''; D.urls = {};
+    D.sid = sid; D.cfg = null; D.done = []; D.metas = []; D.error = ''; D.urls = {}; D.demo = false;
     const mt = await emnSupabase.from('practica_meta').select('desde,horas').eq('student_id', sid);
     if(mt.error) console.error('practica_meta', mt.error); else D.metas = mt.data;
     const c = await emnSupabase.from('practica_config').select('*').eq('student_id', sid).maybeSingle();
@@ -64,7 +64,7 @@
   }
 
   // Alumno ficticio para videos (emn-demo.js): llena la tarjeta sin tocar la base.
-  function demo(sid, cfg, done){ D.sid = sid; D.cfg = cfg; D.done = done; D.metas = []; D.error = ''; D.urls = {}; }
+  function demo(sid, cfg, done){ D.sid = sid; D.cfg = cfg; D.done = done; D.metas = []; D.error = ''; D.urls = {}; D.demo = true; }
 
   // Lo que no se hizo entre `min` y `max` (ambos incluidos), lo más antiguo primero.
   function faltan(min, max){
@@ -328,7 +328,8 @@
       if(e.origin !== location.origin || e.source !== frame.contentWindow || e.data?.emnReto !== 1 || finished) return;
       finished = true;
       const row = { fecha: item.fecha, modo: item.modo, area: item.area, aciertos: e.data.aciertos ?? null, total: e.data.total ?? null, nivel, seed, clef, audio_path: null };
-      if(!test){
+      if(D.demo && !test) D.done.push(row);   // alumno ficticio: se marca en pantalla, no se guarda nada
+      else if(!test){
         const fail = (err, msg) => { console.error(err); finished = false; frame.contentWindow.postMessage({ emnRetoRetry: 1 }, location.origin); emnAlert(msg); };
         const blob = e.data.audio;
         if(blob instanceof Blob){
@@ -351,7 +352,7 @@
 
   // ---------- animaciones ----------
   function celebrate(row, test){
-    if(!ANIMACIONES) return;
+    if(!ANIMACIONES && !D.demo) return;   // con el alumno ficticio sí salen, para el video
     const left = test ? 1 : pendientes(D.ctx.today).length;
     const badge = null;   // los badges ahora son por semanas cumplidas, no por ejercicios
     const fx = document.createElement('div');
@@ -365,7 +366,7 @@
     const score = row.total ? row.aciertos + ' de ' + row.total + ' acordes' : '';
     html += '<div class="msg">' + (badge
       ? medal(badge[0], 96) + '<strong>¡Nuevo badge!</strong>' + badge[1] + ' · ' + badge[0] + ' ejercicios'
-      : !left ? '<strong>¡Estás al día!</strong>Completaste todos tus retos 🎉'
+      : !left ? '<strong>¡Bien hecho!</strong>Completaste todos tus retos 🎉'
       : '<strong>¡Bien hecho!</strong>' + (score || (test ? 'Prueba: no se guarda' : left + ' por hacer'))) + '</div>';
     fx.innerHTML = html;
     document.body.appendChild(fx);
