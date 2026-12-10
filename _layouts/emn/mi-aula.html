@@ -149,7 +149,7 @@
 <div style="{{day.cellStyle}}">
 <div class="day-top" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; min-height: 28px">
 <span style="{{day.numStyle}}">{{day.n}}</span>
-<div class="day-btns" style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div class="day-btns" style="display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px">
 <sc-if value="{{day.hasLink}}" hint-placeholder-val="{{ true }}">
 <a href="{{day.link}}" target="_blank" rel="noopener" aria-label="{{day.btnLabel}}" style="{{day.btnStyle}}text-decoration:none;">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l7-4v12l-7-4z"/></svg>
@@ -345,7 +345,7 @@ function ssArrowHtml(){
   return '<span style="position: relative; display: inline-flex"><button type="button" data-act="ssmenu" aria-label="Más opciones de SingSync" aria-expanded="' + (S.ssMenu ? 'true' : 'false') + '" style="background: #ffffff; color: #C8102E; border: 1.5px solid #C8102E; border-radius: 999px; width: 30px; height: 30px; padding: 0; font-size: 12px; line-height: 1; cursor: pointer">' + (S.ssMenu ? '▴' : '▾') + '</button>' +
     (S.ssMenu ? '<span style="position: absolute; top: 36px; right: 0; left: auto; z-index: 20; background: #ffffff; border: 1px solid #d5d8df; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 6px; min-width: 190px"><button type="button" data-act="ssinstant" style="display: block; width: 100%; text-align: left; white-space: nowrap; background: none; border: 0; border-radius: 8px; padding: 10px 12px; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; color: #1a1a1d; cursor: pointer">' + (S.ssBusy ? 'Creando…' : '🔗 Link instantáneo') + '</button></span>' : '') + '</span>';
 }
-// Botón redondo de SingSync para cada clase de un día, debajo del de videollamada (relleno oscuro = sala abierta ahora).
+// Botón redondo de SingSync para cada clase de un día, al costado del de videollamada (relleno oscuro = sala abierta ahora).
 function singsyncBtns(list, past){
   const now = Date.now();
   return list.filter(e => e.id).map(e => {
@@ -744,7 +744,7 @@ function getData(){
   return {
     singsyncHref: esc(singsyncHref(now)), ssArrow: ssArrowHtml(), fxBar: fxBarHtml(), fxBg: fxBgHtml(),
     nombre: esc(first), sub: esc(sub), ringDash: (rutaPct * 157.1 / 100).toFixed(1), ...ringClips(rutaPct), ringDeg: (rutaPct * 3.6).toFixed(1), rutaPct, rutaNote, picker,
-    proxClase, tareasTxt: pendientes + ' por entregar', mockTxt, rachaNum: racha, rachaUnit: racha === 1 ? 'semana seguida' : 'semanas seguidas', rachaOff: rc.banco, insignias: emnDaily.badgesInline(rc.cumplidas || 0), offBanner,
+    proxClase, tareasTxt: pendientes + ' por entregar', mockTxt, rachaNum: racha, rachaUnit: racha === 1 ? 'semana seguida' : 'semanas seguidas', rachaOff: rc.banco, insignias: S.demo ? '<img src="' + emnDemo.insignia + '" width="56" height="56" alt="Insignia de ' + emnDemo.nombre + '" style="display: block">' : emnDaily.badgesInline(rc.cumplidas || 0), offBanner,
     monthTitle: MESES[S.vm] + ' ' + S.vy, legend: S.legendOpen ? legend : [], legendBtn, cells,
     tasks, tasksCount: pendientes, tasksEmpty: tasks.length ? '' : (vistaAlumno ? 'No tienes tareas pendientes.' : 'Este alumno no tiene tareas.'),
     metaTxt: metaH + ' h', metaPct: Math.min(100, Math.round(wk / (metaH * 3600) * 100)), horasTxt: horas + ' h',

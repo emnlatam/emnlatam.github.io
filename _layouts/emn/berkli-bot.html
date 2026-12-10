@@ -179,7 +179,7 @@ async function ask(question){
 }
 
 emnInit().then(async () => {
-  if(emnStudentProfile?.role !== 'admin'){ $('#soon').hidden = false; return; }   // admins only for now
+  if(emnStudentProfile?.role !== 'admin' && emnStudentProfile?._viewAs !== 'student'){ $('#soon').hidden = false; return; }   // admins only for now (also in "Estudiante" mode)
   if(!emnSession){ $('#gate').hidden = false; return; }
   $('#app').hidden = false;
   $('#ask').addEventListener('submit', (e) => {

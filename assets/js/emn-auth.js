@@ -462,8 +462,8 @@ function emnInjectAskBerklee(st){
   const nav = document.querySelector('.emn-nav');
   if(!nav) return;
   const path = location.pathname.replace(/\/$/, '');
-  // Admins only for now: everyone else sees it as "Pronto" (not clickable).
-  if(st.role !== 'admin'){
+  // Admins only for now (also an admin in "Estudiante" mode, the demo student): everyone else sees "Pronto".
+  if(st.role !== 'admin' && !(st.admin && st.role === 'student')){
     const s = document.createElement('span');
     s.setAttribute('data-emn-inj', '');
     s.className = 'emn-nav__link emn-nav__link--soon';
@@ -556,6 +556,7 @@ function emnNavFromCache(){
 function emnNavSave(st){ try{ localStorage.setItem(EMN_NAV_KEY, JSON.stringify(st)); }catch(e){} }
 
 function emnRenderNav(st){
+  if(st.admin && st.role === 'student') st = { ...st, name: 'Dany Zare' };   // "Estudiante" mode = demo student (emn-demo.js)
   const aula = emnAulaMode(st);
   const key = JSON.stringify({ ...st, aula });
   if(key === emnNavDrawn) return;

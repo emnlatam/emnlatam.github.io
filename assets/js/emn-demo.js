@@ -2,7 +2,7 @@
  * © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
  * Proprietary software, not open source. See /LICENSE.txt.
  *
- * Alumno FICTICIO para grabar videos: "Daniel Dávila". Aparece en Mi Aula cuando un admin
+ * Alumno FICTICIO para grabar videos: "Dany Zare". Aparece en Mi Aula cuando un admin
  * elige "Estudiante" en el menú de rol del header. Todo vive en la página: no lee ni escribe en la base.
  * Para quitarlo: borrar este archivo y las líneas con "emnDemo" / "S.demo" en mi-aula.html.
  */
@@ -78,12 +78,12 @@
 
     return {
       resumen: {
-        alumno: { nombre: 'Daniel Dávila', instrumento: 'Guitarra', pais: 'Peru', cursos: CURSOS.slice(), tareas, profes_curso: {}, drive_link: 'https://drive.google.com/' },
+        alumno: { nombre: 'Dany Zare', instrumento: 'Guitarra', pais: 'Peru', cursos: CURSOS.slice(), tareas, profes_curso: {}, drive_link: 'https://drive.google.com/' },
         clases, mock: [{ fecha: ymd(mk), hora: 10 }], puntajes
       },
       practice, career, cfg, done
     };
   }
 
-  window.emnDemo = { nombre: 'Daniel Dávila', now, datos };
+  window.emnDemo = { nombre: 'Dany Zare', insignia: '/assets/img/badges/insigniaDany.png', now, datos };
 })();
