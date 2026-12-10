@@ -88,6 +88,14 @@
     return '<div class="rt-time' + (r < 120 ? ' urg' : '') + '">⏳ Te quedan ' + (h ? h + ' h ' : '') + m + ' min para completar los de hoy (hasta las 11:59 p.m.)</div>';
   };
 
+  // Versión corta para la franja de la tarjeta, al costado del título.
+  const tiempoCorto = () => {
+    const r = D.ctx.restante;
+    if(typeof r !== 'number') return '<span class="rt-left">⏳ Tienes hasta las 11:59 p.m. para los de hoy</span>';
+    const h = Math.floor(r / 60), m = r % 60;
+    return '<span class="rt-left' + (r < 120 ? ' urg' : '') + '">⏳ Te quedan ' + (h ? h + ' h ' : '') + m + ' min para completar los de hoy</span>';
+  };
+
   // ---------- estilos ----------
   const css = document.createElement('style');
   css.textContent = `
@@ -113,6 +121,9 @@
   .rt-d i.mar{ background:#FBDDE1; color:#6E0A1A; }
   .rt-d i.fail{ background:#1a1a1d; color:#fff; }
   .rt-card.mini{ padding:10px 16px; gap:8px; }
+  .rt-left{ color:#6E0A1A; font-size:12.5px; font-weight:600; }
+  .rt-left.urg{ background:#1a1a1d; color:#fff; border-radius:999px; padding:4px 10px; }
+  .rt-end{ display:flex; align-items:center; gap:16px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; }
   .rt-wk.mini{ grid-template-columns:repeat(5,36px); gap:8px; }
   .rt-wk.mini .rt-d{ gap:2px; font-size:11px; }
   .rt-wk.mini i{ width:30px; font-size:13px; }
@@ -243,7 +254,7 @@
       if(!mine.length) return '';
       return '<div class="rt-todo"><div><b>' + ic + ' ' + at + ' · ' + mt + '</b><div class="rt-sub">' +
         (mine.length === 1 ? (mine[0].fecha === today ? 'El de hoy' : 'Pendiente del ' + corto(mine[0].fecha)) : mine.length + ' pendientes, desde el ' + corto(mine[0].fecha)) +
-        '</div></div><button type="button" class="rt-go" data-act="rt-do" data-m="' + m + '" data-a="' + a + '">Hacer</button></div>';
+        '</div></div><button type="button" class="rt-go" data-act="rt-do" data-m="' + m + '" data-a="' + a + '">Completar</button></div>';
     }).join('')).join('');
   }
   function metaHtml(today){
@@ -278,8 +289,10 @@
     const empezo = activo && MODOS.some(([m]) => desdeDe(m) && desdeDe(m) <= today);
     const body = !activo ? '<div class="rt-sub">Tu profesor aún no activó tu práctica diaria.</div>'
       : (inicio ? '<div class="rt-sub">' + inicio + '.</div>' : '') +
-        (empezo ? (ctx.own ? listaHtml(today) : '<div class="rt-sub">' + pendientes(today).length + ' ejercicios pendientes.</div>') : '');
-    return '<section class="rt-card mini"><div class="rt-head"><h2>Práctica diaria</h2>' + (empezo ? semanaHtml(today, true) : '') + '</div>' + body + '</section>';
+        (empezo && !ctx.own ? '<div class="rt-sub">' + pendientes(today).length + ' ejercicios pendientes.</div>' : '');
+    const falta = empezo && ctx.own && pendientes(today).length;
+    return '<section class="rt-card mini"><div class="rt-head"><h2>Práctica diaria</h2>' + (falta ? tiempoCorto() : '') +
+      (empezo ? '<div class="rt-end">' + semanaHtml(today, true) + (falta ? '<button type="button" class="rt-go" data-act="rt-hoy">Completar</button>' : '') + '</div>' : '') + '</div>' + body + '</section>';
   }
 
   // ---------- guardar cambios del profesor / admin ----------
