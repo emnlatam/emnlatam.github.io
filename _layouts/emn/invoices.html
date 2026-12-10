@@ -852,12 +852,6 @@ async function buildPropuesta(st){
   const varias = opcs.length > 1;
   const { meses, mesTxt, total, lista: cursos } = opcs[0];
   const clases = h => `${h} ${h === 1 ? 'clase' : 'clases'} al mes`;
-  // partes iguales en los primeros meses; la última absorbe el redondeo
-  const pagos = o => {
-    const n = pCobros(o), cuota = Math.round(o.total / n * 100) / 100;
-    return Array.from({ length: n }, (_, i) => ({ mes: i + 1, monto: i < n - 1 ? cuota : Math.round((o.total - cuota * (n - 1)) * 100) / 100 }));
-  };
-
   doc.addImage(await logoData(), 'PNG', M, 14, 22, 22);
   font('bold', 16, INK); txt('EMN', M + 27, 22);
   font('normal', 9, GRAY); txt('Escuela de Música y Negocios', M + 27, 27.5); txt('admisiones@emnlatam.com  |  +51 986 658 866', M + 27, 32.5);
@@ -942,18 +936,13 @@ async function buildPropuesta(st){
     y += 49;
   }
 
-  /* forma de pago: una sola vez; los meses de pago son los mismos para todas las propuestas */
+  /* forma de pago: una sola frase para todas las propuestas, sin montos */
   {
-    const planes = opcs.map(pagos), n = Math.max(...planes.map(p => p.length));
-    const filas = varias
-      ? planes.map((p, i) => [`Propuesta ${i + 1}`, p.map(x => money(x.monto, st.mon)).join(' + ')])
-      : planes[0].map(x => [`Mes ${x.mes}`, money(x.monto, st.mon)]);
-    title('FORMA DE PAGO', 15 + filas.length * 6);
+    const n = Math.max(...opcs.map(pCobros));
+    title('FORMA DE PAGO', 15);
     font('normal', 10, INK);
-    para(n === 1 ? 'Un solo pago en el primer mes.' : `El costo total se abona en partes iguales durante los primeros ${n} meses.`, M, R - M, 5);
-    y += 1;
-    for (const [k, v] of filas){ ensure(6); font('normal', 10, INK); txt(k, M, y); font('bold', 10, INK); txt(v, R, y, { align: 'right' }); y += 6; }
-    y += 5;
+    para(n === 1 ? 'El pago se realiza en un solo abono durante el primer mes.' : `El pago se realiza durante los primeros ${n} meses.`, M, R - M, 5);
+    y += 6;
   }
 
   title('LO QUE DICEN NUESTROS ALUMNOS', 30);
