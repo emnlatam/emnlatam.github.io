@@ -85,5 +85,5 @@
     };
   }
 
-  window.emnDemo = { nombre: 'Dany Zare', insignia: '/assets/img/badges/insigniaDany.png', now, datos };
+  window.emnDemo = { nombre: 'Dany Zare', insignia: '/assets/img/badges/insigniaDany.png?v=2', now, datos };
 })();
