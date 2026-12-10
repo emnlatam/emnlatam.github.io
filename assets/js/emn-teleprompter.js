@@ -258,43 +258,79 @@
     }
   }
 
-  /* Micrófono: Safari corta la escucha cada cierto rato, así que se vuelve a abrir solo. */
+  /*
+   * Micrófono: Safari corta la escucha cada cierto rato, así que se vuelve a abrir solo, con el mismo
+   * reconocedor (uno nuevo cada vez hace que el iPad pida permiso otra vez). Si se corta enseguida y sin
+   * oír nada varias veces seguidas, se detiene y explica qué revisar, en vez de reintentar sin fin.
+   */
+  var MAX_FAILS = 4, fails = 0, again = null, startedAt = 0, heardAny = false, lastError = '';
+
   function micState(text, on) {
     $('mic').textContent = text;
     $('mic').classList.toggle('activo', !!on);
   }
+  function help(text) {
+    $('ayuda').textContent = text || '';
+    $('ayuda').hidden = !text;
+  }
+
+  function giveUp(code) {
+    stop();
+    micState('Reintentar', false);
+    help('El micrófono no logra escuchar (' + (code || 'se corta solo') + '). En el iPad: abre el enlace en Safari, ' +
+      'toca "aA" en la barra de direcciones > Ajustes del sitio web > Micrófono: Permitir, y activa Ajustes > General > ' +
+      'Teclado > Activar Dictado. Mientras tanto puedes avanzar con las flechas.');
+  }
+
+  function retry(ms) {
+    clearTimeout(again);
+    again = setTimeout(listen, ms);
+  }
+
+  function create() {
+    var r = new Recognition();
+    r.continuous = true;
+    r.interimResults = true;
+    r.onstart = function () { micState('Escuchando', true); };
+    r.onresult = function (e) { heardAny = true; fails = 0; onResult(e); };
+    r.onerror = function (e) {
+      lastError = e.error;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') giveUp(e.error);
+    };
+    r.onend = function () {
+      listening = false;
+      if (!running) return;
+      if (heardAny || Date.now() - startedAt > 3000) fails = 0; else fails++;
+      if (fails >= MAX_FAILS) { giveUp(lastError); return; }
+      retry(250 + fails * 600);
+    };
+    return r;
+  }
 
   function listen() {
     if (!Recognition || !running || listening) return;
-    rec = new Recognition();
+    if (!rec) rec = create();
     rec.lang = $('idioma').value;
-    rec.continuous = true;
-    rec.interimResults = true;
     session = { base: {}, skip: {}, count: {} };
-    rec.onstart = function () { micState('Escuchando', true); };
-    rec.onresult = onResult;
-    rec.onerror = function (e) {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        running = false;
-        micState('Micrófono bloqueado. Actívalo y toca aquí', false);
-      }
-    };
-    rec.onend = function () {
-      listening = false;
-      if (running) { micState('Reconectando', false); setTimeout(listen, 30); }
-    };
-    try { rec.start(); listening = true; } catch (e) { setTimeout(listen, 500); }
+    startedAt = Date.now(); heardAny = false; lastError = '';
+    try { rec.start(); listening = true; } catch (e) {
+      if (++fails >= MAX_FAILS) giveUp(e.name); else retry(500);
+    }
   }
 
   function stop() {
     running = false;
-    if (rec) { rec.onend = null; rec.onresult = null; try { rec.abort(); } catch (e) {} }
+    clearTimeout(again);
+    if (rec) { rec.onstart = rec.onend = rec.onresult = rec.onerror = null; try { rec.abort(); } catch (e) {} rec = null; }
     listening = false;
   }
 
   function resume() {
     if (!Recognition) { micState('Sin voz en este navegador: usa Siguiente', false); return; }
     running = true;
+    fails = 0;
+    help('');
+    micState('Abriendo', false);
     listen();
   }
 

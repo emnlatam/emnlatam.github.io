@@ -56,6 +56,9 @@ select{ min-height:48px; padding:0 12px; border:1px solid var(--line); border-ra
 #mic::before{ content:''; width:10px; height:10px; border-radius:50%; background:var(--said); margin-right:8px; flex:none; }
 #mic.activo::before{ background:var(--red); }
 #numero{ min-width:5em; text-align:center; }
+/* Ancho fijo: al cambiar el estado del micrófono los demás botones no se mueven. */
+#mic{ min-width:11em; }
+#ayuda{ padding:8px 16px 0; text-align:center; color:var(--ink); line-height:1.4; }
 @media (prefers-reduced-motion: reduce){ *{ transition:none !important; scroll-behavior:auto !important; } }
 </style>
 </head>
@@ -63,7 +66,7 @@ select{ min-height:48px; padding:0 12px; border:1px solid var(--line); border-ra
 
 <main id="inicio">
   <h1>Teleprompter</h1>
-  <p>Versión 4: todo el guion seguido.</p>
+  <p>Versión 5: micrófono estable en iPad.</p>
   <p>Pega tu guion y se divide en tomas: lo que dices de corrido antes de hacer una pausa. Para cambiar un corte, da Enter donde quieras separar o borra el salto para unir.</p>
   <p id="aviso" hidden></p>
   <textarea id="texto" aria-label="Guion" placeholder="Pega aquí tu guion"></textarea>
@@ -92,6 +95,7 @@ select{ min-height:48px; padding:0 12px; border:1px solid var(--line); border-ra
   </div>
   <button class="flecha" id="anterior" type="button" aria-label="Toma anterior">‹</button>
   <button class="flecha" id="siguiente" type="button" aria-label="Toma siguiente">›</button>
+  <p id="ayuda" role="status" hidden></p>
   <div id="controles">
     <button id="salir" type="button">Salir</button>
     <button id="capo" type="button">Da Capo</button>
