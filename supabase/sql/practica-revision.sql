@@ -42,8 +42,7 @@ returns int language sql security definer set search_path = public as $$
     cross join lateral generate_series(m.desde::timestamp,
         date_trunc('week', now() at time zone 'America/Lima') - interval '1 day', interval '1 day') d
     cross join (values ('melodia'), ('ritmo'), ('armonia')) a(area)
-    where m.desde is not null and extract(isodow from d) < 7   -- domingo no hay ejercicios
-      and (extract(isodow from d) < 6 or d >= date '2026-12-12')   -- el sábado cuenta desde el 12-12-2026
+    where m.desde is not null and extract(isodow from d) < 7   -- lunes a sábado; domingo no hay ejercicios
     on conflict do nothing
     returning 1)
   select count(*)::int from nuevas;
