@@ -231,6 +231,7 @@
     paint(true);
   }
   function go(i) {
+    commit();
     if (i >= starts.length) { seek(script.length); return; }
     seek(starts[Math.max(0, i)]);
   }
@@ -366,11 +367,14 @@
     dirty = true;
     wasRunning = running;
     stop();
-    micState('Editando. Toca fuera del texto para seguir', false);
+    micState('Listo, seguir', false);
+    help('Editando. Cuando termines, toca "Listo, seguir".');
   }
   function commit() {
     if (!dirty) return;
     dirty = false;
+    $('guion').blur();
+    help('');
     var old = script, p = pos;
     list = sections($('guion').innerText);
     $('texto').value = list.join('\n');
@@ -438,12 +442,15 @@
     });
     $('guion').addEventListener('input', changed);
     $('guion').addEventListener('blur', commit);
-    $('capo').onclick = function () { restart(); seek(0); $('lector').scrollTo({ top: 0, behavior: 'smooth' }); };
+    $('capo').onclick = function () { commit(); restart(); seek(0); $('lector').scrollTo({ top: 0, behavior: 'smooth' }); };
     $('anterior').onclick = function () { go(current() - 1); };
     $('siguiente').onclick = function () { go(current() + 1); };
     $('menos').onclick = function () { setSize(size - 0.1); };
     $('mas').onclick = function () { setSize(size + 0.1); };
+    // En el iPad tocar fuera no siempre cierra la edición: también se cierra con el botón o tocando el fondo.
+    $('lector').addEventListener('click', function (e) { if (dirty && !$('guion').contains(e.target)) commit(); });
     $('mic').onclick = function () {
+      if (dirty) { commit(); if (!running) resume(); return; }
       if (running) { stop(); micState('En pausa. Toca para seguir', false); } else resume();
     };
     document.addEventListener('keydown', function (e) {
