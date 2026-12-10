@@ -736,7 +736,7 @@ function pRead(){
     cursos[c.k] = { on: tr.querySelector('[data-on]').checked, h: parseFloat(tr.querySelector('[data-h]').value) || 0, r: parseFloat(tr.querySelector('[data-r]').value) || 0, t: tr.querySelector('[data-t]').value.trim() };
   });
   const desc = Object.fromEntries([...document.querySelectorAll('[data-desc]')].map(t => [t.dataset.desc, t.value.trim()]));
-  return { titulo: $('#p-titulo').value.trim(), nota: $('#p-nota').value.trim(), lead: $('#p-lead').value.trim(), correo: $('#p-correo').value.trim(), meta: $('#p-meta').value.trim(), valida: $('#p-valida').value, precio: $('#p-precio').value, link: $('#p-link').value.trim(), desc,
+  return { titulo: $('#p-titulo').value.trim(), nota: $('#p-nota').value.trim(), lead: $('#p-lead').value.trim(), correo: $('#p-correo').value.trim(), meta: $('#p-meta').value.trim(), valida: $('#p-valida').value, precio: $('#p-precio').dataset.manual === '1' ? $('#p-precio').value : '', link: $('#p-link').value.trim(), desc,
     meses: num('#p-meses'), mon: $('#p-mon').value, spct: num('#p-spct'), sfix: num('#p-sfix'),
     cobros: Math.max(1, Math.round(num('#p-cobros'))), gan: num('#p-gan'), gtipo: $('#p-gtipo').value, cursos };
 }
