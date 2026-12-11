@@ -271,7 +271,6 @@
         <div class="f"><label for="p-correo">Correo del postulante</label><input type="email" id="p-correo" placeholder="nombre@correo.com"></div>
         <div class="row">
           <div class="f"><label for="p-valida">Propuesta válida hasta</label><input type="date" id="p-valida"></div>
-          <div class="f"><label for="p-precio">Precio a mostrar</label><input type="number" id="p-precio" min="0" step="0.01" placeholder="El costo total"></div>
           <div class="f"><label for="p-link">Link de pago (opcional)</label><input type="url" id="p-link" placeholder="https://buy.stripe.com/…"></div>
         </div>
         <details style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;font-size:14px">Editar la descripción de cada curso</summary><div id="p-descs" style="margin-top:12px"></div></details>
@@ -707,7 +706,7 @@ const P_CURSOS = [
     d: 'Sesiones para ordenar tu plan de postulación, fechas, becas y decisiones importantes. Te acompañamos para que sepas qué hacer en cada etapa.' },
 ];
 const P_KEY = 'emn.presupuestos';
-const pDefault = () => ({ titulo: '', nota: '', lead: '', meta: 'Audición para Berklee College of Music', valida: addDays(ymd(new Date()), 7), precio: '', link: '',
+const pDefault = () => ({ titulo: '', nota: '', lead: '', meta: 'Audición para Berklee College of Music', valida: addDays(ymd(new Date()), 7), link: '',
   desc: Object.fromEntries(P_CURSOS.map(c => [c.k, c.d])), meses: 6, mon: 'USD', spct: 2.9, sfix: 0.30, cobros: 2, gan: 0, gtipo: 'monto',
   cursos: Object.fromEntries(P_CURSOS.map(c => [c.k, { on: c.fijo, h: c.h, r: c.r }])) });
 function pRenderRows(st){
@@ -724,7 +723,6 @@ function pFill(st){
   $('#p-cobros').value = st.cobros; $('#p-gan').value = st.gan; $('#p-gtipo').value = st.gtipo;
   $('#p-titulo').value = st.titulo; $('#p-nota').value = st.nota;
   $('#p-lead').value = st.lead; $('#p-correo').value = st.correo || ''; $('#p-meta').value = st.meta; $('#p-valida').value = st.valida; $('#p-link').value = st.link;
-  $('#p-precio').value = st.precio; $('#p-precio').dataset.manual = (st.precio !== '' && st.precio != null && Math.abs(parseFloat(st.precio) - Math.round(pTotals(st).total * 100) / 100) > 0.005) ? '1' : '0';
   $('#p-descs').innerHTML = P_CURSOS.map(c => `<div class="f"><label for="pd-${c.k}">${esc(c.n)}</label><textarea id="pd-${c.k}" data-desc="${c.k}" maxlength="190">${esc(st.desc[c.k])}</textarea></div>`).join('');
   pRenderRows(st); pCalc();
 }
@@ -736,12 +734,12 @@ function pRead(){
     cursos[c.k] = { on: tr.querySelector('[data-on]').checked, h: parseFloat(tr.querySelector('[data-h]').value) || 0, r: parseFloat(tr.querySelector('[data-r]').value) || 0, t: tr.querySelector('[data-t]').value.trim() };
   });
   const desc = Object.fromEntries([...document.querySelectorAll('[data-desc]')].map(t => [t.dataset.desc, t.value.trim()]));
-  return { titulo: $('#p-titulo').value.trim(), nota: $('#p-nota').value.trim(), lead: $('#p-lead').value.trim(), correo: $('#p-correo').value.trim(), meta: $('#p-meta').value.trim(), valida: $('#p-valida').value, precio: $('#p-precio').dataset.manual === '1' ? $('#p-precio').value : '', link: $('#p-link').value.trim(), desc,
+  return { titulo: $('#p-titulo').value.trim(), nota: $('#p-nota').value.trim(), lead: $('#p-lead').value.trim(), correo: $('#p-correo').value.trim(), meta: $('#p-meta').value.trim(), valida: $('#p-valida').value, link: $('#p-link').value.trim(), desc,
     meses: num('#p-meses'), mon: $('#p-mon').value, spct: num('#p-spct'), sfix: num('#p-sfix'),
     cobros: Math.max(1, Math.round(num('#p-cobros'))), gan: num('#p-gan'), gtipo: $('#p-gtipo').value, cursos };
 }
 /* varias propuestas para el mismo lead: estos campos son propios de cada una; el resto se comparte */
-const P_OPC = ['titulo', 'nota', 'meses', 'gan', 'gtipo', 'precio', 'link', 'cursos'];
+const P_OPC = ['titulo', 'nota', 'meses', 'gan', 'gtipo', 'link', 'cursos'];
 const pPick = st => structuredClone(Object.fromEntries(P_OPC.map(k => [k, st[k]])));
 let pOpts = [], pIdx = 0;
 function pAll(){ const st = pRead(); pOpts[pIdx] = pPick(st); return { ...st, opciones: pOpts }; }
@@ -779,7 +777,6 @@ function pCalc(){
   });
   $('#p-pmes').textContent = money(profMes, cur); $('#p-ptot').textContent = money(prof, cur);
   $('#p-total').textContent = money(total, cur);
-  if ($('#p-precio').dataset.manual !== '1') $('#p-precio').value = total > 0 ? (Math.round(total * 100) / 100).toFixed(2) : '';
   $('#p-mes').textContent = st.meses > 0 ? `${money(total / st.meses, cur)} por mes · ${st.meses} meses` : '';
   $('#p-break').innerHTML = `<div><span>Profesores (${st.meses} meses)</span><strong>${money(prof, cur)}</strong></div>
     <div><span>Mi ganancia${st.gtipo === 'pct' ? ` (${st.gan}%)` : ''}</span><strong>${money(gan, cur)}</strong></div>
@@ -804,14 +801,13 @@ $('#p-tabs').addEventListener('click', async e => {
   }
   if (e.target.closest('[data-addopc]')){
     const st = pAll();
-    pOpts.push({ ...structuredClone(pOpts[pOpts.length - 1]), precio: '', link: '', titulo: '', nota: '' });
+    pOpts.push({ ...structuredClone(pOpts[pOpts.length - 1]), link: '', titulo: '', nota: '' });
     pGo(pOpts.length - 1, st); return;
   }
   if (e.target.closest('[data-delopc]') && await emnConfirm(`¿Quitar la propuesta ${pIdx + 1}?`, { yesLabel: 'Quitar' })){
     const st = pAll(); pOpts.splice(pIdx, 1); pGo(Math.min(pIdx, pOpts.length - 1), st);
   }
 });
-$('#p-precio').addEventListener('input', e => { e.target.dataset.manual = e.target.value.trim() === '' ? '0' : '1'; });
 $('#p-sel').addEventListener('change', e => {
   const a = alumnos.find(x => x.id === e.target.value); if (!a) return;
   $('#p-lead').value = a.nombre || ''; $('#p-correo').value = a.correo || '';
@@ -834,7 +830,7 @@ $('#p-saved').addEventListener('click', async e => {
 });
 
 /* ---- propuesta PDF para el lead: nunca incluye costos internos ---- */
-const pPrecio = st => parseFloat(st.precio) > 0 ? parseFloat(st.precio) : Math.round(pTotals(st).total * 100) / 100;
+const pPrecio = st => Math.round(pTotals(st).total * 100) / 100;
 async function buildPropuesta(st){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -989,7 +985,7 @@ function pValida(st){
   for (const [i, o] of st.opciones.entries()){
     const en = st.opciones.length > 1 ? `Propuesta ${i + 1}: ` : '';
     if (!(o.meses > 0)){ emnAlert(en + 'escribe la cantidad de meses.'); return; }
-    if (!(pPrecio({ ...st, ...o }) > 0)){ emnAlert(en + 'el precio está en cero. Revisa los cursos o escribe el precio a mostrar.'); return; }
+    if (!(pPrecio({ ...st, ...o }) > 0)){ emnAlert(en + 'el precio está en cero. Revisa los cursos y horas.'); return; }
     if (o.link && !safeUrl(o.link)){ emnAlert(en + 'el link de pago debe empezar con https://'); return; }
   }
   return true;
