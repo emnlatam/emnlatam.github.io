@@ -878,6 +878,15 @@ function paint(){
   if(dp) emnFrases.dia(S.me, dayIn(new Date()), dp);
   const yo = S.demo && document.querySelector('.emn-nav__link--user'); if(yo) yo.textContent = emnDemo.nombre;
 }
+// El alumno elegido aquí es el que muestra la barra de tiempo de Sight Melody e Interview Prep (emn-auth.js).
+function recordarAlumno(){
+  try{
+    const x = S.target !== S.me && (S.isAdmin || S.isProf) ? S.students.find(s => s.id === S.target) : null;
+    if(x) localStorage.setItem('emn.mira', JSON.stringify({ by: S.me, id: x.id, name: x.full_name || x.email }));
+    else localStorage.removeItem('emn.mira');
+  }catch(e){}
+}
+
 emnInit().then(async () => {
   const gate = document.getElementById('aula-gate');
   const role = emnStudentProfile?.role || null;
@@ -915,6 +924,7 @@ emnInit().then(async () => {
     S.students = r.data || [];
     S.profs = (await emnSupabase.from('students').select('id,full_name,email').eq('role', 'professor').order('full_name')).data || [];
   }
+  recordarAlumno();
   await loadTarget();
   if(S.isProf) await Promise.all([loadProfData(), loadAct()]);
   paint();
@@ -975,7 +985,7 @@ emnInit().then(async () => {
       try{ localStorage.setItem('emn.viewas', 'professor'); localStorage.setItem('emn.viewas.id', e.target.value.slice(5)); }catch(err){}
       location.reload(); return;
     }
-    S.target = e.target.value; S.actOff = 0;
+    S.target = e.target.value; S.actOff = 0; recordarAlumno();
     await Promise.all([loadTarget(), S.isProf ? loadAct() : null]);
     if(S.isProf && !emnStudentProfile?._viewAs){
       // Entrar al perfil del alumno cuenta como revisar sus tareas (en el modo "Ver como" no se toca nada).

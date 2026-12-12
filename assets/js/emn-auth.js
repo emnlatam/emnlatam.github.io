@@ -678,7 +678,14 @@ function emnStartHeartbeat(tool){
   // Abierta dentro de SingSync (sala o espacio personal) es parte de la clase: no suma tiempo ni muestra la barra.
   const q = new URLSearchParams(location.search);
   if(window.top !== window && (q.has('room') || q.has('solo') || q.has('embed'))) return;
-  if(emnStudentProfile?._viewAs){   // admin viendo como alumno: ve su tiempo, pero no suma nada
+  // Admin o profesor con un alumno elegido en Mi Aula: ven el tiempo de ese alumno, sin sumar nada.
+  const va = emnStudentProfile?._viewAs;
+  if(va === 'professor' || (!va && emnRealProfile?.role !== 'student')){
+    let m = null; try{ m = JSON.parse(localStorage.getItem('emn.mira')); }catch(e){}
+    if(m && m.by === emnSession.user.id) emnTimeBar(m.id, m.name || 'Alumno');
+    return;
+  }
+  if(va){   // admin viendo como alumno: ve su tiempo, pero no suma nada
     if(emnStudentProfile._viewAs === 'student') emnTimeBar(emnSession.user.id, emnStudentProfile.full_name || 'Alumno');
     return;
   }
