@@ -652,8 +652,8 @@ function emnTimeBar(sid, who){
     bar.extra = extra; bar.on = on;
     if(bar.week !== monday()) bar.load();   // lunes nuevo: vuelve a cero
     const t = bar.total + extra, h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
-    box.textContent = (on ? '⏱ ' : '⏸ ') + (who ? who + ' · esta semana: ' : 'Esta semana: ') +
-      (bar.ready ? (h ? h + ' h ' : '') + m + ' min' : '…') + ' · meta ' + bar.meta + ' h' + (on || who ? '' : ' · en pausa');
+    box.textContent = (on ? '⏱ ' : '⏸ ') + (who ? who + ' · ' : '') + 'Meta: ' + bar.meta + ' h · ' +
+      (bar.ready ? (h ? h + ' h ' : '') + m + ' min' : '…') + ' trabajados' + (on || who ? '' : ' · en pausa');
   };
   bar.load = async () => {
     const week = monday(), before = bar.total;
