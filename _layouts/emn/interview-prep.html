@@ -241,6 +241,7 @@ async function start(){
 
   ticker = setInterval(() => {
     elapsed++; paint();
+    document.dispatchEvent(new Event('emn-activity'));   // grabar cuenta como tiempo de práctica
     if(elapsed >= LIMIT) stop();
   }, 1000);
   paint();

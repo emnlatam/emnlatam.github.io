@@ -1317,6 +1317,7 @@ async function startRecording(){
   btnRecord.classList.add('recording');
   recTicker = setInterval(() => {
     recElapsed++;
+    document.dispatchEvent(new Event('emn-activity'));   // grabar cuenta como tiempo de práctica
     const remaining = RECORD_LIMIT - recElapsed;
     btnRecord.textContent = `■ Stop (0:${String(remaining).padStart(2, '0')})`;
     if(recElapsed >= RECORD_LIMIT) stopRecording();

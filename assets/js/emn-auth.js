@@ -644,7 +644,7 @@ function emnStartHeartbeat(tool){
   let lastInteraction = Date.now();
   let claimed = false;   // this session holds the token
   let locked = false;    // another session took over
-  ['click','keydown','pointermove','touchstart'].forEach(evt => {
+  ['click','keydown','pointermove','touchstart','emn-activity'].forEach(evt => {
     document.addEventListener(evt, () => { lastInteraction = Date.now(); }, { passive: true });
   });
 
