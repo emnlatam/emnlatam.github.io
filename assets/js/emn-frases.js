@@ -73,7 +73,7 @@
     const over = document.createElement('div');
     over.className = 'fr-over';
     over.innerHTML = '<div class="fr-box" role="dialog" aria-modal="true" aria-label="' + titulo + '"><div class="fr-kick">' + titulo + (x.historia ? ' · Una historia' : '') + '</div><div class="fr-line"></div>' +
-      '<p class="fr-text">' + (x.historia ? x.texto : '«' + x.texto + '»') + '</p><div class="fr-by">' + x.autor + '</div><button type="button" class="fr-ok">Seguir</button></div>';
+      '<p class="fr-text">' + (x.historia ? x.texto : '«' + x.texto + '»') + '</p><div class="fr-by">' + x.autor + '</div><button type="button" class="fr-ok">Continuar</button></div>';
     document.body.appendChild(over);
     over.querySelector('.fr-ok').onclick = () => over.remove();
     over.querySelector('.fr-ok').focus({ preventScroll: true });
