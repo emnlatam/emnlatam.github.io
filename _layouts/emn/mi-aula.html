@@ -492,7 +492,7 @@ function calcRacha(secs, offs, now, metaH){
 const firstName = n => String(n || '').trim().split(/\s+/)[0] || '';
 const ACT_TOOLS = [{ key: 'sight-melody', label: 'Sight Melody', dot: '#C8102E' }, { key: 'interview-prep', label: 'Interview Prep', dot: '#2E5FA3' }];
 const ACT_DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-const fmtH = sec => { const m = Math.round(sec / 60); if(m < 60) return m + 'm'; const h = Math.floor(m / 60), r = m % 60; return r ? h + 'h ' + r + 'm' : h + 'h'; };
+const fmtH = sec => { const m = Math.floor(sec / 60); if(m < 60) return m + 'm'; const h = Math.floor(m / 60), r = m % 60; return r ? h + 'h ' + r + 'm' : h + 'h'; };
 // Clases de los alumnos del profesor (todos, o solo el elegido en los botones del calendario).
 function profClases(){
   const out = [];
@@ -696,7 +696,7 @@ function getData(){
   }
   const mon = new Date(now); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7)); const monStr = ymd(mon);
   let wk = 0; Object.keys(secs).forEach(f => { if(f >= monStr && f <= todayStr) wk += secs[f]; });
-  const horas = Math.round(wk / 360) / 10;
+  const horas = (wk >= 3600 ? Math.floor(wk / 3600) + ' h ' : '') + Math.floor(wk / 60) % 60 + ' min';   // hacia abajo: igual que la barra de las apps
   const metaH = emnDaily.meta(monStr);
 
   const progress = [], cpPcts = [];
@@ -746,7 +746,7 @@ function getData(){
     monthTitle: MESES[S.vm] + ' ' + S.vy, legend: S.legendOpen ? legend : [], legendBtn, cells,
     tareaAdd: puedeDejarTareas() ? '<button type="button" data-act="tarea-add" aria-label="Dejar una tarea" title="Dejar una tarea" style="width: 40px; height: 40px; border-radius: 50%; border: 0; background: #C8102E; color: #fff; font-size: 24px; line-height: 1; padding: 0">+</button>' : '',
     tasks, tasksCount: pendientes, tasksEmpty: tasks.length ? '' : (vistaAlumno ? 'No tienes tareas pendientes.' : 'Este alumno no tiene tareas.'),
-    metaTxt: metaH + ' h', metaPct: Math.min(100, Math.round(wk / (metaH * 3600) * 100)), horasTxt: horas + ' h',
+    metaTxt: metaH + ' h', metaPct: Math.min(100, Math.round(wk / (metaH * 3600) * 100)), horasTxt: horas,
     semanasOff: S.isAdmin || S.isProf ? '' : '<div style="font-size: 13px; color: #5b6070">Semanas off: <b style="color: #C8102E">' + rc.banco + '</b></div>',
     ...buildProgreso(now), progress, cpEmpty: progress.length ? '' : 'Aún no tienes elementos en tu Career Progress.',
     driveBtn: driveBtnHtml(),

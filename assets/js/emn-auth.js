@@ -617,8 +617,8 @@ async function emnInit(){
    "Active" = the tab is visible AND the student has interacted (click, key,
    pointer move, touch) within the last INACTIVITY_LIMIT — so time isn't
    still counting while they've tabbed away or stepped away from the
-   keyboard. Ticks every HEARTBEAT_SECONDS and adds that many seconds to
-   today's row with ONE atomic call: rpc practice_tick (insert ... on conflict
+   keyboard. Counts every second on screen (#emn-crono) and saves every
+   HEARTBEAT_SECONDS (and on pause/close) to today's row with ONE atomic call: rpc practice_tick (insert ... on conflict
    do update seconds = seconds + n), no read before write.
 
    ONE SESSION PER APP: opening the app writes a random token to app_sessions
@@ -638,8 +638,50 @@ async function emnPracticeRange(studentIds, from, to){
 const HEARTBEAT_SECONDS = 30;
 const INACTIVITY_LIMIT_MS = 60000;
 
+/* Barra roja inferior: tiempo de práctica de la SEMANA (lunes a domingo, las dos apps), no de la sesión. */
+function emnTimeBar(sid, who){
+  const dayKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  const monday = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d); };
+  const box = document.createElement('div');
+  box.id = 'emn-crono';
+  box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:20;pointer-events:none;background:#C8102E;color:#fff;text-align:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));font:600 15px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums';
+  document.body.appendChild(box);
+  document.body.style.paddingBottom = 'calc(44px + env(safe-area-inset-bottom))';   // que la barra no tape el final de la página
+  const bar = { total: 0, week: monday(), meta: 4, ready: false, extra: 0, on: true };
+  bar.draw = (extra = bar.extra, on = bar.on) => {
+    bar.extra = extra; bar.on = on;
+    if(bar.week !== monday()) bar.load();   // lunes nuevo: vuelve a cero
+    const t = bar.total + extra, h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
+    box.textContent = (on ? '⏱ ' : '⏸ ') + (who ? who + ' · esta semana: ' : 'Esta semana: ') +
+      (bar.ready ? (h ? h + ' h ' : '') + m + ' min' : '…') + ' · meta ' + bar.meta + ' h' + (on || who ? '' : ' · en pausa');
+  };
+  bar.load = async () => {
+    const week = monday(), before = bar.total;
+    if(week !== bar.week){ bar.week = week; bar.total = 0; }
+    const [rows, metas] = await Promise.all([
+      emnSupabase.rpc('practice_range', { p_students: [sid], p_from: week, p_to: dayKey(new Date(Date.now() + 86400000)) }),
+      emnSupabase.from('practica_meta').select('desde,horas').eq('student_id', sid).lte('desde', week).order('desde', { ascending: false }).limit(1)
+    ]);
+    if(metas.data && metas.data[0]) bar.meta = metas.data[0].horas;
+    if(rows.error){ console.error('emnTimeBar', rows.error); return; }
+    // si mientras tanto se guardó tiempo nuevo, se conserva la cuenta local
+    if(!bar.ready || bar.total === before || week !== bar.week) bar.total = (rows.data || []).reduce((n, r) => n + r.n, 0);
+    bar.ready = true; bar.draw();
+  };
+  bar.draw();
+  bar.load();
+  return bar;
+}
+
 function emnStartHeartbeat(tool){
-  if(!emnSession || emnStudentProfile?._viewAs) return;   // an admin viewing as another role must not log practice time
+  if(!emnSession) return;
+  // Abierta dentro de SingSync (sala o espacio personal) es parte de la clase: no suma tiempo ni muestra la barra.
+  const q = new URLSearchParams(location.search);
+  if(window.top !== window && (q.has('room') || q.has('solo') || q.has('embed'))) return;
+  if(emnStudentProfile?._viewAs){   // admin viendo como alumno: ve su tiempo, pero no suma nada
+    if(emnStudentProfile._viewAs === 'student') emnTimeBar(emnSession.user.id, emnStudentProfile.full_name || 'Alumno');
+    return;
+  }
   const token = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
   let lastInteraction = Date.now();
   let claimed = false;   // this session holds the token
@@ -693,19 +735,52 @@ function emnStartHeartbeat(tool){
 
   claim();
 
-  setInterval(async () => {
-    if(locked) return;
-    if(document.visibilityState !== 'visible') return;
-    if(Date.now() - lastInteraction > INACTIVITY_LIMIT_MS) return;
-    if(!claimed && !(await claim())) return;
+  // Cronómetro: cuenta segundo a segundo con la misma regla y lo que muestra es lo que se guarda.
+  // bar.total = confirmado por la base de datos; pend = contado y aún sin enviar (ms).
+  let pend = 0, pendDate = '', last = Date.now(), sending = false;
+  const bar = emnTimeBar(emnSession.user.id);
+  const isActive = now => !locked && document.visibilityState === 'visible' && now - lastInteraction <= INACTIVITY_LIMIT_MS;
+  const dayKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  const paint = on => bar.draw(Math.floor(pend / 1000), on);
 
-    const today = new Date();
-    const activityDate = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+  // Envía lo pendiente. closing = la pestaña se oculta o se cierra: la petición debe sobrevivir (keepalive).
+  async function flush(closing){
+    const secs = Math.min(60, Math.floor(pend / 1000));
+    if(!secs || sending || locked) return;
+    sending = true;
+    try {
+      if(!claimed && !(await claim())) return;
+      const args = { p_tool: tool, p_date: pendDate, p_secs: secs, p_token: token };
+      let counted, error;
+      if(closing){
+        const res = await fetch(EMN_SUPABASE_URL + '/rest/v1/rpc/practice_tick', {
+          method: 'POST', keepalive: true, body: JSON.stringify(args),
+          headers: { apikey: EMN_SUPABASE_ANON_KEY, Authorization: 'Bearer ' + emnSession.access_token, 'Content-Type': 'application/json' }
+        });
+        if(res.ok) counted = await res.json(); else error = res.status;
+      } else ({ data: counted, error } = await emnSupabase.rpc('practice_tick', args));
+      if(error){ console.error('emnStartHeartbeat: practice_tick failed', error); return; }
+      if(counted === false){ pend = 0; showLock(); paint(false); return; }
+      bar.total += secs; pend = Math.max(0, pend - secs * 1000); bar.draw(Math.floor(pend / 1000));
+    } catch(e){ console.error('emnStartHeartbeat: practice_tick failed', e); }
+    finally { sending = false; }
+  }
 
-    const { data: counted, error } = await emnSupabase.rpc('practice_tick', {
-      p_tool: tool, p_date: activityDate, p_secs: HEARTBEAT_SECONDS, p_token: token
-    });
-    if(error){ console.error('emnStartHeartbeat: practice_tick failed', error); return; }
-    if(counted === false) showLock();
-  }, HEARTBEAT_SECONDS * 1000);
+  setInterval(() => {
+    const now = Date.now(), dt = Math.min(now - last, 2000);   // tope: un equipo suspendido no suma horas
+    last = now;
+    const on = isActive(now);
+    if(on){
+      if(!pend) pendDate = dayKey(new Date());
+      pend += dt;
+    }
+    paint(on);
+    // cada HEARTBEAT_SECONDS; al pausar o cambiar de día, lo que haya
+    if(pend >= HEARTBEAT_SECONDS * 1000 || (pend && (!on || pendDate !== dayKey(new Date())))) flush(false);
+  }, 1000);
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'hidden') flush(true); else { last = Date.now(); if(!sending) bar.load(); }   // puede haber practicado en la otra app
+  });
+  window.addEventListener('pagehide', () => flush(true));
+  paint(true);
 }
