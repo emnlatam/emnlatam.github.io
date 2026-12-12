@@ -621,10 +621,10 @@ async function emnInit(){
    HEARTBEAT_SECONDS (and on pause/close) to today's row with ONE atomic call: rpc practice_tick (insert ... on conflict
    do update seconds = seconds + n), no read before write.
 
-   ONE SESSION PER APP: opening the app writes a random token to app_sessions
-   (student_id, tool); the newest session owns it. practice_tick only counts
-   when the token still matches, so an older tab/device stops counting, shows
-   a full-screen notice and offers "Usar aquí" to take the session back. */
+   ONE COUNTER AT A TIME (both apps, every tab and device): the place with the
+   latest activity writes its random token to app_sessions for BOTH tools.
+   practice_tick only counts when the token still matches, so any other place
+   stops at its next save and takes over again as soon as it has activity. */
 /* Practice time for one or more students between two dates (YYYY-MM-DD, inclusive), merging the
    compacted months (practice_monthly) with the daily rows (practice_activity) in the database.
    Returns [{student_id, tool, activity_date, seconds}] — same shape the pages used to read from the table.
@@ -635,7 +635,7 @@ async function emnPracticeRange(studentIds, from, to){
   return (data || []).map(r => ({ student_id: r.s, tool: r.t, activity_date: r.d, seconds: r.n }));
 }
 
-const HEARTBEAT_SECONDS = 30;
+const HEARTBEAT_SECONDS = 5;   // corto: así el otro dispositivo se entera rápido de que dejó de contar
 const INACTIVITY_LIMIT_MS = 60000;
 
 /* Barra roja inferior: tiempo de práctica de la SEMANA (lunes a domingo, las dos apps), no de la sesión. */
@@ -647,13 +647,13 @@ function emnTimeBar(sid, who){
   box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:20;pointer-events:none;background:#C8102E;color:#fff;text-align:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));font:600 15px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums';
   document.body.appendChild(box);
   document.body.style.paddingBottom = 'calc(44px + env(safe-area-inset-bottom))';   // que la barra no tape el final de la página
-  const bar = { total: 0, week: monday(), meta: 4, ready: false, extra: 0, on: true };
+  const bar = { total: 0, week: monday(), meta: 4, ready: false, extra: 0, on: true, other: false };
   bar.draw = (extra = bar.extra, on = bar.on) => {
     bar.extra = extra; bar.on = on;
     if(bar.week !== monday()) bar.load();   // lunes nuevo: vuelve a cero
     const t = bar.total + extra, h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
     box.textContent = (on ? '⏱ ' : '⏸ ') + (who ? who + ' · ' : '') +
-      (bar.ready ? (h ? h + ' h ' : '') + m + ' min' : '…') + ' trabajados · Meta: ' + bar.meta + ' h' + (on || who ? '' : ' · en pausa');
+      (bar.ready ? (h ? h + ' h ' : '') + m + ' min' : '…') + ' trabajados · Meta: ' + bar.meta + ' h' + (on || who ? '' : bar.other ? ' · contando en otra ventana o dispositivo' : ' · en pausa');
   };
   bar.load = async () => {
     const week = monday(), before = bar.total;
@@ -692,72 +692,51 @@ function emnStartHeartbeat(tool){
   if(emnRealProfile?.role !== 'student') return;   // solo cuentas de alumno suman tiempo (admin y profesor no)
   const token = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
   let lastInteraction = Date.now();
-  let claimed = false;   // this session holds the token
-  let locked = false;    // another session took over
-  ['click','keydown','pointermove','touchstart','emn-activity'].forEach(evt => {
-    document.addEventListener(evt, () => { lastInteraction = Date.now(); }, { passive: true });
-  });
+  // Cuenta un solo lugar a la vez (las dos apps, cualquier pestaña o dispositivo): el de la última actividad.
+  let mine = false;      // este lugar es el que cuenta
+  let claiming = null;   // reclamo en curso
+  let lastClaim = 0;
 
-  async function claim(){
-    const { error } = await emnSupabase.from('app_sessions').upsert(
-      { student_id: emnSession.user.id, tool, token, updated_at: new Date().toISOString() },
+  function claim(){
+    if(claiming) return claiming;
+    const back = !mine && lastClaim > 0;   // volvemos después de que contó otro
+    mine = true; lastClaim = Date.now(); bar.other = false;
+    const updated_at = new Date().toISOString();
+    claiming = emnSupabase.from('app_sessions').upsert(
+      ['sight-melody', 'interview-prep'].map(t => ({ student_id: emnSession.user.id, tool: t, token, updated_at })),
       { onConflict: 'student_id,tool' }
-    );
-    if(error){ console.error('emnStartHeartbeat: could not claim session', error); return false; }
-    claimed = true; locked = false;
-    return true;
+    ).then(({ error }) => {
+      claiming = null;
+      if(error){ console.error('emnStartHeartbeat: could not claim session', error); mine = false; return false; }
+      if(back) bar.load();   // trae lo que se sumó en el otro lado
+      return true;
+    });
+    return claiming;
   }
 
-  function showLock(){
-    if(locked) return;
-    locked = true;
-    let ov = document.getElementById('emn-session-lock');
-    if(!ov){
-      ov = document.createElement('div');
-      ov.id = 'emn-session-lock';
-      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(20,20,24,.82);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit';
-      ov.innerHTML = '<div style="background:#fff;color:#1a1a1a;max-width:420px;width:100%;border-radius:14px;padding:28px 24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)">'
-        + '<div style="font-size:20px;font-weight:700;margin-bottom:10px">Abriste esta app en otro dispositivo o pesta\u00f1a</div>'
-        + '<div style="font-size:15px;line-height:1.5;color:#555;margin-bottom:20px">Esta sesi\u00f3n se cerr\u00f3 y ya no cuenta tiempo de pr\u00e1ctica. Solo una sesi\u00f3n por app puede estar activa.</div>'
-        + '<button type="button" id="emn-session-lock-btn" style="background:#C8102E;color:#fff;border:0;border-radius:10px;padding:12px 26px;font-size:16px;font-weight:600;cursor:pointer">Usar aqu\u00ed</button>'
-        + '</div>';
-      document.body.appendChild(ov);
-      ov.querySelector('#emn-session-lock-btn').addEventListener('click', async () => {
-        if(await claim()) ov.remove();
-      });
-    }
-  }
-
-  // Is this session still the newest? (cheap check when the tab comes back)
-  async function stillMine(){
-    const { data, error } = await emnSupabase.from('app_sessions').select('token').eq('student_id', emnSession.user.id).eq('tool', tool).maybeSingle();
-    if(error){ console.error('emnStartHeartbeat: could not read session', error); return true; }
-    return !data || data.token === token;
-  }
-  async function recheck(){
-    if(!claimed || locked || document.visibilityState !== 'visible') return;
-    if(!(await stillMine())) showLock();
-  }
-  document.addEventListener('visibilitychange', recheck);
-  window.addEventListener('focus', recheck);
-
-  claim();
+  ['click','keydown','pointermove','touchstart','emn-activity'].forEach(evt => {
+    document.addEventListener(evt, () => {
+      lastInteraction = Date.now();
+      if(document.visibilityState === 'visible' && (!mine || lastInteraction - lastClaim >= HEARTBEAT_SECONDS * 1000)) claim();
+    }, { passive: true });
+  });
 
   // Cronómetro: cuenta segundo a segundo con la misma regla y lo que muestra es lo que se guarda.
   // bar.total = confirmado por la base de datos; pend = contado y aún sin enviar (ms).
   let pend = 0, pendDate = '', last = Date.now(), sending = false;
   const bar = emnTimeBar(emnSession.user.id);
-  const isActive = now => !locked && document.visibilityState === 'visible' && now - lastInteraction <= INACTIVITY_LIMIT_MS;
+  claim();
+  const isActive = now => mine && document.visibilityState === 'visible' && now - lastInteraction <= INACTIVITY_LIMIT_MS;
   const dayKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   const paint = on => bar.draw(Math.floor(pend / 1000), on);
 
   // Envía lo pendiente. closing = la pestaña se oculta o se cierra: la petición debe sobrevivir (keepalive).
   async function flush(closing){
     const secs = Math.min(60, Math.floor(pend / 1000));
-    if(!secs || sending || locked) return;
+    if(!secs || sending || !mine) return;
     sending = true;
     try {
-      if(!claimed && !(await claim())) return;
+      if(claiming && !closing && !(await claiming)) return;
       const args = { p_tool: tool, p_date: pendDate, p_secs: secs, p_token: token };
       let counted, error;
       if(closing){
@@ -768,7 +747,7 @@ function emnStartHeartbeat(tool){
         if(res.ok) counted = await res.json(); else error = res.status;
       } else ({ data: counted, error } = await emnSupabase.rpc('practice_tick', args));
       if(error){ console.error('emnStartHeartbeat: practice_tick failed', error); return; }
-      if(counted === false){ pend = 0; showLock(); paint(false); return; }
+      if(counted === false){ pend = 0; mine = false; bar.other = true; paint(false); return; }   // otro lugar tiene la última actividad
       bar.total += secs; pend = Math.max(0, pend - secs * 1000); bar.draw(Math.floor(pend / 1000));
     } catch(e){ console.error('emnStartHeartbeat: practice_tick failed', e); }
     finally { sending = false; }
