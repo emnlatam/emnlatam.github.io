@@ -301,6 +301,8 @@ body{ padding-bottom:96px; }   /* que la barra no tape el contenido */
         <div class="cb-dock-more" id="dockMore" hidden>
           <label class="cb-fld"><span class="cb-lbl">Cortar graves · <b id="micHpVal">Apagado</b></span>
             <input class="cb-range" id="micHp" type="range" min="20" max="500" step="5" value="20" aria-label="Cortar graves del micrófono (filtra el ruido de ambiente)"></label>
+          <label class="cb-fld"><span class="cb-lbl">Volumen del mic · <b id="micGainVal">250%</b></span>
+            <input class="cb-range" id="micGain" type="range" min="100" max="500" step="10" value="250" aria-label="Volumen de tu micrófono para el otro lado"></label>
           <label class="cb-fld"><span class="cb-lbl">Latencia</span>
             <select class="cb-sel" id="callJb"><option value="0">Mínima</option><option value="40">Equilibrada</option><option value="120">Más estable</option></select></label>
           <div class="cb-meter-l"><span class="cb-lbl">Tu voz</span><div class="cb-meter"><i id="micLvl"></i></div></div>
@@ -1220,17 +1222,22 @@ async function openMic(){
   [hp1, hp2].forEach(h => { h.type = 'highpass'; h.Q.value = 0.707; });
   CALL.hp = [hp1, hp2]; applyHp();
   hp1.connect(hp2);
+  // Volumen del micrófono: ganancia + limitador suave para subir la voz sin que sature.
+  const mg = c.createGain(), lim = c.createDynamicsCompressor();
+  lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+  CALL.mg = mg; applyMg();
+  hp2.connect(mg); mg.connect(lim);
   const dest = c.createMediaStreamDestination();
   let out;
   if(mode === 'raw'){
     dest.channelCount = Math.min(2, chs); dest.channelCountMode = 'explicit';
-    src.connect(hp1); hp2.connect(dest); hp2.connect(an); CALL.graph = [src, hp1, hp2, dest, an];
+    src.connect(hp1); lim.connect(dest); lim.connect(an); CALL.graph = [src, hp1, hp2, mg, lim, dest, an];
   } else {
     const merger = c.createChannelMerger(2); dest.channelCount = 2; dest.channelCountMode = 'explicit';
-    const nodes = [src, merger, hp1, hp2, dest, an];
+    const nodes = [src, merger, hp1, hp2, mg, lim, dest, an];
     if(mode === 'sum'){ const g = c.createGain(); g.channelCount = 1; g.channelCountMode = 'explicit'; src.connect(g); g.connect(merger, 0, 0); g.connect(merger, 0, 1); nodes.push(g); }
     else { const sp = c.createChannelSplitter(2), k = mode === 'r' ? 1 : 0; src.connect(sp); sp.connect(merger, k, 0); sp.connect(merger, k, 1); nodes.push(sp); }
-    merger.connect(hp1); hp2.connect(dest); hp2.connect(an); CALL.graph = nodes;
+    merger.connect(hp1); lim.connect(dest); lim.connect(an); CALL.graph = nodes;
   }
   out = dest.stream;
   CALL.stream = out; CALL.an = an; CALL.muted = false;
@@ -1245,10 +1252,16 @@ function applyHp(){
   $('micHpVal').textContent = off ? 'Apagado' : v + ' Hz';
   if(CALL.hp) CALL.hp.forEach(h => { try{ h.frequency.setTargetAtTime(v, h.context.currentTime, 0.02); }catch(e){ h.frequency.value = v; } });
 }
+// Fader "Volumen del mic": 100% = sin cambio, hasta 500% (+14 dB). El limitador evita que sature.
+function applyMg(){
+  const v = +$('micGain').value;
+  $('micGainVal').textContent = v + '%';
+  if(CALL.mg){ try{ CALL.mg.gain.setTargetAtTime(v / 100, CALL.mg.context.currentTime, 0.02); }catch(e){ CALL.mg.gain.value = v / 100; } }
+}
 function closeMic(){
   if(CALL.raw) CALL.raw.getTracks().forEach(t => t.stop());
   if(CALL.graph){ try{ CALL.graph.forEach(n => n.disconnect()); }catch(e){} }
-  CALL.raw = null; CALL.stream = null; CALL.graph = null; CALL.an = null; CALL.hp = null;
+  CALL.raw = null; CALL.stream = null; CALL.graph = null; CALL.an = null; CALL.hp = null; CALL.mg = null;
 }
 function peak(an){ if(!an) return 0; const b = new Uint8Array(an.fftSize); an.getByteTimeDomainData(b); let m = 0; for(let i = 0; i < b.length; i++){ const v = Math.abs(b[i] - 128) / 128; if(v > m) m = v; } return m; }
 function startMeters(){
@@ -1390,6 +1403,9 @@ const reopen = () => { if(CALL.raw) openMic().catch(e => callSay(micErrorText(e)
 $('micSel').onchange = e => { LS.set('mic', e.target.value); reopen(); };
 $('micCh').onchange = e => { LS.set('ch', e.target.value); reopen(); };
 $('callJb').onchange = e => { LS.set('jb', e.target.value); if(CALL.pc) CALL.pc.getReceivers().forEach(applyJb); };
+$('micGain').oninput = e => { LS.set('mgain', e.target.value); applyMg(); };
+if(LS.get('mgain')) $('micGain').value = LS.get('mgain');
+$('micGainVal').textContent = $('micGain').value + '%';
 $('micHp').oninput = e => { LS.set('hp', e.target.value); applyHp(); };
 if(LS.get('hp')) $('micHp').value = LS.get('hp');
 $('micHpVal').textContent = +$('micHp').value <= 20 ? 'Apagado' : $('micHp').value + ' Hz';
