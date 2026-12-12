@@ -121,8 +121,8 @@
 
   // ---- armonía de oído: 3 acordes ----
   const POOL = [['maj','min'], ['maj','min','dim','aug'], ['maj','min','dim','aug','maj7','m7','dom7'],
-    ['maj','min','dim','aug','maj7','m7','dom7','hdim','sus2','sus4'],
-    ['maj','min','dim','aug','maj7','m7','dom7','hdim','sus2','sus4','aug7','maj6','min6']][i];
+    ['maj','min','dim','aug','maj7','m7','dom7','hdim','dim7','sus2','sus4'],
+    ['maj','min','dim','aug','maj7','m7','dom7','hdim','dim7','sus2','sus4','aug7','maj6','min6']][i];
   const items = CHORD_FAMILIES.flatMap(f => f.items).filter(x => POOL.includes(x.k));
   const list = [0,1,2].map(() => { const item = pick(items), root = 53 + Math.floor(rnd() * 12); return { item, midis: item.iv.map(x => root + x) }; });
   let n = 0, ok = 0, counted = false;
