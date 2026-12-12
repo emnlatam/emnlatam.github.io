@@ -682,6 +682,7 @@ function emnStartHeartbeat(tool){
     if(emnStudentProfile._viewAs === 'student') emnTimeBar(emnSession.user.id, emnStudentProfile.full_name || 'Alumno');
     return;
   }
+  if(emnRealProfile?.role !== 'student') return;   // solo cuentas de alumno suman tiempo (admin y profesor no)
   const token = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
   let lastInteraction = Date.now();
   let claimed = false;   // this session holds the token
