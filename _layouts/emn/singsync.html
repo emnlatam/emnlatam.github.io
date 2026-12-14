@@ -75,10 +75,12 @@ body{ margin:0; background:#FBFBFC; }
 .cb-dock-r{ justify-self:end; }
 .cb-dock-more{ display:flex; gap:14px; align-items:flex-end; margin:0; padding:0; border:0; }
 .cb-dock .cb-lbl{ white-space:nowrap; }
-.cb-ico{ width:36px; padding:0; min-width:36px; }
-.cb-ico svg{ width:18px; height:18px; }
-.cb-ico, .cb-ico:hover{ background:none; border:0; box-shadow:none; color:#111; }   /* mic tachado, negro, sin fondo */
-.cb-ico.on{ color:var(--red); }   /* silenciado: icono rojo relleno (micoff) */
+/* botón de mic: logo micoff.jpg; blanco normal, rojo al presionar (.cb-btn.cb-ico gana a .cb-btn) */
+.cb-btn.cb-ico{ width:40px; min-width:40px; padding:0; background:#fff; border:1px solid var(--g2); }
+.cb-btn.cb-ico svg{ width:24px; height:24px; fill:none; }
+.cb-btn.cb-ico.on{ background:#C8102E; border-color:#C8102E; }
+.cb-btn.cb-ico.on .mic, .cb-btn.cb-ico.on .sl{ stroke:#fff; }
+.cb-btn.cb-ico.on rect{ fill:#fff; }
 #refBox{ padding-right:22px; margin-right:10px; border-right:1px solid var(--g2); }   /* separa el toggle de la llamada */
 .cb-top .cb-status{ max-width:62%; text-align:right; }
 .cb-dock .cb-meter{ width:70px; }
@@ -1177,10 +1179,8 @@ function callUi(){
   const open = !!CALL.raw;
   $('callJoin').hidden = open; $('callVolBox').hidden = !open; $('dockMore').hidden = !open;
   $('callMute').hidden = !open; $('callLeave').hidden = !open;
-  $('callMute').classList.toggle('on', CALL.muted);
-  $('callMute').innerHTML = CALL.muted
-    ? '<svg viewBox="0 0 24 24" fill="none" stroke="#F15864" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2" width="7" height="13.5" rx="3.5" fill="#F15864" stroke="none"/><path d="M5 10.5v1a7 7 0 0 0 14 0v-1M12 18.5V21M8.5 21.5h7"/><path d="M3.5 3.5l17 17" stroke="#ED1C28" stroke-width="2.2"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/></svg>';
+  $('callMute').classList.toggle('on', CALL.muted); $('callMute').setAttribute('aria-pressed', CALL.muted);
+  $('callMute').innerHTML = '<svg viewBox="40 40 280 280" fill="none" stroke-linecap="round"><g class="mic" stroke="#F15864" stroke-width="23"><rect x="130" y="50" width="100" height="182" rx="50" fill="#F15864" stroke="none"/><path d="M103 168v9a77 77 0 0 0 154 0v-9M180 256v38M134 296h92"/></g><path class="sl" d="M60 60l240 240" stroke="#ED1C28" stroke-width="25"/></svg>';
   $('callMute').title = $('callMute').ariaLabel = CALL.muted ? 'Activar mi micrófono' : 'Silenciar mi micrófono';
   $('callLeave').textContent = 'Salir';
 }
