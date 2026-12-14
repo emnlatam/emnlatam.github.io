@@ -76,9 +76,11 @@ body{ margin:0; background:#FBFBFC; }
 .cb-dock-r{ justify-self:end; }
 .cb-dock-more{ display:flex; gap:14px; align-items:flex-end; margin:0; padding:0; border:0; }
 .cb-dock .cb-lbl{ white-space:nowrap; }
-/* botón de mic: logo micoff.jpg; blanco normal, rojo al presionar (.cb-btn.cb-ico gana a .cb-btn) */
+/* botón de mic: logo micoff.jpg; gris sobre blanco, rojo al presionar (.cb-btn.cb-ico gana a .cb-btn) */
 .cb-btn.cb-ico{ width:40px; min-width:40px; padding:0; background:#fff; border:1px solid var(--g2); }
 .cb-btn.cb-ico svg{ width:24px; height:24px; fill:none; }
+.cb-btn.cb-ico .mic, .cb-btn.cb-ico .sl{ stroke:#6B6B72; }
+.cb-btn.cb-ico rect{ fill:#6B6B72; }
 .cb-btn.cb-ico.on{ background:#C8102E; border-color:#C8102E; }
 .cb-btn.cb-ico.on .mic, .cb-btn.cb-ico.on .sl{ stroke:#fff; }
 .cb-btn.cb-ico.on rect{ fill:#fff; }
