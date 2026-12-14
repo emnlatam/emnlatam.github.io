@@ -6,7 +6,7 @@ PROPRIETARY LICENSE — NOT OPEN SOURCE
 This repository and the website emnlatam.com, including but not limited to:
   - the web applications (EMN Practice Lab: Sight-Read & Audio Practice / Sight Melody,
     Interview Prep and Clases Interview Prep, Improvisation Lab, SingSync, Feedback,
-    Berklee Mock Audition, Mi Aula, Career Progress, Cursos, Ask Berkli Bot and Jobiut),
+    Berklee Mock Audition, Mi Aula, Career Progress, Cursos, Ask BerkBot and Jobiut),
   - all source code (HTML, CSS, JavaScript, TypeScript, SQL), database design,
     server functions, page layouts and visual design,
   - all original text, course and preparation materials, question banks, guides,

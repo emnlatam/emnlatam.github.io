@@ -18,7 +18,7 @@ respetando el estilo del resto del sitio.
 - La plantilla HTML está dentro de `<script type="text/x-template" id="tpl">` y un renderizador
   pequeño al final del archivo la repite para calendario, tareas, barras y gráfico de líneas.
   Conserva ese mecanismo; si prefieres HTML estático, expándelo sin cambiar el resultado visual.
-- La barra de navegación superior (Practice Lab, Ask BerkliBot, + Cursos, Administrar, Mi Aula,
+- La barra de navegación superior (Practice Lab, Ask BerkBot, + Cursos, Administrar, Mi Aula,
   Dany Zare) debe quedar igual al resto de la web.
 
 ## Al terminar

@@ -9,7 +9,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 {% include emn-favicon.html %}
-<title>EMN — Ask BerkliBot</title>
+<title>EMN — Ask BerkBot</title>
 <meta name="description" content="Pregunta sobre admisiones de pregrado de Berklee y recibe respuestas con el link oficial de donde salen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
@@ -25,6 +25,8 @@
   .ab .lede{ margin:0 0 14px; color:var(--gray-700); max-width:62ch; font-size:16.5px; line-height:1.55; }
   .badge{ display:inline-flex; align-items:flex-start; gap:8px; line-height:1.45; max-width:720px; font-size:12.5px; font-weight:600; color:var(--gray-700); background:var(--paper); border:1px solid var(--gray-300); border-radius:14px; padding:8px 14px; margin:0 0 22px; }
   .badge i{ flex:none; margin-top:5px; width:8px; height:8px; border-radius:50%; background:#2f9e6b; display:inline-block; }
+
+  .indep{ margin:0 0 12px; font-size:13.5px; font-weight:700; color:var(--ink); max-width:62ch; line-height:1.5; }
 
   /* signed-out intro */
   .gate{ background:var(--paper); border:1px solid var(--gray-300); border-radius:var(--radius); padding:28px 26px; }
@@ -91,13 +93,14 @@
 
 <main class="ab">
   <p class="eyebrow">EMN · Admisiones Berklee</p>
-  <h1>Ask BerkliBot</h1>
+  <h1>Ask BerkBot</h1>
   <p class="lede">Pregunta sobre admisiones de pregrado de Berklee: fechas límite, audición, entrevista, requisitos, becas. Respondo solo con lo que dicen las páginas oficiales y te dejo el link de donde sale cada respuesta.</p>
+  <p class="indep">BerkBot es una herramienta independiente de EMN. No está afiliada, patrocinada ni avalada por Berklee College of Music.</p>
   <div class="badge"><i></i><span id="fresh">Información extraída directamente de la página de Berklee. Se recomienda corroborar con los links previstos. No nos hacemos responsables de decisiones tomadas sin corroborar la fuente. · revisada cada mes</span></div>
 
   <section id="soon" class="gate" hidden>
     <h2>Próximamente</h2>
-    <p style="margin:0;color:var(--gray-700);line-height:1.6">Ask BerkliBot todavía no está disponible. Muy pronto podrás preguntarle sobre las admisiones de Berklee.</p>
+    <p style="margin:0;color:var(--gray-700);line-height:1.6">Ask BerkBot todavía no está disponible. Muy pronto podrás preguntarle sobre las admisiones de Berklee.</p>
   </section>
 
   <section id="gate" class="gate" hidden>
@@ -112,7 +115,7 @@
 
   <section id="app" hidden>
     <div class="chat">
-      <div id="log"><div class="hello">Hola, soy Ask BerkliBot. Puedes escribirme en español o en inglés. ¿Qué quieres saber?</div></div>
+      <div id="log"><div class="hello">Hola, soy Ask BerkBot. Puedes escribirme en español o en inglés. ¿Qué quieres saber?</div></div>
       <form id="ask" autocomplete="off">
         <input id="q" type="text" maxlength="600" placeholder="Ej: ¿Cuándo vence el plazo de Early Action?" aria-label="Tu pregunta">
         <button id="send" type="submit">Enviar</button>
@@ -124,7 +127,7 @@
       <button type="button">¿Qué documentos necesito para aplicar?</button>
       <button type="button">¿Hay becas para estudiantes internacionales?</button>
     </div>
-    <p class="note">La información viene de college.berklee.edu y se revisa cada mes. Para decisiones importantes confirma siempre en el link de la fuente o con admissions@berklee.edu. Ask BerkliBot es una herramienta de EMN y no está afiliada a Berklee.</p>
+    <p class="note">La información viene de college.berklee.edu y se revisa cada mes. Para decisiones importantes confirma siempre en el link de la fuente o con admissions@berklee.edu.</p>
   </section>
 </main>
 

@@ -456,7 +456,7 @@ function emnSplitInterviewLink(st){
   `;
 }
 
-// "Ask BerkliBot" tab: visible to everyone, sits right after Mi Aula (this runs right after emnInjectCareerMenu).
+// "Ask BerkBot" tab: visible to everyone, sits right after Mi Aula (this runs right after emnInjectCareerMenu).
 // The page itself shows a sign-in prompt to visitors; the chat is for signed-in students.
 function emnInjectAskBerklee(st){
   const nav = document.querySelector('.emn-nav');
@@ -467,15 +467,15 @@ function emnInjectAskBerklee(st){
     const s = document.createElement('span');
     s.setAttribute('data-emn-inj', '');
     s.className = 'emn-nav__link emn-nav__link--soon';
-    s.innerHTML = 'Ask Berkli Bot <span class="soon">' + (document.documentElement.lang === 'en' ? 'Soon' : 'Pronto') + '</span>';
+    s.innerHTML = 'Ask BerkBot <span class="soon">' + (document.documentElement.lang === 'en' ? 'Soon' : 'Pronto') + '</span>';
     nav.appendChild(s);
     return;
   }
   const a = document.createElement('a');
   a.setAttribute('data-emn-inj', '');
-  a.className = 'emn-nav__link' + (path === '/ask-berklee' || path === '/berkli-bot' ? ' is-active' : '');
-  a.href = '/ask-berklee';
-  a.textContent = 'Ask Berkli Bot';
+  a.className = 'emn-nav__link' + (path === '/ask-berkbot' ? ' is-active' : '');
+  a.href = '/ask-berkbot';
+  a.textContent = 'Ask BerkBot';
   nav.appendChild(a);
 }
 
@@ -496,7 +496,7 @@ function emnInjectCareerMenu(st){
   nav.appendChild(a);
 }
 
-// "+ Cursos" tab: only in the Mi Aula header, right after Ask BerkliBot.
+// "+ Cursos" tab: only in the Mi Aula header, right after Ask BerkBot.
 function emnInjectCursosTab(){
   const nav = document.querySelector('.emn-nav');
   if(!nav) return;
@@ -509,7 +509,7 @@ function emnInjectCursosTab(){
   nav.appendChild(a);
 }
 
-// The Mi Aula header (Practice Lab / Ask BerkliBot / + Cursos / Administrar, then the red Mi Aula button) replaces the
+// The Mi Aula header (Practice Lab / Ask BerkBot / + Cursos / Administrar, then the red Mi Aula button) replaces the
 // public one once someone opens Mi Aula, and stays while they move between those tabs (a
 // sessionStorage flag). Clicking the EMN logo goes back to the public header.
 const EMN_AULA_KEY = 'emn.aula';

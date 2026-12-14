@@ -2,8 +2,8 @@
 -- Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
 -- this code or any part of it without written permission is prohibited. See /LICENSE.txt.
 
--- Berkli Bot: text of the Berklee admissions pages, their link map, and a search function.
--- Read: any signed-in user (the chat on /berkli-bot). Write: only the service role
+-- BerkBot: text of the Berklee admissions pages, their link map, and a search function.
+-- Read: any signed-in user (the chat on /ask-berkbot). Write: only the service role
 -- (crawler on Daniel's PC) and staff (board edits). RLS stays ON.
 
 create table if not exists public.berkli_pages (
