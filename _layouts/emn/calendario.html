@@ -73,6 +73,21 @@
   .pop .lk{ display:flex; gap:8px; align-items:center; margin-top:6px; }
   .pop .lk a{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--red); font-size:13px; }
   .pop .lk button{ border:0; background:var(--red); color:#fff; border-radius:7px; padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer; flex-shrink:0; }
+  .pop .re{ margin-top:10px; border:1.5px solid var(--red); background:#fff; color:var(--red); border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+  .pop .re:hover{ background:var(--red); color:#fff; }
+  .pop .acts{ display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  .pop .acts button{ border:1px solid var(--gray-300); background:#fff; color:var(--gray-700); border-radius:8px; padding:9px 16px; font-size:13px; font-weight:600; cursor:pointer; }
+  .pop .acts button[type="submit"]{ background:var(--red); border-color:var(--red); color:#fff; }
+  .mini-nav{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .mini-nav strong{ font-size:14px; text-transform:capitalize; }
+  .mini-nav button{ width:30px; height:30px; border-radius:50%; border:1px solid var(--gray-300); background:#fff; color:var(--red); font-size:15px; cursor:pointer; }
+  .mini{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; text-align:center; }
+  .mini span{ font-size:10.5px; color:var(--gray-500); text-transform:uppercase; padding:2px 0; }
+  .mini button{ height:34px; border:1px solid transparent; background:var(--gray-100); border-radius:7px; font:inherit; font-size:13px; cursor:pointer; color:var(--ink); }
+  .mini button:hover:not(:disabled){ border-color:var(--red); }
+  .mini button.cur{ border-color:var(--red); }
+  .mini button[aria-pressed="true"]{ background:var(--red); color:#fff; font-weight:700; }
+  .mini button:disabled{ opacity:.3; cursor:default; }
   .tz{ font-size:12px; color:var(--gray-500); margin:0 0 10px; }
   .course small{ display:block; font-weight:400; color:var(--gray-500); font-size:12px; margin-top:2px; }
   .in{ width:100%; box-sizing:border-box; padding:9px 11px; border:1px solid var(--gray-300); border-radius:8px; font-size:13.5px; background:#fff; color:var(--ink); }
@@ -277,7 +292,7 @@ function renderSide(){
     ${tasksHTML}`;
 }
 
-function renderAll(){ renderPeople(); renderCal(); renderSide(); }
+function renderAll(){ renderPeople(); renderSide(); renderCal(); }   // renderSide va antes: elige el curso que renderCal necesita
 
 /* ---------- eventos ---------- */
 $('#people').addEventListener('click', e => {
@@ -392,13 +407,16 @@ function abrirPop(titulo, items){
         <div><b>Fecha:</b> ${DIAS[d.getDay()]} ${fmt(m.f)}</div>
         <div><b>Link de la llamada:</b></div>
         ${c.link ? `<div class="lk"><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link)}</a><button type="button" data-copy="${esc(c.link)}">Copiar</button></div>` : '<div class="none">Sin link todavía</div>'}
+        ${c.mock ? '' : `<button type="button" class="re" data-re="${esc(c.id)}">Re-agendar</button>`}
       </div>`; }).join('') : '<p class="none" style="margin-top:12px">No hay clases este día.</p>') + '</div>';
   document.body.appendChild(bg);
 }
 document.addEventListener('click', async e => {
   const bg = document.getElementById('pop-bg');
   if(bg){
-    if(e.target === bg || e.target.closest('.pop .x')){ cerrarPop(); return; }
+    if(e.target === bg || e.target.closest('.pop .x, [data-cancel]')){ cerrarPop(); return; }
+    const re = e.target.closest('[data-re]');
+    if(re){ popReagendar(re.dataset.re); return; }
     const cp = e.target.closest('[data-copy]');
     if(cp){
       try{ await navigator.clipboard.writeText(cp.dataset.copy); }
@@ -413,6 +431,82 @@ document.addEventListener('click', async e => {
   if(curso){ sinCurso = true; curso = null; renderAll(); }
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') cerrarPop(); });
+
+/* ---------- ventanas para agendar y re-agendar (día y hora en hora de Madrid) ---------- */
+function popForm(titulo, cuerpo, boton, onOk){
+  cerrarPop();
+  const bg = document.createElement('div'); bg.className = 'pop-bg'; bg.id = 'pop-bg';
+  bg.innerHTML = `<form class="pop" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Cerrar">×</button><h4>${esc(titulo)}</h4>${cuerpo}
+    <div class="acts"><button type="button" data-cancel>Cancelar</button><button type="submit">${esc(boton)}</button></div></form>`;
+  document.body.appendChild(bg);
+  bg.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const h = bg.querySelector('[name="hora"]').value; if(!h) return;
+    bg.querySelector('[type="submit"]').disabled = true;   // evita agendar dos veces
+    cerrarPop(); await onOk(h);
+  });
+  return bg;
+}
+const campoHora = h => `<label class="lbl" for="popHora">Hora (Madrid)</label><input class="in" type="time" id="popHora" name="hora" value="${esc(h)}" required>`;
+
+function popAgendar(a, cursoSel, fecha){
+  // La hora propuesta es la de la última clase de este curso (o 18:00).
+  const prev = clases.filter(x => x.alumno_id === a.id && x.curso === cursoSel).pop();
+  const bg = popForm(`Agendar ${cursoSel}`, `<p class="help">${esc(a.nombre)} · ${DIAS[new Date(fecha + 'T12:00:00').getDay()]} ${fmt(fecha)}</p>${campoHora(prev ? M(prev).h : '18:00')}`, 'Agendar',
+    h => agendar(a, cursoSel, fecha, h));
+  bg.querySelector('#popHora').focus();
+}
+
+async function agendar(a, cursoSel, fecha, h){
+  const lima = fromMadrid(fecha, h);
+  const row = { alumno_id: a.id, curso: cursoSel, fecha: lima.fecha, hora: lima.hora, link: meet[cursoSel] || null };
+  const { data, error } = await emnSupabase.from('clases').insert(row).select().single();
+  if(error) return emnAlert('No se pudo agendar la clase: ' + error.message);
+  data.hora = data.hora.slice(0, 8); clases.push(data); renderAll();
+  const r = await gcal('sync', data.id);
+  if(r?.ok){ data.link = r.link; data.google_event_id = r.event_id; renderAll(); }
+}
+
+function popReagendar(id){
+  const cl = clases.find(x => x.id === id); if(!cl) return;
+  const a = alumnos.find(x => x.id === cl.alumno_id); if(!a) return;
+  const ahora = M(cl), fin = finDe(a);
+  let dia = ahora.f;
+  const mes = new Date(+dia.slice(0, 4), +dia.slice(5, 7) - 1, 1);
+  const bg = popForm(`Re-agendar ${cl.curso}`, `<p class="help">${esc(a.nombre)} · ahora: ${fmt(ahora.f)} a las ${esc(ahora.h)} (Madrid)</p>
+    <span class="lbl">Día nuevo</span><div id="miniCal"></div>${campoHora(ahora.h)}`, 'Mover clase',
+    h => mover(cl, dia, h));
+  const box = bg.querySelector('#miniCal');
+  const pinta = () => {
+    const y = mes.getFullYear(), m = mes.getMonth();
+    const vacios = (new Date(y, m, 1).getDay() + 6) % 7, total = new Date(y, m + 1, 0).getDate();
+    let h = `<div class="mini-nav"><button type="button" data-mes="-1" aria-label="Mes anterior">‹</button><strong>${MESES[m]} ${y}</strong><button type="button" data-mes="1" aria-label="Mes siguiente">›</button></div><div class="mini">`;
+    h += ['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat(vacios);
+    for(let n = 1; n <= total; n++){
+      const k = `${y}-${pad(m + 1)}-${pad(n)}`;
+      const ocupado = clases.some(x => x.id !== cl.id && x.alumno_id === cl.alumno_id && x.curso === cl.curso && M(x).f === k);
+      const tarde = fin && k > fin;
+      h += `<button type="button" data-dia="${k}" class="${k === ahora.f ? 'cur' : ''}" aria-pressed="${k === dia}"${ocupado ? ' disabled title="Ya hay una clase de este curso ese día"' : tarde ? ' disabled title="Después de la fecha final del alumno"' : ''}>${n}</button>`;
+    }
+    box.innerHTML = h + '</div>';
+  };
+  box.addEventListener('click', e => {
+    const nav = e.target.closest('[data-mes]'), d = e.target.closest('[data-dia]');
+    if(nav){ mes.setMonth(mes.getMonth() + +nav.dataset.mes); pinta(); }
+    else if(d){ dia = d.dataset.dia; pinta(); }
+  });
+  pinta();
+}
+
+async function mover(cl, f, h){
+  const l = fromMadrid(f, h), patch = { fecha: l.fecha, hora: l.hora };
+  const { error } = await emnSupabase.from('clases').update(patch).eq('id', cl.id);
+  if(error) return emnAlert('No se pudo mover la clase: ' + error.message);
+  Object.assign(cl, patch, { hora: l.hora + ':00' });
+  view = new Date(+f.slice(0, 4), +f.slice(5, 7) - 1, 1);   // muestra el mes al que se movió
+  renderAll();
+  if(cl.google_event_id){ const r = await gcal('sync', cl.id); if(r?.ok){ cl.link = r.link; renderAll(); } }
+}
 
 $('#grid').addEventListener('click', async e => {
   const mkc = e.target.closest('.ev.mock');                // clic en el cuadro negro del Mock Audition
@@ -445,15 +539,7 @@ $('#grid').addEventListener('click', async e => {
     await emnAlert(`${a.nombre} ya tiene las ${mx} clases de ${curso} de su programa. Quita una antes de agendar otra.`);
     return;
   }
-  // La hora por defecto es la de la última clase de este curso (o 18:00 de Madrid). El día y la hora clicados son de Madrid.
-  const prev = clases.filter(x => x.alumno_id === a.id && x.curso === curso).pop();
-  const lima = fromMadrid(fecha, prev ? M(prev).h : '18:00');
-  const row = { alumno_id: a.id, curso, fecha: lima.fecha, hora: lima.hora, link: meet[curso] || null };
-  const { data, error } = await emnSupabase.from('clases').insert(row).select().single();
-  if(error) return emnAlert('No se pudo agendar la clase: ' + error.message);
-  data.hora = data.hora.slice(0, 8); clases.push(data); renderAll();
-  const r = await gcal('sync', data.id);
-  if(r?.ok){ data.link = r.link; data.google_event_id = r.event_id; renderAll(); }
+  popAgendar(a, curso, fecha);   // pregunta la hora antes de guardar
 });
 
 /* ---------- arranque ---------- */
