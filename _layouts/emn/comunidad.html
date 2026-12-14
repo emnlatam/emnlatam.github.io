@@ -107,6 +107,9 @@
   .course-row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; min-height:36px; }
   .course-row label.ck{ flex:0 0 210px; display:flex; align-items:center; gap:9px; font-size:14px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--ink); cursor:pointer; margin:0; }
   .course-row input{ accent-color:var(--red); width:17px; height:17px; }
+  .course-row .send{ flex:0 0 auto; padding:7px 12px; font-size:12.5px; }
+  .course-row .send[hidden], .course-row .send-msg:empty{ display:none; }
+  .course-row .send-msg{ flex:1 1 100%; font-size:12.5px; color:var(--gray-700); }
   .course-row select.prof{ flex:1; min-width:170px; padding:8px 10px; border:1px solid var(--gray-300); border-radius:8px; font-size:13.5px; background:#fff; }
   .course-row select.cpm{ flex:0 0 150px; padding:8px 10px; border:1px solid var(--gray-300); border-radius:8px; font-size:13.5px; background:#fff; }
   .hint{ font-size:12.5px; color:var(--gray-500); margin:6px 0 0; line-height:1.45; }
@@ -464,6 +467,13 @@ function fieldHTML(c, v, name){
 }
 
 // Un curso por fila: casilla + desplegable con los profesores (se puede repetir profesor entre cursos).
+// Botón "Enviar al profe": solo en alumnos ya guardados; envía únicamente al hacer clic (nunca al Guardar).
+function sendBtn(a, c, on){
+  if(!a) return '';
+  const e = a.datos?._enviado_profe?.[c];
+  const info = e ? 'Enviado a ' + e.profesor + ' el ' + new Date(e.at).toLocaleDateString('es', { day: 'numeric', month: 'long' }) : '';
+  return `<button type="button" class="btn send" data-send="${esc(c)}"${on ? '' : ' hidden'}>${e ? 'Reenviar al profe' : 'Enviar al profe'}</button><span class="send-msg">${on ? esc(info) : ''}</span>`;
+}
 function courseRows(a){
   const names = [...CURSOS, ...(a?.cursos || []).filter(c => !CURSOS.includes(c))];
   // Solo se pueden asignar profesores con cuenta y rol "professor" (su correo coincide con el de una cuenta profesor).
@@ -472,13 +482,13 @@ function courseRows(a){
   const tCur = a?.profes_curso?.[TUTORING] || '', tOpts = [...profs, ...(tCur && !profs.includes(tCur) ? [tCur] : [])];
   const tutoringRow = `<div class="course-row"><span class="ck">${TUTORING} <small style="color:#8a8a90;font-weight:400">(para todos)</small></span>
       <select class="prof" name="prof::${TUTORING}" aria-label="Profesor de ${TUTORING}"><option value="">Profesor…</option>${tOpts.map(n => `<option${n === tCur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-      <select class="cpm" name="cpm::${TUTORING}" aria-label="Clases por mes de ${TUTORING}"><option value="">Clases por mes…</option>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}"${String(a?.clases_mes?.[TUTORING]) === String(n) ? ' selected' : ''}>${n} por mes</option>`).join('')}</select></div>`;
+      <select class="cpm" name="cpm::${TUTORING}" aria-label="Clases por mes de ${TUTORING}"><option value="">Clases por mes…</option>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}"${String(a?.clases_mes?.[TUTORING]) === String(n) ? ' selected' : ''}>${n} por mes</option>`).join('')}</select>${sendBtn(a, TUTORING, true)}</div>`;
   return names.map(c => {
     const on = !!a?.cursos.includes(c), cur = a?.profes_curso?.[c] || '';
     const opts = [...profs, ...(cur && !profs.includes(cur) ? [cur] : [])];
     return `<div class="course-row"><label class="ck"><input type="checkbox" name="curso" value="${esc(c)}"${on ? ' checked' : ''}> ${esc(c)}</label>
       <select class="prof" name="prof::${esc(c)}" aria-label="Profesor de ${esc(c)}"${on ? '' : ' hidden'}><option value="">Profesor…</option>${opts.map(n => `<option${n === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-      <select class="cpm" name="cpm::${esc(c)}" aria-label="Clases por mes de ${esc(c)}"${on ? '' : ' hidden'}><option value="">Clases por mes…</option>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}"${String(a?.clases_mes?.[c]) === String(n) ? ' selected' : ''}>${n} por mes</option>`).join('')}</select></div>`;
+      <select class="cpm" name="cpm::${esc(c)}" aria-label="Clases por mes de ${esc(c)}"${on ? '' : ' hidden'}><option value="">Clases por mes…</option>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}"${String(a?.clases_mes?.[c]) === String(n) ? ' selected' : ''}>${n} por mes</option>`).join('')}</select>${sendBtn(a, c, on)}</div>`;
   }).join('') + tutoringRow;
 }
 
@@ -498,7 +508,24 @@ function openForm(a){
 
 $('#courses').addEventListener('change', e => {   // mostrar el desplegable del profesor solo en los cursos marcados
   const cb = e.target.closest('input[name="curso"]'); if(!cb) return;
-  cb.closest('.course-row').querySelectorAll('select').forEach(s => s.hidden = !cb.checked);
+  cb.closest('.course-row').querySelectorAll('select, .send').forEach(s => s.hidden = !cb.checked);
+});
+
+$('#courses').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-send]'); if(!btn || !editing) return;
+  const a = editing, curso = btn.dataset.send, row = btn.closest('.course-row'), out = row.querySelector('.send-msg');
+  const profesor = row.querySelector('select.prof').value;
+  if(!profesor){ out.textContent = 'Elige primero el profesor.'; return; }
+  const antes = btn.textContent; btn.disabled = true; btn.textContent = 'Enviando…'; out.textContent = '';
+  try{
+    const { data, error } = await emnSupabase.functions.invoke('enviar-profe', { body: { alumno_id: a.id, curso, profesor } });
+    if(error || !data?.ok) throw new Error(data?.error || error?.message || 'No se pudo enviar el correo.');
+    a.datos = { ...a.datos, _enviado_profe: { ...a.datos?._enviado_profe, [curso]: data.enviado } };
+    btn.textContent = 'Reenviar al profe'; out.textContent = '✓ Enviado a ' + profesor + ' (' + data.correo + ')';
+  }catch(err){
+    console.error(err); btn.textContent = antes; out.textContent = 'No se pudo enviar: ' + err.message;
+  }
+  btn.disabled = false;
 });
 
 $('#form').addEventListener('submit', async e => {
@@ -514,6 +541,7 @@ $('#form').addEventListener('submit', async e => {
   });
   if(editing?.datos?._propuestas) datos._propuestas = editing.datos._propuestas;
   if(editing?.datos?._tareas) datos._tareas = editing.datos._tareas;   // tareas para la próxima clase (Calendario)
+  if(editing?.datos?._enviado_profe) datos._enviado_profe = editing.datos._enviado_profe;
   if(editing?.datos?._extras) datos._extras = editing.datos._extras;   // lo automático que ya tenía en Airtable
   const conTutoring = [...cursos, TUTORING];   // Tutoring siempre se lee: es para todos
   const profes_curso = {}; conTutoring.forEach(c => { const p = (fd.get('prof::' + c) || '').toString(); if(p) profes_curso[c] = p; });
