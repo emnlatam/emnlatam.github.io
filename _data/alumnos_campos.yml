@@ -27,6 +27,8 @@ cursos:
   - Piece Preparation
   - Audio & Read
   - Interview Preparation
+  - Music Theory
+  - Improvisation Lab
 
 campos:
   # 2026-12-02: the form answers are free text ("Más de 5 años", "Summer 2027"): no number/date inputs here,
@@ -65,7 +67,7 @@ campos:
 # La pestaña Profesores agrupa a los profesores por estas clases, en este orden.
 profesores_campos:
   - { key: nombre,          label: Nombre,         airtable: name,                    required: true, wide: true }
-  - { key: clases_dadas,    label: Given Classes,  airtable: Given Classes,           type: multi, wide: true, options: [Piece Prep & Impro, Sight-Read & Ear Training, Interview Prep, Music Theory] }
+  - { key: clases_dadas,    label: Given Classes,  airtable: Given Classes,           type: multi, wide: true, options: [Piece Prep & Impro, Sight-Read & Ear Training, Interview Prep, Music Theory, Improvisation Lab] }
   - { key: tipo,            label: Tipo,           airtable: type }
   - { key: pais,            label: País,           airtable: professors country }
   - { key: calendly,        label: Calendly,       airtable: professors calendly,     type: url }

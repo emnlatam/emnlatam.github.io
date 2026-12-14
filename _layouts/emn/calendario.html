@@ -173,7 +173,7 @@ const nDe = (a, c) => clases.filter(x => x.alumno_id === a.id && x.curso === c).
 const fmt = k => `${k.slice(8)}/${k.slice(5, 7)}/${k.slice(0, 4)}`;
 
 /* ---------- colores por curso (siempre los mismos) ---------- */
-const CURSO_COLOR = [[/piece|improv/i, '#D7263D'], [/audio|read/i, '#1E9E5A'], [/tutor/i, '#7A3FD1'], [/interview/i, '#F2B705'], [/mock/i, '#111111']];
+const CURSO_COLOR = [[/theory/i, '#1F6FD1'], [/improvisation lab/i, '#E8730C'], [/piece|improv/i, '#D7263D'], [/audio|read/i, '#1E9E5A'], [/tutor/i, '#7A3FD1'], [/interview/i, '#F2B705'], [/mock/i, '#111111']];
 const colorCurso = c => (CURSO_COLOR.find(([re]) => re.test(c || '')) || [0, '#8A8F98'])[1];
 
 /* ---------- horas: la base guarda hora de Lima; en esta vista se muestran en hora de Madrid ---------- */

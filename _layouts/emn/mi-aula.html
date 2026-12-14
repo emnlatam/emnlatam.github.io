@@ -309,10 +309,14 @@ const KIND = {
   sight:     { label: 'Sight Read & Audio Training', bg: '#D5E1F6', fg: '#14305F' },
   interview: { label: 'Interview Prep',              bg: '#D3EEDD', fg: '#0F4A2A' },
   tutor:     { label: 'Tutoring',                    bg: '#E6DDF5', fg: '#3E1F73' },
-  mock:      { label: 'Mock Audition',               bg: '#1a1a1d', fg: '#ffffff' }
+  mock:      { label: 'Mock Audition',               bg: '#1a1a1d', fg: '#ffffff' },
+  theory:    { label: 'Music Theory',                bg: '#D2EEF0', fg: '#0B4A50' },
+  lab:       { label: 'Improvisation Lab',           bg: '#FCE5CC', fg: '#7A3A05' }
 };
 function kindOf(curso){
   const c = String(curso || '').toLowerCase();
+  if(c.includes('theory')) return KIND.theory;
+  if(c.includes('improvisation lab')) return KIND.lab;   // antes que 'improv' (Piece Prep & Improvisation)
   if(c.includes('piece') || c.includes('improv')) return KIND.piece;
   if(c.includes('audio') || c.includes('sight') || c.includes('read') || c.includes('ear')) return KIND.sight;
   if(c.includes('interview')) return KIND.interview;
