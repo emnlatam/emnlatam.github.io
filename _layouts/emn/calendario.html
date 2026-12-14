@@ -75,6 +75,8 @@
   .pop .lk button{ border:0; background:var(--red); color:#fff; border-radius:7px; padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer; flex-shrink:0; }
   .pop .re{ margin-top:10px; border:1.5px solid var(--red); background:#fff; color:var(--red); border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; }
   .pop .re:hover{ background:var(--red); color:#fff; }
+  .pop .re.del{ margin-left:8px; border-color:var(--gray-300); color:var(--gray-700); }
+  .pop .re.del:hover{ background:#111; border-color:#111; color:#fff; }
   .pop .acts{ display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
   .pop .acts button{ border:1px solid var(--gray-300); background:#fff; color:var(--gray-700); border-radius:8px; padding:9px 16px; font-size:13px; font-weight:600; cursor:pointer; }
   .pop .acts button[type="submit"]{ background:var(--red); border-color:var(--red); color:#fff; }
@@ -407,7 +409,7 @@ function abrirPop(titulo, items){
         <div><b>Fecha:</b> ${DIAS[d.getDay()]} ${fmt(m.f)}</div>
         <div><b>Link de la llamada:</b></div>
         ${c.link ? `<div class="lk"><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link)}</a><button type="button" data-copy="${esc(c.link)}">Copiar</button></div>` : '<div class="none">Sin link todavía</div>'}
-        ${c.mock ? '' : `<button type="button" class="re" data-re="${esc(c.id)}">Re-agendar</button>`}
+        ${c.mock ? '' : `<button type="button" class="re" data-re="${esc(c.id)}">Re-agendar</button><button type="button" class="re del" data-elim="${esc(c.id)}">Eliminar</button>`}
       </div>`; }).join('') : '<p class="none" style="margin-top:12px">No hay clases este día.</p>') + '</div>';
   document.body.appendChild(bg);
 }
@@ -417,6 +419,8 @@ document.addEventListener('click', async e => {
     if(e.target === bg || e.target.closest('.pop .x, [data-cancel]')){ cerrarPop(); return; }
     const re = e.target.closest('[data-re]');
     if(re){ popReagendar(re.dataset.re); return; }
+    const el = e.target.closest('[data-elim]');
+    if(el){ eliminar(el.dataset.elim); return; }
     const cp = e.target.closest('[data-copy]');
     if(cp){
       try{ await navigator.clipboard.writeText(cp.dataset.copy); }
@@ -496,6 +500,16 @@ function popReagendar(id){
     else if(d){ dia = d.dataset.dia; pinta(); }
   });
   pinta();
+}
+
+async function eliminar(id){
+  const cl = clases.find(x => x.id === id); if(!cl) return;
+  cerrarPop();
+  if(!await emnConfirm(`¿Eliminar la clase de ${cl.curso} del ${fmt(M(cl).f)} a las ${M(cl).h} (Madrid)?`, { yesLabel: 'Eliminar' })) return;
+  if(cl.google_event_id) await gcal('remove', id);
+  const { error } = await emnSupabase.from('clases').delete().eq('id', id);
+  if(error) return emnAlert('No se pudo eliminar la clase: ' + error.message);
+  clases = clases.filter(x => x.id !== id); renderAll();
 }
 
 async function mover(cl, f, h){
