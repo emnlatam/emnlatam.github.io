@@ -256,17 +256,19 @@ function stop(){
 }
 
 function publish(){
-  const blob = new Blob(chunks, {type: recorder.mimeType || 'audio/webm'});
+  const blob = new Blob(chunks, {type: recorder.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm'});
   const url = URL.createObjectURL(blob);
   const slug = (deck[pos]?.text || 'answer').toLowerCase()
     .replace(/[^a-z0-9\s]/g,'').trim().split(/\s+/).slice(0,5).join('-');
   const stamp = new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+  // Safari graba en mp4: la extensión sigue al formato real para que el archivo abra.
+  const ext = /mp4/.test(blob.type) ? '.m4a' : /ogg/.test(blob.type) ? '.ogg' : '.webm';
 
   $('rec').innerHTML = '';
   const player = document.createElement('audio');
   player.controls = true; player.src = url;
   const dl = document.createElement('a');
-  dl.href = url; dl.download = slug + '_' + stamp + '.webm';
+  dl.href = url; dl.download = slug + '_' + stamp + ext;
   const btn = document.createElement('button');
   btn.textContent = 'Download answer';
   btn.onclick = () => dl.click();

@@ -607,20 +607,20 @@
     var status = document.createElement('span');
     status.className = 'fb-take__status';
 
-    var recorder = null, chunks = [], blobUrl = null;
+    var recorder = null, chunks = [], blobUrl = null, ext = '.webm';
 
     dlBtn.addEventListener('click', function () {
       if (!blobUrl) return;
       var a = document.createElement('a');
       a.href = blobUrl;
-      a.download = base + 'answ.webm';
+      a.download = base + 'answ' + ext;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
 
       row.classList.add('is-done');
       clearAlert(row.closest('.fb-slide'));
-      status.textContent = 'Descargado: ' + base + 'answ.webm';
+      status.textContent = 'Descargado: ' + base + 'answ' + ext;
       dlBtn.textContent = 'Descargar otra vez';
     });
 
@@ -636,7 +636,9 @@
             stream.getTracks().forEach(function (t) { t.stop(); });
 
             if (blobUrl) URL.revokeObjectURL(blobUrl);
-            var blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+            var blob = new Blob(chunks, { type: recorder.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm' });
+            // Safari graba en mp4: la extensión sigue al formato real para que el archivo abra.
+            ext = /mp4/.test(blob.type) ? '.m4a' : /ogg/.test(blob.type) ? '.ogg' : '.webm';
             blobUrl = URL.createObjectURL(blob);
 
             row.classList.remove('is-recording', 'is-done');
