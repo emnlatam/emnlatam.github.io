@@ -110,6 +110,8 @@
   .p-break{ font-size:14px; }
   .p-break div{ display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--gray-100); }
   .p-saved{ list-style:none; margin:0; padding:0; }
+  #p-frame{ width:100%; height:820px; border:1px solid var(--gray-300); border-radius:8px; background:#e5e5e5; display:block; margin-top:14px; }
+  #p-etapas{ display:flex; flex-direction:column; gap:8px; margin:12px 0 14px; }
   .p-saved li{ display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--gray-100); font-size:14px; }
   .p-saved li .grow{ flex:1; }
   .p-saved li small{ color:var(--gray-500); }
@@ -229,6 +231,18 @@
         <div class="f"><label for="p-titulo">Título de esta propuesta (opcional)</label><input type="text" id="p-titulo" maxlength="45" placeholder="Ej. Plan intensivo"></div>
         <div class="f" style="margin-bottom:0"><label for="p-nota">Descripción de esta propuesta (opcional)</label><textarea id="p-nota" maxlength="300" placeholder="Para quién conviene o en qué se diferencia"></textarea></div>
         <p class="hint">"Agregar propuesta" copia la última y tú cambias cursos, horarios o meses. Todas salen en el mismo PDF, en este orden (cámbialo con "Mover"). Lo de abajo (cursos, meses, ganancia, precio y link de pago) es de la propuesta marcada; los meses en que se paga valen para todas.</p>
+        <div id="p-comb-box" hidden style="border-top:1px solid var(--gray-300);margin-top:14px;padding-top:14px">
+          <label class="ck"><input type="checkbox" id="p-comb"> Combinar en un solo programa por etapas</label>
+          <div id="p-comb-body" hidden>
+            <div id="p-etapas"></div>
+            <div class="row">
+              <div class="f"><label for="p-cgan">Mi ganancia (programa completo)</label><input type="number" id="p-cgan" min="0" step="0.01"></div>
+              <div class="f"><label for="p-cgtipo">Ganancia en</label><select id="p-cgtipo"><option value="monto">Monto fijo</option><option value="pct">% sobre profesores</option></select></div>
+              <div class="f"><label for="p-clink">Link de pago del programa (opcional)</label><input type="url" id="p-clink" placeholder="https://buy.stripe.com/…"></div>
+            </div>
+            <p class="hint">Las etapas van una después de otra, en el orden de las propuestas (cámbialo con "Mover"). La ganancia y Stripe se cuentan una sola vez sobre todo el programa: la ganancia y el link de cada propuesta no se usan. El PDF muestra solo este programa.</p>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -276,7 +290,9 @@
         <details style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;font-size:14px">Editar la descripción de cada curso</summary><div id="p-descs" style="margin-top:12px"></div></details>
         <button type="button" class="btn primary" id="p-pdf">Descargar propuesta PDF</button>
         <button type="button" class="btn" id="p-send">Enviar por correo</button>
+        <button type="button" class="btn" id="p-ver" aria-pressed="false">Vista previa</button>
         <p class="hint">Lleva todas las propuestas de arriba: los cursos marcados, horarios, el precio final y la forma de pago (según "Se paga en los primeros"). No muestra fee de profesores, tu ganancia ni Stripe.</p>
+        <iframe id="p-frame" title="Vista previa de la propuesta en PDF" hidden></iframe>
       </div>
 
       <div class="card">
@@ -708,6 +724,7 @@ const P_CURSOS = [
 const P_KEY = 'emn.presupuestos';
 const pDefault = () => ({ titulo: '', nota: '', lead: '', meta: 'Audición para Berklee College of Music', valida: addDays(ymd(new Date()), 7), link: '',
   desc: Object.fromEntries(P_CURSOS.map(c => [c.k, c.d])), meses: 6, mon: 'USD', spct: 2.9, sfix: 0.30, cobros: 2, gan: 0, gtipo: 'monto',
+  comb: false, cgan: '', cgtipo: 'monto', clink: '',
   cursos: Object.fromEntries(P_CURSOS.map(c => [c.k, { on: c.fijo, h: c.h, r: c.r }])) });
 function pRenderRows(st){
   $('#p-body').innerHTML = P_CURSOS.map(c => { const v = st.cursos[c.k]; return `<tr data-k="${c.k}" class="${v.on ? '' : 'off'}">
@@ -722,6 +739,7 @@ function pFill(st){
   $('#p-meses').value = st.meses; $('#p-mon').value = st.mon; $('#p-spct').value = st.spct; $('#p-sfix').value = st.sfix;
   $('#p-cobros').value = st.cobros; $('#p-gan').value = st.gan; $('#p-gtipo').value = st.gtipo;
   $('#p-titulo').value = st.titulo; $('#p-nota').value = st.nota;
+  $('#p-comb').checked = !!st.comb; $('#p-cgan').value = st.cgan; $('#p-cgtipo').value = st.cgtipo; $('#p-clink').value = st.clink;
   $('#p-lead').value = st.lead; $('#p-correo').value = st.correo || ''; $('#p-meta').value = st.meta; $('#p-valida').value = st.valida; $('#p-link').value = st.link;
   $('#p-descs').innerHTML = P_CURSOS.map(c => `<div class="f"><label for="pd-${c.k}">${esc(c.n)}</label><textarea id="pd-${c.k}" data-desc="${c.k}" maxlength="190">${esc(st.desc[c.k])}</textarea></div>`).join('');
   pRenderRows(st); pCalc();
@@ -736,13 +754,14 @@ function pRead(){
   const desc = Object.fromEntries([...document.querySelectorAll('[data-desc]')].map(t => [t.dataset.desc, t.value.trim()]));
   return { titulo: $('#p-titulo').value.trim(), nota: $('#p-nota').value.trim(), lead: $('#p-lead').value.trim(), correo: $('#p-correo').value.trim(), meta: $('#p-meta').value.trim(), valida: $('#p-valida').value, link: $('#p-link').value.trim(), desc,
     meses: num('#p-meses'), mon: $('#p-mon').value, spct: num('#p-spct'), sfix: num('#p-sfix'),
-    cobros: Math.max(1, Math.round(num('#p-cobros'))), gan: num('#p-gan'), gtipo: $('#p-gtipo').value, cursos };
+    cobros: Math.max(1, Math.round(num('#p-cobros'))), gan: num('#p-gan'), gtipo: $('#p-gtipo').value, cursos,
+    comb: pOpts.length > 1 && $('#p-comb').checked, cgan: $('#p-cgan').value, cgtipo: $('#p-cgtipo').value, clink: $('#p-clink').value.trim() };
 }
 /* varias propuestas para el mismo lead: estos campos son propios de cada una; el resto se comparte */
 const P_OPC = ['titulo', 'nota', 'meses', 'gan', 'gtipo', 'link', 'cursos'];
 const pPick = st => structuredClone(Object.fromEntries(P_OPC.map(k => [k, st[k]])));
 let pOpts = [], pIdx = 0;
-function pAll(){ const st = pRead(); pOpts[pIdx] = pPick(st); return { ...st, opciones: pOpts }; }
+function pAll(){ const st = pRead(); pOpts[pIdx] = { ...pPick(st), etapa: pOpts[pIdx]?.etapa !== false }; return { ...st, opciones: pOpts }; }
 function pTabs(){
   $('#p-tabs').innerHTML = pOpts.map((o, i) => `<button type="button" class="chipf" data-opc="${i}" aria-pressed="${i === pIdx}">Propuesta ${i + 1}</button>`).join('')
     + '<button type="button" class="btn" data-addopc>+ Agregar propuesta</button>'
@@ -753,22 +772,39 @@ function pTabs(){
 function pGo(i, shared){ pIdx = i; pFill({ ...shared, ...structuredClone(pOpts[i]) }); pTabs(); }
 function pLoad(st){
   const def = pDefault();
-  pOpts = (st.opciones?.length ? st.opciones : [st]).map(o => pPick({ ...def, ...o, cursos: { ...def.cursos, ...o.cursos } }));
+  pOpts = (st.opciones?.length ? st.opciones : [st]).map(o => ({ ...pPick({ ...def, ...o, cursos: { ...def.cursos, ...o.cursos } }), etapa: o.etapa !== false }));
   pGo(0, { ...def, ...st, desc: { ...def.desc, ...st.desc } });
 }
 // no se puede repartir en más meses de los que dura el programa
 const pCobros = st => Math.max(1, Math.min(Math.round(st.cobros) || 1, Math.floor(st.meses) || 1));
-function pTotals(st){
-  const profMes = P_CURSOS.reduce((t, c) => { const v = st.cursos[c.k]; return t + (v.on ? v.h * v.r : 0); }, 0);
-  const prof = profMes * st.meses;
-  const gan = st.gtipo === 'pct' ? prof * st.gan / 100 : st.gan;
-  const neto = prof + gan, p = st.spct / 100;
-  const total = neto > 0 && p < 1 ? (neto + st.sfix * pCobros(st)) / (1 - p) : 0;
-  return { profMes, prof, gan, total, stripe: total - neto };
+// Una sola fórmula para propuesta suelta y programa por etapas: ganancia y Stripe se suman una vez.
+function pCosto(st, prof, meses, ganancia, tipo){
+  const gan = tipo === 'pct' ? prof * ganancia / 100 : ganancia;
+  const neto = prof + gan, p = st.spct / 100, cobros = pCobros({ cobros: st.cobros, meses });
+  const total = neto > 0 && p < 1 ? (neto + st.sfix * cobros) / (1 - p) : 0;
+  return { prof, gan, total, stripe: total - neto, cobros };
 }
+const pProfMes = v => P_CURSOS.reduce((t, c) => { const x = v.cursos[c.k]; return t + (x.on ? x.h * x.r : 0); }, 0);
+function pTotals(st){
+  const profMes = pProfMes(st);
+  return { profMes, ...pCosto(st, profMes * st.meses, st.meses, st.gan, st.gtipo) };
+}
+// Programa por etapas: cada propuesta marcada aporta sus meses y profesores; su ganancia propia no cuenta.
+function pCombo(st, opciones){
+  let meses = 0, prof = 0;
+  const etapas = [];
+  opciones.forEach((o, i) => {
+    if (o.etapa === false) return;
+    const p = pProfMes(o) * o.meses;
+    etapas.push({ ...o, i, prof: p, desde: meses + 1, hasta: meses + o.meses });
+    meses += o.meses; prof += p;
+  });
+  return { etapas, meses, ...pCosto(st, prof, meses, parseFloat(st.cgan) || 0, st.cgtipo) };
+}
+const pRango = e => e.hasta <= e.desde ? `mes ${e.desde}` : `${e.hasta === e.desde + 1 ? 'meses' : 'del mes'} ${e.desde} ${e.hasta === e.desde + 1 ? 'y' : 'al'} ${e.hasta}`;
 function pCalc(){
   const st = pRead(), cur = st.mon;
-  const { profMes, prof, gan, total, stripe } = pTotals(st);
+  const { profMes, prof, gan, total, stripe, cobros } = pTotals(st);
   document.querySelectorAll('#p-body tr[data-k]').forEach(tr => {
     const v = st.cursos[tr.dataset.k], pm = v.on ? v.h * v.r : 0;
     tr.classList.toggle('off', !v.on);
@@ -776,12 +812,28 @@ function pCalc(){
     tr.querySelector('[data-pt]').textContent = v.on ? money(pm * st.meses, cur) : '-';
   });
   $('#p-pmes').textContent = money(profMes, cur); $('#p-ptot').textContent = money(prof, cur);
-  $('#p-total').textContent = money(total, cur);
-  $('#p-mes').textContent = st.meses > 0 ? `${money(total / st.meses, cur)} por mes · ${st.meses} meses` : '';
-  $('#p-break').innerHTML = `<div><span>Profesores (${st.meses} meses)</span><strong>${money(prof, cur)}</strong></div>
-    <div><span>Mi ganancia${st.gtipo === 'pct' ? ` (${st.gan}%)` : ''}</span><strong>${money(gan, cur)}</strong></div>
-    <div><span>Fee de Stripe (${st.spct}% + ${money(st.sfix, cur)} × ${pCobros(st)} cobro${pCobros(st) > 1 ? 's' : ''})</span><strong>${money(stripe, cur)}</strong></div>
-    <div style="border:0"><span><strong>Costo total</strong></span><strong>${money(total, cur)}</strong></div>`;
+
+  $('#p-comb-box').hidden = pOpts.length < 2;
+  $('#p-comb-body').hidden = !st.comb;
+  ['#p-gan', '#p-gtipo', '#p-link'].forEach(id => $(id).disabled = st.comb);
+  let r = { total, gan, stripe, cobros, meses: st.meses, gtipo: st.gtipo, ganVal: st.gan }, filas = [[`Profesores (${st.meses} meses)`, prof]];
+  if (st.comb){
+    const opcs = pOpts.map((o, i) => ({ ...st, ...o, ...(i === pIdx ? pPick(st) : {}), etapa: o.etapa }));
+    const c = pCombo(st, opcs);
+    r = { ...c, gtipo: st.cgtipo, ganVal: parseFloat(st.cgan) || 0 };
+    filas = c.etapas.map((e, n) => [`Profesores · Etapa ${n + 1}: propuesta ${e.i + 1} (${pRango(e)})`, e.prof]);
+    const foco = document.activeElement?.dataset?.etapa;
+    $('#p-etapas').innerHTML = opcs.map((o, i) => { const e = c.etapas.find(x => x.i === i);
+      return `<label class="ck"><input type="checkbox" data-etapa="${i}" ${o.etapa === false ? '' : 'checked'}> ${e ? `Etapa ${c.etapas.indexOf(e) + 1}: ` : 'No entra: '}Propuesta ${i + 1}${o.titulo ? ' · ' + esc(o.titulo) : ''} (${e ? pRango(e) : `${o.meses} meses`})</label>`; }).join('');
+    if (foco !== undefined) $(`#p-etapas [data-etapa="${foco}"]`)?.focus();
+  }
+  $('#p-total').textContent = money(r.total, cur);
+  $('#p-mes').textContent = r.meses > 0 ? `${money(r.total / r.meses, cur)} por mes · ${r.meses} meses${st.comb ? ' · programa por etapas' : ''}` : '';
+  $('#p-break').innerHTML = filas.map(([l, m]) => `<div><span>${l}</span><strong>${money(m, cur)}</strong></div>`).join('')
+    + `<div><span>Mi ganancia${r.gtipo === 'pct' ? ` (${r.ganVal}%)` : ''}</span><strong>${money(r.gan, cur)}</strong></div>
+    <div><span>Fee de Stripe (${st.spct}% + ${money(st.sfix, cur)} × ${r.cobros} cobro${r.cobros > 1 ? 's' : ''})</span><strong>${money(r.stripe, cur)}</strong></div>
+    <div style="border:0"><span><strong>Costo total</strong></span><strong>${money(r.total, cur)}</strong></div>`;
+  pVerPronto();
 }
 const pList = () => { try { return JSON.parse(localStorage.getItem(P_KEY)) || []; } catch { return []; } };
 function pRenderSaved(){
@@ -812,6 +864,11 @@ $('#p-sel').addEventListener('change', e => {
   const a = alumnos.find(x => x.id === e.target.value); if (!a) return;
   $('#p-lead').value = a.nombre || ''; $('#p-correo').value = a.correo || '';
 });
+$('#p-comb').addEventListener('input', () => {
+  // primera vez: arranca con la ganancia de la primera propuesta (no con la suma)
+  if ($('#p-comb').checked && $('#p-cgan').value === ''){ const o = pAll().opciones[0]; $('#p-cgan').value = o.gan; $('#p-cgtipo').value = o.gtipo; }
+});
+$('#p-etapas').addEventListener('input', e => { const i = e.target.dataset.etapa; if (i !== undefined) pOpts[+i].etapa = e.target.checked; });
 $('#v-pre').addEventListener('input', pCalc);
 $('#v-pre').addEventListener('change', pCalc);
 $('#p-save').addEventListener('click', () => {
@@ -845,8 +902,10 @@ async function buildPropuesta(st){
     const v = { ...st, ...o };
     return { ...v, mesTxt: `${v.meses} ${v.meses === 1 ? 'mes' : 'meses'}`, total: pPrecio(v), lista: P_CURSOS.filter(c => v.cursos[c.k].on) };
   });
-  const varias = opcs.length > 1;
-  const { meses, mesTxt, total, lista: cursos } = opcs[0];
+  const combo = st.comb ? pCombo(st, opcs) : null;
+  const varias = !combo && opcs.length > 1;
+  let { meses, mesTxt, total, lista: cursos } = opcs[0];
+  if (combo){ meses = combo.meses; mesTxt = `${meses} meses`; total = Math.round(combo.total * 100) / 100; }
   const clases = h => `${h} ${h === 1 ? 'clase' : 'clases'} al mes`;
   doc.addImage(await logoData(), 'PNG', M, 14, 22, 22);
   font('bold', 16, INK); txt('EMN', M + 27, 22);
@@ -858,7 +917,7 @@ async function buildPropuesta(st){
   y = 51;
   font('bold', 8, GRAY); txt('PREPARADA PARA', M, y); y += 8;
   font('bold', 19, INK); para(st.lead, M, R - M, 8);
-  font('normal', 10, GRAY); para([st.meta, varias ? `${opcs.length} propuestas a elegir` : `Programa de ${mesTxt}`].filter(Boolean).join('  |  '), M, R - M, 5);
+  font('normal', 10, GRAY); para([st.meta, varias ? `${opcs.length} propuestas a elegir` : combo ? `Programa de ${mesTxt} en ${combo.etapas.length} etapas` : `Programa de ${mesTxt}`].filter(Boolean).join('  |  '), M, R - M, 5);
   y += 4;
   font('normal', 10, INK);
   para('Una audición no se improvisa. Este es tu plan para llegar con seguridad: cada curso trabaja una parte concreta de lo que vas a mostrar, con acompañamiento de principio a fin.', M, R - M, 5);
@@ -881,7 +940,29 @@ async function buildPropuesta(st){
 
   const resumenOpc = nota => { if (!nota) return; font('normal', 9.6, INK); para(nota, M, R - M, 4.6); y += 3; };
 
-  if (!varias){
+  // filas compactas de cursos (curso, horario, clases al mes), para propuestas y etapas
+  const filasDe = o => { font('normal', 9, GRAY); return o.lista.map(c => ({ c, v: o.cursos[c.k], hs: doc.splitTextToSize(o.cursos[c.k].t || '', 64) })); };
+  const altoFilas = filas => filas.reduce((t, f) => t + Math.max(1, f.hs.length) * 4.5 + 2.5, 0);
+  const altoDe = nota => { font('normal', 9.6, INK); return nota ? doc.splitTextToSize(nota, R - M).length * 4.6 + 3 : 0; };
+  const pintaFilas = filas => { for (const f of filas){
+    font('bold', 10, INK); txt(f.c.n, M, y);
+    font('normal', 9, GRAY); f.hs.forEach((l, j) => txt(l, M + 70, y + j * 4.5));
+    font('bold', 8.5, BRAND); txt(clases(f.v.h), R, y, { align: 'right' });
+    y += Math.max(1, f.hs.length) * 4.5 + 2.5;
+  } };
+
+  if (combo){
+    title('LOS CURSOS', 34);
+    for (const c of P_CURSOS.filter(c => combo.etapas.some(e => e.cursos[c.k].on))) ficha(c);
+    y += 2;
+    combo.etapas.forEach((e, n) => {
+      const filas = filasDe(e);
+      title(`ETAPA ${n + 1}${e.titulo ? `: ${e.titulo}` : ''}  |  ${pRango(e).toUpperCase()}`, 9 + altoDe(e.nota) + altoFilas(filas));
+      resumenOpc(e.nota);
+      pintaFilas(filas);
+      y += 6;
+    });
+  } else if (!varias){
     const { titulo, nota } = opcs[0];
     if (titulo){ ensure(20); font('bold', 13, INK); para(titulo, M, R - M, 6); }
     resumenOpc(nota);
@@ -893,19 +974,10 @@ async function buildPropuesta(st){
     for (const c of P_CURSOS.filter(c => opcs.some(o => o.cursos[c.k].on))) ficha(c);
     y += 2;
     opcs.forEach((o, i) => {
-      font('normal', 9, GRAY);
-      const filas = o.lista.map(c => ({ c, v: o.cursos[c.k], hs: doc.splitTextToSize(o.cursos[c.k].t || '', 64) }));
-      const alto = filas.reduce((t, f) => t + Math.max(1, f.hs.length) * 4.5 + 2.5, 0);
-      font('normal', 9.6, INK);
-      const altoNota = o.nota ? doc.splitTextToSize(o.nota, R - M).length * 4.6 + 3 : 0;
-      title(`PROPUESTA ${i + 1}${o.titulo ? `: ${o.titulo}` : ''}  |  ${o.mesTxt.toUpperCase()}`, 9 + altoNota + alto + 38);
+      const filas = filasDe(o);
+      title(`PROPUESTA ${i + 1}${o.titulo ? `: ${o.titulo}` : ''}  |  ${o.mesTxt.toUpperCase()}`, 9 + altoDe(o.nota) + altoFilas(filas) + 38);
       resumenOpc(o.nota);
-      for (const f of filas){
-        font('bold', 10, INK); txt(f.c.n, M, y);
-        font('normal', 9, GRAY); f.hs.forEach((l, j) => txt(l, M + 70, y + j * 4.5));
-        font('bold', 8.5, BRAND); txt(clases(f.v.h), R, y, { align: 'right' });
-        y += Math.max(1, f.hs.length) * 4.5 + 2.5;
-      }
+      pintaFilas(filas);
       const link = safeUrl(o.link);
       doc.setFillColor(...INK); doc.roundedRect(M, y, R - M, 28, 2.5, 2.5, 'F');
       font('bold', 8.5, [190, 193, 198]); txt(`INVERSIÓN PROPUESTA ${i + 1}`, M + 8, y + 8);
@@ -934,7 +1006,7 @@ async function buildPropuesta(st){
 
   /* forma de pago: una sola frase para todas las propuestas, sin montos */
   {
-    const n = Math.max(...opcs.map(pCobros));
+    const n = combo ? combo.cobros : Math.max(...opcs.map(pCobros));
     title('FORMA DE PAGO', 15);
     font('normal', 10, INK);
     para(n === 1 ? 'El pago se realiza en un solo abono durante el primer mes.' : `El pago se realiza durante los primeros ${n} meses.`, M, R - M, 5);
@@ -953,7 +1025,7 @@ async function buildPropuesta(st){
   /* inscripción */
   y += 3;
   title('INSCRÍBETE EN 3 PASOS', 58);
-  const link = varias ? null : safeUrl(opcs[0].link);
+  const link = varias ? null : safeUrl(combo ? st.clink : opcs[0].link);
   [varias ? 'Elige tu propuesta y escríbenos por WhatsApp.' : link ? 'Reserva tu cupo con el botón de pago.' : 'Escríbenos por WhatsApp para confirmar tu inscripción.',
    link ? 'Escríbenos por WhatsApp para coordinar tus horarios.' : 'Realiza tu pago con el enlace que te enviamos; así queda reservado tu cupo.',
    'Empiezas con tu diagnóstico y tu plan de práctica.'].forEach((s, i) => {
@@ -982,6 +1054,14 @@ async function buildPropuesta(st){
 }
 function pValida(st){
   if (!st.lead){ emnAlert('Escribe el nombre del postulante.'); return; }
+  if (st.comb){
+    const c = pCombo(st, st.opciones.map(o => ({ ...st, ...o })));
+    if (c.etapas.length < 2){ emnAlert('Marca al menos dos propuestas para combinar.'); return; }
+    const mala = c.etapas.find(e => !(e.meses > 0) || !(e.prof > 0));
+    if (mala){ emnAlert(`Propuesta ${mala.i + 1}: revisa los meses, cursos y horas.`); return; }
+    if (st.clink && !safeUrl(st.clink)){ emnAlert('El link de pago del programa debe empezar con https://'); return; }
+    return true;
+  }
   for (const [i, o] of st.opciones.entries()){
     const en = st.opciones.length > 1 ? `Propuesta ${i + 1}: ` : '';
     if (!(o.meses > 0)){ emnAlert(en + 'escribe la cantidad de meses.'); return; }
@@ -1012,6 +1092,25 @@ $('#p-send').addEventListener('click', async () => {
     emnAlert('Propuesta enviada a ' + correo);
   }catch(err){ console.error(err); emnAlert('No se pudo enviar: ' + err.message); }
   b.disabled = false; b.textContent = 'Enviar por correo';
+});
+/* vista previa de la propuesta: se actualiza mientras está abierta */
+let pVerTimer = null, pVerUrl = null, pVerTok = 0;
+function pVerPronto(){ clearTimeout(pVerTimer); if (!$('#p-frame').hidden) pVerTimer = setTimeout(pVer, 600); }
+async function pVer(){
+  const tok = ++pVerTok, st = pAll();
+  try{
+    const doc = await buildPropuesta({ ...st, lead: st.lead || 'Nombre del postulante' });
+    if (tok !== pVerTok) return;
+    const url = URL.createObjectURL(doc.output('blob'));
+    if (pVerUrl) URL.revokeObjectURL(pVerUrl);
+    pVerUrl = url; $('#p-frame').src = url + '#toolbar=0&navpanes=0&view=FitH';
+  }catch(e){ console.error(e); }
+}
+$('#p-ver').addEventListener('click', () => {
+  const f = $('#p-frame'); f.hidden = !f.hidden;
+  $('#p-ver').setAttribute('aria-pressed', String(!f.hidden));
+  $('#p-ver').textContent = f.hidden ? 'Vista previa' : 'Ocultar vista previa';
+  if (!f.hidden) pVer();
 });
 pLoad(pDefault()); pRenderSaved();
 
