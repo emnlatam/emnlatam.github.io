@@ -6,7 +6,7 @@
 // Mismos secrets que mock-audition-report (RESEND_API_KEY, MAIL_FROM, MAIL_REPLY_TO).
 // Deploy:  supabase functions deploy propuesta-email --project-ref gpoddvcrsdkpgfmyniqu
 //
-// POST { correo, nombre, filename, pdf (base64) } -> { ok: true } | { ok: false, error }
+// POST { correo, nombre, filename, pdf (base64), pago (el PDF trae el boton "Pagar ahora") } -> { ok: true } | { ok: false, error }
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -52,11 +52,14 @@ Deno.serve(async (req) => {
   const filename = String(body?.filename || 'Propuesta-EMN.pdf').replace(/[^\w.\-]+/g, '_');
   const pila = nombre.split(' ')[0] || 'postulante';
   // Texto aprobado por Daniel (2026-12-08), firma de Maria Gracia Bustamante.
+  const pago = body?.pago === true;
   const parrafos = [
     '¡Estamos listos para iniciar un viaje hacia la profesionalidad musical! Querer estudiar este arte al más alto nivel te aventaja y brinda herramientas para poder desarrollarte en la carrera que tú prefieras.',
     'Preparamos una propuesta pensada para ti y tu objetivo. En el PDF adjunto encontrarás tus cursos, las clases al mes y tu inversión.',
     'Cada clase te acerca a tocar con más seguridad y a llegar con todo a tu audición. El mejor momento para empezar es ahora.',
-    'Asegura tu cupo: responde a este correo o escríbenos por WhatsApp. El cupo se reserva con el pago.',
+    pago
+      ? 'Te dejamos en el PDF adjunto el link de pago, en el botón "Pagar ahora". El cupo se reserva con el pago.'
+      : 'Asegura tu cupo: responde a este correo o escríbenos por WhatsApp. El cupo se reserva con el pago.',
   ];
   const wa = 'https://wa.me/51986658866?text=' + encodeURIComponent(`Hola EMN, soy ${nombre || pila}. Quiero inscribirme.`);
 
@@ -67,7 +70,7 @@ Deno.serve(async (req) => {
     <div style="padding:24px;line-height:1.55;font-size:15px">
       <p style="margin:0 0 14px">¡Hola ${esc(pila)}!</p>
       ${parrafos.map((p) => `<p style="margin:0 0 14px">${p}</p>`).join('')}
-      <p style="margin:22px 0"><a href="${wa}" style="display:inline-block;background:#c8102e;color:#fff;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:8px">Quiero inscribirme</a></p>
+      ${pago ? '' : `<p style="margin:22px 0"><a href="${wa}" style="display:inline-block;background:#c8102e;color:#fff;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:8px">Quiero inscribirme</a></p>`}
       <p style="margin:24px 0 0"><strong>Maria Gracia Bustamante</strong><br>
       Secretaria | EMN<br>
       admisiones@emnlatam.com · (+51) 986 658 866<br>
@@ -79,9 +82,7 @@ Deno.serve(async (req) => {
 
 ${parrafos.join('\n\n')}
 
-Quiero inscribirme: ${wa}
-
-Maria Gracia Bustamante
+${pago ? '' : `Quiero inscribirme: ${wa}\n\n`}Maria Gracia Bustamante
 Secretaria | EMN
 admisiones@emnlatam.com · (+51) 986 658 866
 emnlatam.com`;

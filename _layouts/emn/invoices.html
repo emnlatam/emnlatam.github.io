@@ -1091,7 +1091,7 @@ $('#p-send').addEventListener('click', async () => {
   const b = $('#p-send'); b.disabled = true; b.textContent = 'Enviando…';
   try{
     const pdf = (await buildPropuesta(st)).output('datauristring').split(',')[1];
-    const { data, error } = await emnSupabase.functions.invoke('propuesta-email', { body: { correo, nombre: st.lead, filename: pArchivo(st), pdf } });
+    const { data, error } = await emnSupabase.functions.invoke('propuesta-email', { body: { correo, nombre: st.lead, filename: pArchivo(st), pdf, pago: st.comb ? !!safeUrl(st.clink) : st.opciones.some(o => safeUrl(o.link)) } });
     if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Respuesta inesperada');
     emnAlert('Propuesta enviada a ' + correo);
   }catch(err){ console.error(err); emnAlert('No se pudo enviar: ' + err.message); }
