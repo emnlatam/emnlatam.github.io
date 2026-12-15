@@ -985,7 +985,7 @@ async function buildPropuesta(st){
       font('normal', 8.5, [190, 193, 198]); txt(`${money(o.total / o.meses, st.mon)} al mes en promedio`, M + 8, y + 24);
       if (link){
         doc.setFillColor(...BRAND); doc.roundedRect(R - 60, y + 6, 52, 10, 2, 2, 'F');
-        font('bold', 9.5, WHITE); txt('RESERVAR ESTA', R - 34, y + 12.5, { align: 'center' });
+        font('bold', 9.5, WHITE); txt('PAGAR AHORA', R - 34, y + 12.5, { align: 'center' });
         doc.link(R - 60, y + 6, 52, 10, { url: link });
       }
       y += 39;
@@ -1005,11 +1005,14 @@ async function buildPropuesta(st){
   }
 
   /* forma de pago: una sola frase para todas las propuestas, sin montos */
+  const nPagos = combo ? combo.cobros : Math.max(...opcs.map(pCobros));
+  const notaPago = `El botón "Pagar ahora" es el primer pago de ${nPagos === 2 ? 'dos' : nPagos}.`;
   {
-    const n = combo ? combo.cobros : Math.max(...opcs.map(pCobros));
+    const n = nPagos;
     title('FORMA DE PAGO', 15);
     font('normal', 10, INK);
     para(n === 1 ? 'El pago se realiza en un solo abono durante el primer mes.' : `El pago se realiza durante los primeros ${n} meses.`, M, R - M, 5);
+    if (varias && n > 1 && opcs.some(o => safeUrl(o.link))) para(notaPago, M, R - M, 5);
     y += 6;
   }
 
@@ -1036,9 +1039,10 @@ async function buildPropuesta(st){
   y += 2; ensure(30);
   const wa = 'https://wa.me/51986658866?text=' + encodeURIComponent(`Hola EMN, soy ${st.lead}. ${varias ? 'Quiero inscribirme con la propuesta número: ' : `Quiero inscribirme en el programa de ${mesTxt}.`}`);
   const boton = (x, label, url, color) => { doc.setFillColor(...color); doc.roundedRect(x, y, 66, 12, 2, 2, 'F'); font('bold', 10.5, WHITE); txt(label, x + 33, y + 7.7, { align: 'center' }); doc.link(x, y, 66, 12, { url }); };
-  if (link){ boton(M, 'RESERVAR MI CUPO', link, BRAND); boton(M + 71, 'ESCRIBIR POR WHATSAPP', wa, [30, 142, 90]); }
+  if (link){ boton(M, 'PAGAR AHORA', link, BRAND); boton(M + 71, 'ESCRIBIR POR WHATSAPP', wa, [30, 142, 90]); }
   else boton(M, 'QUIERO INSCRIBIRME', wa, BRAND);
   y += 19;
+  if (link && nPagos > 1){ font('bold', 9.5, INK); para(notaPago, M, R - M, 4.6); y += 2; }
   font('normal', 8.5, GRAY);
   para(`${st.valida ? `Propuesta y precio válidos hasta el ${dmy(st.valida)}. ` : ''}El cupo se reserva únicamente con el pago. La admisión depende de cada institución; EMN te prepara, pero no la garantiza.`, M, R - M, 4.3);
 
