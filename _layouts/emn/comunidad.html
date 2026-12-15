@@ -59,6 +59,8 @@
   .active-row{ grid-column:1 / -1; margin-bottom:16px; padding:12px 14px; background:var(--gray-100); border-radius:10px; }
   .active-row .ck{ display:flex; align-items:center; gap:10px; font-size:14px; font-weight:700; cursor:pointer; text-transform:none; letter-spacing:0; color:var(--ink); margin:0; }
   .active-row input{ width:18px; height:18px; accent-color:var(--red); }
+  .active-row .f{ margin-top:10px; } .active-row .f[hidden]{ display:none; }
+  .active-row .f input{ width:100%; height:auto; padding:9px 11px; border:1px solid var(--gray-300,#d8dbdf); border-radius:8px; font:inherit; }
   /* Profesores: botones de filtro por clase + títulos de clase grandes en rojo */
   .pfilters{ display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 4px; }
   .pf{ border:1px solid var(--gray-300); background:var(--paper); border-radius:999px; padding:7px 14px; font:600 12.5px var(--font-body); color:var(--gray-700); cursor:pointer; }
@@ -276,11 +278,7 @@ const toAirtable = a => {
     if(v === undefined || v === null || v === '') continue;
     f[c.airtable] = c.type === 'number' ? Number(v) : c.multi ? String(v).split(',').map(x => x.trim()).filter(Boolean) : v;
   }
-  // Cursos + los automáticos (Mock Audition / Tutoring) que Airtable ya tuviera, para no desvincularlos.
-  if(CONFIG.cursos_airtable) f[CONFIG.cursos_airtable] = [...a.cursos, ...(a.datos?._extras || [])];
-  // Assigned Teachers = los profesores distintos elegidos en los cursos (si no hay ninguno, no se toca lo de Airtable).
-  const teachers = [...new Set(Object.values(a.profes_curso || {}).filter(Boolean))];
-  if(CONFIG.profesores_airtable && teachers.length) f[CONFIG.profesores_airtable] = teachers;
+  // Cursos y profesores NO se envían: se manejan solo en EMN.
   return f;
 };
 const fromAirtable = rec => {
@@ -334,12 +332,9 @@ async function syncAlumnos(){
     const local = alumnos.find(a => a.airtable_id === rec.id)
       || (inc.correo && alumnos.find(a => !a.airtable_id && a.correo && a.correo.toLowerCase() === inc.correo.toLowerCase()));
     if(local){
-      // Airtable → app: en lo que existe en los dos lados gana Airtable.
-      const cursos = inc.cursos ?? local.cursos;
-      const pc = Object.fromEntries(Object.entries(local.profes_curso || {}).filter(([c]) => cursos.includes(c) || c === TUTORING));  // sin cursos que ya no tiene (Tutoring es para todos)
-      const cm = Object.fromEntries(Object.entries(local.clases_mes || {}).filter(([c]) => cursos.includes(c) || c === TUTORING));
-      const upd = { clases_mes: cm, airtable_id: rec.id, nombre: inc.nombre, correo: inc.correo ?? local.correo, whatsapp: inc.whatsapp ?? local.whatsapp,
-        datos: { ...local.datos, ...inc.datos, ...(inc.extras ? { _extras: inc.extras } : {}) }, cursos, profes_curso: pc, updated_at: new Date().toISOString() };
+      // Airtable → app: datos generales (gana Airtable). Cursos, profesores y clases/mes se manejan solo en EMN: no se tocan.
+      const upd = { airtable_id: rec.id, nombre: inc.nombre, correo: inc.correo ?? local.correo, whatsapp: inc.whatsapp ?? local.whatsapp,
+        datos: { ...local.datos, ...inc.datos, ...(inc.extras ? { _extras: inc.extras } : {}) }, updated_at: new Date().toISOString() };
       const { error } = await emnSupabase.from('alumnos').update(upd).eq('id', local.id);
       if(error) throw error; Object.assign(local, upd);
     } else {
@@ -498,6 +493,9 @@ function openForm(a){
   $('#fields').innerHTML = `<div class="active-row"><label class="ck"><input type="checkbox" name="activo"${a && a.activo === false ? '' : ' checked'}> Alumno activo</label>
     <p class="hint">${a && isPost(a) ? `Es <strong>postulante</strong>${a.datos?.origen === 'Postulaciones' ? ' (viene de Postulaciones: solo trae nombre, correo, WhatsApp y video)' : ''}. Márcalo para volverlo alumno activo; si lo dejas sin marcar, sigue como postulante.`
       : 'Si lo desmarcas, el alumno se archiva: pasa al final de la lista, en gris, y deja de salir en el Calendario.'}</p></div>`
+    + `<div class="active-row"><label class="ck"><input type="checkbox" name="supervision_padres"${a?.datos?.supervision_padres ? ' checked' : ''}> Supervisión de padres</label>
+    <p class="hint">Para alumnos menores de edad. Con esto marcado, el informe del Mock Audition también le llega al padre o madre, y el alumno tiene reporte mensual (botón en Calendario).</p>
+    <div class="f" id="padre-box"${a?.datos?.supervision_padres ? '' : ' hidden'}><label for="correo_padre">Correo del padre o madre *</label><input type="email" id="correo_padre" name="correo_padre" value="${esc(a?.datos?.correo_padre || '')}" placeholder="correo@ejemplo.com" autocomplete="off"></div></div>`
     + CAMPOS.map(c => fieldHTML(c, a ? (CORE.includes(c.key) ? a[c.key] : a.datos?.[c.key]) : '', c.key)).join('')
     + fieldHTML({ label: 'Link de Drive (botón Mi Drive del alumno en Mi Aula)', type: 'url', wide: true }, a?.drive_link, 'drive_link');   // solo en la app, no va a Airtable
   $('#courses').innerHTML = courseRows(a);
@@ -505,6 +503,12 @@ function openForm(a){
   $('#dlg').showModal();
   $('#fields input, #fields textarea')?.focus();
 }
+
+$('#fields').addEventListener('change', e => {   // Supervisión de padres: mostrar el correo del padre solo si está marcada
+  if(e.target.name !== 'supervision_padres') return;
+  $('#padre-box').hidden = !e.target.checked;
+  if(e.target.checked) $('#correo_padre').focus();
+});
 
 $('#courses').addEventListener('change', e => {   // mostrar el desplegable del profesor solo en los cursos marcados
   const cb = e.target.closest('input[name="curso"]'); if(!cb) return;
@@ -543,6 +547,12 @@ $('#form').addEventListener('submit', async e => {
   if(editing?.datos?._tareas) datos._tareas = editing.datos._tareas;   // tareas para la próxima clase (Calendario)
   if(editing?.datos?._enviado_profe) datos._enviado_profe = editing.datos._enviado_profe;
   if(editing?.datos?._extras) datos._extras = editing.datos._extras;   // lo automático que ya tenía en Airtable
+  if(editing?.datos?.reporte_borrador) datos.reporte_borrador = editing.datos.reporte_borrador;   // borradores del reporte mensual (Calendario)
+  if(fd.has('supervision_padres')){
+    const cp = (fd.get('correo_padre') || '').toString().trim().toLowerCase();
+    if(!/^\S+@\S+\.\S+$/.test(cp)){ msg.textContent = 'Supervisión de padres: escribe el correo del padre o madre.'; msg.hidden = false; $('#correo_padre').focus(); return; }
+    datos.supervision_padres = true; datos.correo_padre = cp;
+  }
   const conTutoring = [...cursos, TUTORING];   // Tutoring siempre se lee: es para todos
   const profes_curso = {}; conTutoring.forEach(c => { const p = (fd.get('prof::' + c) || '').toString(); if(p) profes_curso[c] = p; });
   const clases_mes = {}; conTutoring.forEach(c => { const n = parseInt(fd.get('cpm::' + c), 10); if(n >= 1 && n <= 8) clases_mes[c] = n; });
@@ -567,7 +577,20 @@ $('#form').addEventListener('submit', async e => {
   btn.disabled = false; btn.textContent = 'Guardar';
   $('#dlg').close(); renderAll();
 
-  setSync('Guardado ✓');
+  // Airtable solo recibe alumnos NUEVOS (que aún no están ahí), con los datos generales y sin cursos ni profesores.
+  // Para alumnos que ya están en Airtable no se escribe nada; cursos, profesores y clases/mes viven solo en EMN (Supabase).
+  if(!saved.airtable_id){
+    try{
+      const { id } = await at({ action: 'upsert', fields: toAirtable(saved) }, 'alumnos');
+      await emnSupabase.from('alumnos').update({ airtable_id: id }).eq('id', saved.id);
+      const l = alumnos.find(x => x.id === saved.id); if(l) l.airtable_id = id;
+      setSync('Guardado y creado en Airtable ✓');
+    }catch(err){
+      console.error(err);
+      setSync('Guardado aquí, pero no se pudo crear en Airtable', true);
+      emnAlert('Se guardó en la web, pero no se pudo crear el alumno en Airtable: ' + err.message);
+    }
+  } else setSync('Guardado ✓');
 });
 
 /* ---------- formulario de profesor ---------- */
