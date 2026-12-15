@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/js/emn-reportes.js?v={{ site.time | date: '%s' }}"></script>
 <style>
   body{ background:var(--gray-100); font-family:var(--font-body); color:var(--ink); margin:0; }
   button, input{ font-family:inherit; }
@@ -64,6 +65,17 @@
   .ses .dot{ display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--cc); margin-right:5px; }
   .ev[data-id]{ cursor:pointer; }
   button.day.has{ cursor:pointer; }
+  .pdfbar{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+  .pdfbar button{ border:1.5px solid var(--red); background:#fff; color:var(--red); border-radius:8px; padding:7px 13px; font-size:13px; font-weight:600; cursor:pointer; }
+  .pdfbar button.solid{ background:var(--red); color:#fff; }
+  .pdfbar button:disabled{ opacity:.55; cursor:wait; }
+  .pop.rep{ width:min(640px,100%); max-height:88vh; }
+  .pop.rep textarea.in{ min-height:64px; resize:vertical; }
+  .pop.rep .rc{ border-left:5px solid var(--cc); padding:6px 0 6px 10px; margin:10px 0; }
+  .pop.rep .rc b{ font-size:13.5px; }
+  .pop.rep .acts{ display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
+  .pop.rep .acts button{ border:1.5px solid var(--red); background:#fff; color:var(--red); border-radius:8px; padding:9px 16px; font-weight:600; cursor:pointer; }
+  .pop.rep .acts button.solid{ background:var(--red); color:#fff; }
   .pop-bg{ position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; }
   .pop{ background:#fff; border-radius:14px; padding:20px 22px; width:min(420px,100%); max-height:80vh; overflow:auto; box-shadow:0 18px 50px rgba(0,0,0,.28); }
   .pop h4{ margin:0 0 4px; font-family:var(--font-display); font-size:17px; }
@@ -271,6 +283,10 @@ function renderSide(){
   side.style.setProperty('--c', a.color);
   side.innerHTML = `
     <h3><i></i>Clases de ${esc(a.nombre)}</h3>
+    <div class="pdfbar">
+      <button type="button" id="pdfCal" title="PDF con todas las clases de su estancia, mes por mes">Calendario PDF</button>
+      ${a.datos?.supervision_padres ? '<button type="button" class="solid" id="pdfRep" title="Reporte mensual para los padres (supervisión de padres activa)">Reporte mensual</button>' : ''}
+    </div>
     <div class="courses">
       ${[...a.cursos, TUTORING].map(c => `<button type="button" class="course" data-c="${esc(c)}" style="--cc:${colorCurso(c)}" aria-pressed="${c === curso}">${esc(c)}<small>${a.profes_curso?.[c] ? 'Profesor: ' + esc(a.profes_curso[c]) + ' · ' : ''}${nDe(a, c)}${maxDe(a, c) ? ' / ' + maxDe(a, c) : ''} clases agendadas</small></button>`).join('')}
       <button type="button" class="course" data-c="${MOCK}" style="--cc:${colorCurso(MOCK)}" aria-pressed="${curso === MOCK}">${MOCK}<small>Automático · último domingo de cada mes</small></button>
@@ -554,6 +570,80 @@ $('#grid').addEventListener('click', async e => {
     return;
   }
   popAgendar(a, curso, fecha);   // pregunta la hora antes de guardar
+});
+
+/* ---------- PDFs: calendario de toda la estancia y reporte mensual para padres ---------- */
+async function saveDatos(a, patch){
+  const datos = { ...(a.datos || {}), ...patch };
+  const { error } = await emnSupabase.from('alumnos').update({ datos }).eq('id', a.id);
+  if(error){ await emnAlert('No se pudo guardar: ' + error.message); return false; }
+  a.datos = datos; return true;
+}
+function descargar(doc, filename){ doc.save(filename); }
+
+async function pdfCalendario(btn){
+  const a = alumno(); if(!a) return;
+  btn.disabled = true;
+  try{
+    const { doc, filename } = await emnReportes.calendarioPdf(a, clases, { mockSlots, mockFechas, meet });
+    descargar(doc, filename);
+  }catch(err){ console.error(err); await emnAlert(err.message || 'No se pudo generar el PDF.'); }
+  btn.disabled = false;
+}
+
+function abrirReporte(a){
+  const mesesCon = [...new Set(clases.filter(c => c.alumno_id === a.id).map(c => c.fecha.slice(0, 7)))].sort();
+  const hoy = ymd(new Date()).slice(0, 7);
+  if(!mesesCon.length){ emnAlert('Este alumno todavía no tiene clases agendadas, no hay nada que reportar.'); return; }
+  let ym = mesesCon.includes(hoy) ? hoy : mesesCon[mesesCon.length - 1];
+  const bor = JSON.parse(JSON.stringify(a.datos?.reporte_borrador || {}));   // borradores por mes (en memoria hasta guardar)
+  cerrarPop();
+  const bg = document.createElement('div'); bg.className = 'pop-bg'; bg.id = 'pop-bg';
+  bg.innerHTML = `<form class="pop rep" role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Cerrar">×</button>
+    <h4>Reporte mensual · ${esc(a.nombre)}</h4>
+    <p class="help">Va dirigido a los padres. Escribe una frase corta por clase: qué se trabajó y cómo respondió. Sin calificaciones. Todavía se descarga a mano; el envío automático viene después.</p>
+    <label class="lbl" for="rpMes">Mes</label><select class="in" id="rpMes">${mesesCon.map(m => `<option value="${m}">${esc(emnReportes.mesLargo(m))}</option>`).join('')}</select>
+    <div id="rpBody"></div>
+    <div class="acts"><button type="button" data-cancel>Cerrar</button><button type="button" data-save>Guardar borrador</button><button type="button" class="solid" data-pdf>Descargar PDF</button></div></form>`;
+  document.body.appendChild(bg);
+  const q = sel => bg.querySelector(sel);
+  const delMes = () => clases.filter(c => c.alumno_id === a.id && c.fecha.slice(0, 7) === ym).sort((p, q2) => (p.fecha + p.hora).localeCompare(q2.fecha + q2.hora));
+  function pintar(){
+    const d = bor[ym] || {}, lg = d.logros || [];
+    q('#rpBody').innerHTML = `
+      <label class="lbl sub" for="rpRes">Resumen del mes</label>
+      <textarea class="in" id="rpRes" placeholder="Ej: Gabriela empezó con mucha energía; ya canta con más seguridad y mantiene la afinación en frases largas…">${esc(d.resumen || '')}</textarea>
+      <span class="lbl sub">Cómo fue cada clase</span>
+      ${delMes().map(c => `<div class="rc" style="--cc:${colorCurso(c.curso)}"><b>${esc(emnReportes.cap(emnReportes.fecha(c.fecha)))} · ${esc(c.curso)}</b>
+        <textarea class="in" data-n="${esc(c.id)}" placeholder="Qué se trabajó y cómo respondió…">${esc(d.notas?.[c.id] || '')}</textarea></div>`).join('')}
+      <span class="lbl sub">Logros del mes</span>
+      ${[0, 1, 2].map(i => `<input class="in" data-l type="text" placeholder="Logro ${i + 1}" value="${esc(lg[i] || '')}" style="margin-bottom:6px">`).join('')}
+      <label class="lbl sub" for="rpFoco">En qué nos enfocamos el próximo mes</label>
+      <textarea class="in" id="rpFoco" placeholder="Ej: lectura rítmica y primeras frases en inglés para su audición…">${esc(d.foco || '')}</textarea>`;
+  }
+  function leer(){
+    const notas = {}; bg.querySelectorAll('[data-n]').forEach(t => { if(t.value.trim()) notas[t.dataset.n] = t.value.trim(); });
+    bor[ym] = { resumen: q('#rpRes').value.trim(), notas, logros: [...bg.querySelectorAll('[data-l]')].map(i => i.value.trim()).filter(Boolean), foco: q('#rpFoco').value.trim() };
+    return bor[ym];
+  }
+  q('#rpMes').value = ym; pintar();
+  q('#rpMes').addEventListener('change', e => { leer(); ym = e.target.value; pintar(); });
+  q('.x').addEventListener('click', cerrarPop); q('[data-cancel]').addEventListener('click', cerrarPop);
+  q('[data-save]').addEventListener('click', async e => { leer(); e.target.disabled = true; if(await saveDatos(a, { reporte_borrador: bor })) e.target.textContent = 'Guardado ✓'; e.target.disabled = false; });
+  q('[data-pdf]').addEventListener('click', async e => {
+    const d = leer(); e.target.disabled = true;
+    try{
+      await saveDatos(a, { reporte_borrador: bor });
+      const { doc, filename } = await emnReportes.reporteMensualPdf(a, clases, ym, d, { mockSlots });
+      descargar(doc, filename);
+    }catch(err){ console.error(err); await emnAlert(err.message || 'No se pudo generar el PDF.'); }
+    e.target.disabled = false;
+  });
+}
+
+document.addEventListener('click', e => {
+  if(e.target.id === 'pdfCal') pdfCalendario(e.target);
+  else if(e.target.id === 'pdfRep'){ const a = alumno(); if(a) abrirReporte(a); }
 });
 
 /* ---------- arranque ---------- */

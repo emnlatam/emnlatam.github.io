@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   if (!ev) return json({ ok: false, error: 'No encontré esa evaluación.' });
   if (!ev.pdf_path) return json({ ok: false, error: 'La evaluación todavía no tiene PDF.' });
 
-  const { data: al } = await admin.from('alumnos').select('nombre, correo').eq('id', ev.alumno_id).maybeSingle();
+  const { data: al } = await admin.from('alumnos').select('nombre, correo, datos').eq('id', ev.alumno_id).maybeSingle();
   if (!al?.correo) return json({ ok: false, error: `${al?.nombre || 'El alumno'} no tiene correo guardado: agrégalo en Comunidad.` });
 
   const { data: file, error: dlErr } = await admin.storage.from('mock-reports').download(ev.pdf_path);
@@ -75,8 +75,13 @@ Deno.serve(async (req) => {
 </div></body></html>`;
   const text = `Hola ${nombre},\n\nGracias por participar en el Berklee Mock Audition. Adjuntamos tu Mock Audition Evaluation Report en PDF, con tus puntajes, fortalezas y áreas de mejora.\n\nRevísalo con calma y llévalo a tu próxima clase para trabajar los puntos de mejora con tu profesor.\n\nEquipo EMN`;
 
+  // Supervisión de padres (menores de edad): el informe también le llega al padre o madre (alumnos.datos.correo_padre).
+  const to = [al.correo];
+  const padre = String(al.datos?.correo_padre || '').trim().toLowerCase();
+  if (al.datos?.supervision_padres === true && /^\S+@\S+\.\S+$/.test(padre) && padre !== String(al.correo).trim().toLowerCase()) to.push(padre);
+
   const payload: Record<string, unknown> = {
-    from, to: [al.correo], subject: 'Tu Mock Audition Evaluation Report · EMN', html, text,
+    from, to, subject: 'Tu Mock Audition Evaluation Report · EMN', html, text,
     attachments: [{ filename, content: encodeBase64(new Uint8Array(await file.arrayBuffer())) }],
   };
   const reply = Deno.env.get('MAIL_REPLY_TO');
