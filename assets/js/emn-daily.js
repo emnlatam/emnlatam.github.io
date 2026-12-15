@@ -39,7 +39,8 @@
   // Voz/canto, batería/percusión, violín y vientos no reciben Armonía · Lectura (si tocan varios instrumentos, solo si todos son de esos).
   const SIN_ARM = /voz|vocal|canto|cantante|sing|bater[ií]a|drum|percus|viol[ií]n|violin|viento|flaut|flute|piccolo|clarinet|oboe|oboé|saxo|sax\b|trompet|trumpet|trombon|trombón|tromb|tuba|corno|horn|fagot|bassoon/i;
   const sinArmLectura = () => { const p = String(D.ctx.instrumento || '').split(/[,;\/|+&]|\sy\s|\sand\s/i).map(x => x.trim()).filter(Boolean); return !!p.length && p.every(x => SIN_ARM.test(x)); };
-  const areasDe = m => AREAS.filter(([a]) => !(m === 'lectura' && a === 'armonia' && sinArmLectura()));
+  const apagadas = () => D.cfg?.areas_off || [];   // áreas que el profesor apagó para este alumno (por defecto ninguna: recibe las 3)
+  const areasDe = m => AREAS.filter(([a]) => !apagadas().includes(a) && !(m === 'lectura' && a === 'armonia' && sinArmLectura()));
   const nivelDe = a => D.cfg?.['nivel_' + a] || 1;
   const desdeDe = m => D.cfg?.['desde_' + m] || null;
   function seedDe(sid, f, m, a){
@@ -281,7 +282,7 @@
         metaHtml(today) +
         '<div class="rt-row"><span class="rt-name">Modo</span>' + MODOS.map(([m, mt]) => '<button type="button" class="rt-pill' + (desdeDe(m) ? ' on' : '') + '" aria-pressed="' + !!desdeDe(m) + '" data-act="rt-mode" data-m="' + m + '">' + (desdeDe(m) ? '✓ ' : '') + mt + '</button>').join('') +
         '<span class="rt-sub">' + (activo ? inicio : 'Apagada: el alumno no recibe ejercicios.') + '</span></div>' +
-        AREAS.map(([a, at]) => '<div class="rt-row"><span class="rt-name">' + at + '</span>' + [1,2,3,4,5].map(n => '<button type="button" class="rt-lv' + (nivelDe(a) === n ? ' on' : '') + '" aria-label="' + at + ' nivel ' + n + '" data-act="rt-level" data-a="' + a + '" data-n="' + n + '">' + n + '</button>').join('') + '</div>').join('') +
+        AREAS.map(([a, at]) => '<div class="rt-row"><span class="rt-name">' + at + '</span><button type="button" class="rt-pill' + (apagadas().includes(a) ? '' : ' on') + '" aria-pressed="' + !apagadas().includes(a) + '" aria-label="' + at + (apagadas().includes(a) ? ' apagada' : ' activa') + '" data-act="rt-area" data-a="' + a + '">' + (apagadas().includes(a) ? 'Apagada' : '✓ Activa') + '</button>' + [1,2,3,4,5].map(n => '<button type="button" class="rt-lv' + (nivelDe(a) === n ? ' on' : '') + '" aria-label="' + at + ' nivel ' + n + '" data-act="rt-level" data-a="' + a + '" data-n="' + n + '">' + n + '</button>').join('') + '</div>').join('') +
         (activo ? semanaHtml(today) : '') + respuestasHtml(today) +
         '<div class="rt-row"><span class="rt-sub">Probar el ejercicio de hoy (no se guarda):</span>' + MODOS.map(([m, mt]) => areasDe(m).map(([a, at]) => '<button type="button" class="rt-pill" data-act="rt-test" data-m="' + m + '" data-a="' + a + '">' + at + ' · ' + mt + '</button>').join('')).join('') + '</div>' +
         '</section>';
@@ -298,7 +299,7 @@
   // ---------- guardar cambios del profesor / admin ----------
   async function saveCfg(patch){
     const before = D.cfg;
-    D.cfg = Object.assign({ student_id: D.sid, desde_lectura: null, desde_audio: null, nivel_melodia: 1, nivel_ritmo: 1, nivel_armonia: 1 }, D.cfg, patch, { updated_at: new Date().toISOString() });
+    D.cfg = Object.assign({ student_id: D.sid, desde_lectura: null, desde_audio: null, nivel_melodia: 1, nivel_ritmo: 1, nivel_armonia: 1, areas_off: [] }, D.cfg, patch, { updated_at: new Date().toISOString() });
     D.repaint();
     const { error } = await emnSupabase.from('practica_config').upsert(D.cfg, { onConflict: 'student_id' });
     if(error){ console.error(error); D.cfg = before; D.repaint(); emnAlert('No se pudo guardar el cambio.'); }
@@ -443,6 +444,11 @@
       else if(act === 'rt-test') open({ fecha: D.ctx.today, modo: m, area: a }, true);
       else if(act === 'rt-mode') saveCfg({ ['desde_' + m]: desdeDe(m) ? null : D.ctx.today });
       else if(act === 'rt-level') saveCfg({ ['nivel_' + a]: Number(b.dataset.n) });
+      else if(act === 'rt-area'){
+        const off = apagadas().includes(a) ? apagadas().filter(x => x !== a) : [...apagadas(), a];
+        if(off.length >= AREAS.length){ emnAlert('Deja al menos un área activa. Para no enviar ejercicios, apaga el modo.'); return; }
+        saveCfg({ areas_off: off });
+      }
     });
   }
 
