@@ -56,12 +56,30 @@ Deno.serve(async (req) => {
   const parrafos = [
     '¡Estamos listos para iniciar un viaje hacia la profesionalidad musical! Querer estudiar este arte al más alto nivel te aventaja y brinda herramientas para poder desarrollarte en la carrera que tú prefieras.',
     'Preparamos una propuesta pensada para ti y tu objetivo. En el PDF adjunto encontrarás tus cursos, las clases al mes y tu inversión.',
-    'Cada clase te acerca a tocar con más seguridad y a llegar con todo a tu audición. El mejor momento para empezar es ahora.',
+    'Cada clase te acerca más a tu desarrollo como artista y a tus metas musicales. ¡El mejor momento para empezar es ahora!',
     pago
       ? 'Te dejamos en el PDF adjunto el link de pago, en el botón "Pagar ahora". El cupo se reserva con el pago.'
       : 'Asegura tu cupo: responde a este correo o escríbenos por WhatsApp. El cupo se reserva con el pago.',
   ];
   const wa = 'https://wa.me/51986658866?text=' + encodeURIComponent(`Hola EMN, soy ${nombre || pila}. Quiero inscribirme.`);
+
+  // Recuadro de pago: solo cuando el PDF trae link de pago.
+  const item = (t: string, d: string) => `<p style="margin:0 0 4px;font-weight:700;font-size:14px">${t}</p><p style="margin:0;font-size:14px;color:#4a4f55">${d}</p>`;
+  const infoHtml = !pago ? '' : `<div style="margin:22px 0;border:1px solid #e3e5e8;border-left:4px solid #c8102e;border-radius:8px;background:#fafafa;padding:18px 20px">
+        <p style="margin:0 0 14px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#c8102e">INFORMACIÓN IMPORTANTE</p>
+        ${item('Moneda de pago: dólares (USD)', 'Te recomendamos pagar en dólares para que la tasa de conversión no incremente el monto.')}
+        <div style="border-top:1px solid #e3e5e8;margin:12px 0"></div>
+        ${item('Cómo aparecerá en tu estado de cuenta', 'El cobro figurará como <strong>AMBRA LIVE PRODUCTIONS</strong>, nuestra razón social en Estados Unidos.')}
+      </div>`;
+  const infoText = !pago ? '' : `INFORMACIÓN IMPORTANTE
+
+Moneda de pago: dólares (USD)
+Te recomendamos pagar en dólares para que la tasa de conversión no incremente el monto.
+
+Cómo aparecerá en tu estado de cuenta
+El cobro figurará como AMBRA LIVE PRODUCTIONS, nuestra razón social en Estados Unidos.
+
+`;
 
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f4f5f6;font-family:Arial,Helvetica,sans-serif;color:#111">
 <div style="max-width:560px;margin:0 auto;padding:24px">
@@ -71,7 +89,9 @@ Deno.serve(async (req) => {
       <p style="margin:0 0 14px">¡Hola ${esc(pila)}!</p>
       ${parrafos.map((p) => `<p style="margin:0 0 14px">${p}</p>`).join('')}
       ${pago ? '' : `<p style="margin:22px 0"><a href="${wa}" style="display:inline-block;background:#c8102e;color:#fff;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:8px">Quiero inscribirme</a></p>`}
-      <p style="margin:24px 0 0"><strong>Maria Gracia Bustamante</strong><br>
+      ${infoHtml}
+      <p style="margin:22px 0 0">Saludos cordiales,</p>
+      <p style="margin:14px 0 0"><strong>Maria Gracia Bustamante</strong><br>
       Secretaria | EMN<br>
       admisiones@emnlatam.com · (+51) 986 658 866<br>
       <a href="https://emnlatam.com" style="color:#c8102e">emnlatam.com</a></p>
@@ -82,7 +102,9 @@ Deno.serve(async (req) => {
 
 ${parrafos.join('\n\n')}
 
-${pago ? '' : `Quiero inscribirme: ${wa}\n\n`}Maria Gracia Bustamante
+${pago ? '' : `Quiero inscribirme: ${wa}\n\n`}${infoText}Saludos cordiales,
+
+Maria Gracia Bustamante
 Secretaria | EMN
 admisiones@emnlatam.com · (+51) 986 658 866
 emnlatam.com`;
