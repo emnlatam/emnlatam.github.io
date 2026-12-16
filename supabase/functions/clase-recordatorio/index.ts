@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
 
     const cuerpo = `<div style="font-family: Verdana, Arial, Helvetica, sans-serif; font-size: 10pt">
 <div>Hola ${esc(nombre)},</div><br>
-<div>Te recordamos que <b>mañana, ${esc(fechaTxt)}, a las ${esc(horaTxt)} (hora de ${esc(ciudad)})</b>, tienes tu clase de <b>${esc(c.curso)}</b>${profNombre ? ` con ${esc(profNombre)}` : ''}.</div>
+<div>Te recordamos que <b>mañana, ${esc(fechaTxt)}, a las ${esc(horaTxt)} (hora de ${esc(ciudad)})</b>, tienes tu clase de <b>${esc(c.curso)}</b>${profNombre ? ` con ${esc(profNombre.replace(/[:\s]+$/, ''))}` : ''}.</div>
 ${link ? `<br><div>Enlace de la clase: <a href="${esc(link)}">${esc(link)}</a></div>` : ''}<br>
 <div>¡Nos vemos mañana!</div>${FIRMA}</div>`;
     const aviso = modo === 'prueba'
