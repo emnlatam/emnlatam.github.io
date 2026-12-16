@@ -131,13 +131,13 @@
 
   <div id="body-i" style="display:none">
     <div class="tabs" role="group" aria-label="Ver">
-      <button type="button" class="tab" id="tab-gen" data-tab="gen" aria-pressed="true">Generar invoice</button>
+      <button type="button" class="tab" id="tab-pre" data-tab="pre" aria-pressed="true">Presupuesto</button>
+      <button type="button" class="tab" id="tab-gen" data-tab="gen" aria-pressed="false">Generar invoice</button>
       <button type="button" class="tab" id="tab-fin" data-tab="fin" aria-pressed="false">Finanzas</button>
-      <button type="button" class="tab" id="tab-pre" data-tab="pre" aria-pressed="false">Presupuesto</button>
     </div>
 
     <!-- ===================== GENERAR ===================== -->
-    <section id="v-gen">
+    <section id="v-gen" hidden>
       <div class="gen-layout"><div class="gen-form">
       <div class="card">
         <h2>Alumno</h2>
@@ -224,7 +224,17 @@
     </section>
 
     <!-- ===================== PRESUPUESTO ===================== -->
-    <section id="v-pre" hidden>
+    <section id="v-pre">
+      <div class="card">
+        <h2>Presupuestos guardados</h2>
+        <div class="bar">
+          <input type="text" id="p-nombre" placeholder="Nombre del presupuesto" style="flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--gray-300);border-radius:8px;font-size:14px">
+          <button type="button" class="btn primary" id="p-save">Guardar</button>
+          <button type="button" class="btn" id="p-clear">Clear</button>
+        </div>
+        <ul class="p-saved" id="p-saved"></ul>
+      </div>
+
       <div class="card">
         <h2>Propuestas de este postulante</h2>
         <div class="bar" id="p-tabs"></div>
@@ -295,15 +305,6 @@
         <iframe id="p-frame" title="Vista previa de la propuesta en PDF" hidden></iframe>
       </div>
 
-      <div class="card">
-        <h2>Guardar</h2>
-        <div class="bar">
-          <input type="text" id="p-nombre" placeholder="Nombre del presupuesto" style="flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--gray-300);border-radius:8px;font-size:14px">
-          <button type="button" class="btn primary" id="p-save">Guardar</button>
-          <button type="button" class="btn" id="p-clear">Clear</button>
-        </div>
-        <ul class="p-saved" id="p-saved"></ul>
-      </div>
     </section>
   </div>
 </div>
@@ -496,6 +497,72 @@ async function buildPdf(row){
   return doc;
 }
 
+/* ---- confirmación de pago (solo invoices pagados) ---- */
+async function buildConfirmacion(row){
+  const d = row.datos, { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, H = 297, M = 18, R = W - M;
+  const txt = (s, x, y, o) => doc.text(String(s), x, y, o);
+  const font = (st, size, color) => { doc.setFont('helvetica', st).setFontSize(size).setTextColor(...color); };
+  let y = 0;
+  const ensure = h => { if (y + h > H - 24){ doc.addPage(); y = 22; } };
+  const para = (s, lh) => { for (const l of doc.splitTextToSize(s, R - M)){ ensure(lh); txt(l, M, y); y += lh; } };
+  const title = s => { ensure(20); font('bold', 11, BRAND); txt(s, M, y); doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M, y + 2, R, y + 2); y += 9; };
+  const par = (k, v) => { ensure(7); font('normal', 10, GRAY); txt(k, M, y); font('bold', 10, INK); txt(v, R, y, { align: 'right' }); y += 6.5; };
+
+  doc.addImage(await logoData(), 'PNG', M, 14, 22, 22);
+  font('bold', 16, INK); txt('EMN', M + 27, 22);
+  font('normal', 9, GRAY); txt('Escuela de Música y Negocios', M + 27, 27.5); txt('admisiones@emnlatam.com  |  +51 986 658 866', M + 27, 32.5);
+  font('bold', 17, BRAND); txt('CONFIRMACIÓN DE PAGO', R, 24, { align: 'right' });
+  font('normal', 10, GRAY); txt('Invoice ' + numero(row), R, 31, { align: 'right' });
+  doc.setDrawColor(...BRAND); doc.setLineWidth(0.8); doc.line(M, 46, R, 46);
+
+  y = 58;
+  font('bold', 13, INK); para(`Hola ${d.alumno.nombre.split(' ')[0]}, recibimos tu pago.`, 6);
+  y += 1; font('normal', 10, INK); para('Con este pago tu cupo queda confirmado. Guarda este documento como constancia.', 5);
+
+  y += 5;
+  doc.setFillColor(...LIGHT); doc.roundedRect(M, y, R - M, 30, 2, 2, 'F');
+  doc.setFillColor(30, 142, 90); doc.rect(M, y, 2.2, 30, 'F');
+  font('bold', 8.5, GRAY); txt(row.pagos > 1 ? `PAGO ${row.pago} DE ${row.pagos}  -  MONTO RECIBIDO` : 'MONTO RECIBIDO', M + 8, y + 9);
+  font('bold', 24, INK); txt(money(row.monto, row.moneda), M + 8, y + 21);
+  font('bold', 11, [30, 142, 90]); txt('PAGADO', R - 8, y + 13, { align: 'right' });
+  font('normal', 9.5, GRAY); txt(`el ${dmy(row.pagado_el)}`, R - 8, y + 20, { align: 'right' });
+  y += 41;
+
+  title('DETALLE');
+  par('Alumno', d.alumno.nombre);
+  if (d.alumno.correo) par('Correo', d.alumno.correo);
+  par('Duración del programa', `${d.duracion} ${Number(d.duracion) === 1 ? 'mes' : 'meses'}`);
+  if (d.inicio && d.fin) par('Fechas', `${dmy(d.inicio)} al ${dmy(d.fin)}`);
+  par('Total del programa', money(d.total, row.moneda));
+  const falta = (d.plan || []).filter(p => p.pago > row.pago);
+  falta.forEach(p => par(`Pago ${p.pago} de ${d.plan.length} (vence ${dmy(p.vence)})`, money(p.monto, row.moneda)));
+
+  y += 4; title('TUS CURSOS');
+  for (const c of d.cursos) par(c.nombre, `${c.porMes} ${Number(c.porMes) === 1 ? 'clase' : 'clases'} por mes`);
+  for (const t of d.online || []) par(t, 'Curso online incluido');
+
+  y += 4; title('PRÓXIMOS PASOS');
+  font('normal', 10, INK);
+  para('1. Reserva tu sesión de coordinación y planeación de cursos:', 5.5);
+  font('bold', 10, BRAND); ensure(6); doc.textWithLink('https://calendly.com/emnperu/30min', M + 4, y, { url: 'https://calendly.com/emnperu/30min' }); y += 6; font('normal', 10, INK);
+  para('2. Ante cualquier duda, responde al correo o escríbenos por WhatsApp.', 5.5);
+  y += 3; font('normal', 8.5, GRAY);
+  para('Aplican los términos y condiciones adjuntos a tu invoice.', 4.3);
+
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++){
+    doc.setPage(i);
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M, H - 16, R, H - 16);
+    font('normal', 8, GRAY);
+    txt('Escuela de Música y Negocios (EMN)  |  admisiones@emnlatam.com  |  +51 986 658 866', M, H - 11);
+    txt(`${numero(row)}  |  Página ${i} de ${n}`, R, H - 11, { align: 'right' });
+  }
+  return doc;
+}
+const confArchivo = row => `Confirmacion-${numero(row)}-${row.alumno_nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}.pdf`;
+
 async function downloadPdf(row){
   const doc = await buildPdf(row);
   const slug = row.alumno_nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -640,7 +707,7 @@ function renderFin(){
     <td>${numero(r)}${r.pagos > 1 ? `<br><small style="color:var(--gray-500)">Pago ${r.pago} de ${r.pagos}</small>` : ''}</td>
     <td class="num"><strong>${esc(money(r.monto, r.moneda))}</strong>${r.vence ? `<br><small style="color:var(--gray-500)">vence ${dmy(r.vence)}</small>` : ''}</td>
     <td><span class="badge ${r.estado}">${r.estado === 'pagado' ? 'Pagado' : 'Pendiente'}</span></td>
-    <td class="num"><button type="button" class="btn" data-pdf="${r.id}">PDF</button> <button type="button" class="xbtn" data-del aria-label="Eliminar invoice ${numero(r)}" title="Eliminar">×</button></td>
+    <td class="num"><button type="button" class="btn" data-pdf="${r.id}">PDF</button> ${r.estado === 'pagado' ? `<button type="button" class="btn" data-conf title="Descargar PDF de confirmación de pago">Confirmación PDF</button> <button type="button" class="btn" data-conf-send>${r.datos.confirmacion_enviada ? 'Reenviar confirmación' : 'Enviar confirmación'}</button>${r.datos.confirmacion_enviada ? `<br><small style="color:var(--gray-500)">enviada ${dmy(r.datos.confirmacion_enviada)}</small>` : ''} ` : ''}<button type="button" class="xbtn" data-del aria-label="Eliminar invoice ${numero(r)}" title="Eliminar">×</button></td>
   </tr>`).join('') : `<tr><td colspan="7" class="empty">${invoices.length ? 'No hay invoices con ese estado.' : 'Todavía no hay invoices. Crea el primero en "Generar invoice".'}</td></tr>`;
 }
 
@@ -651,6 +718,26 @@ $('#f-body').addEventListener('change', async e => {
   const { error } = await emnSupabase.from('invoices').update(upd).eq('id', row.id);
   if (error){ console.error(error); emnAlert('No se pudo guardar la fecha de pago.'); renderFin(); return; }
   Object.assign(row, upd); renderFin();
+});
+$('#f-body').addEventListener('click', async e => {
+  const c = e.target.closest('[data-conf], [data-conf-send]'); if (!c) return;
+  const row = invoices.find(r => r.id === c.closest('tr').dataset.id);
+  const enviar = c.hasAttribute('data-conf-send'), correo = row.datos.alumno.correo;
+  if (enviar && !correo){ emnAlert('Este invoice no tiene correo del alumno.'); return; }
+  if (enviar && !await emnConfirm(`¿Enviar la confirmación de pago de ${numero(row)} a ${correo}?`, { yesLabel: 'Enviar' })) return;
+  c.disabled = true;
+  try{
+    const doc = await buildConfirmacion(row);
+    if (!enviar){ doc.save(confArchivo(row)); c.disabled = false; return; }
+    c.textContent = 'Enviando…';
+    const pdf = doc.output('datauristring').split(',')[1];
+    const { data, error } = await emnSupabase.functions.invoke('confirmacion-email', { body: { correo, nombre: row.datos.alumno.nombre, numero: numero(row), monto: money(row.monto, row.moneda), filename: confArchivo(row), pdf } });
+    if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Respuesta inesperada');
+    const datos = { ...row.datos, confirmacion_enviada: ymd(new Date()) };
+    const up = await emnSupabase.from('invoices').update({ datos }).eq('id', row.id);
+    if (up.error) console.error(up.error); else row.datos = datos;
+    renderFin(); emnAlert('Confirmación enviada a ' + correo);
+  }catch(err){ console.error(err); renderFin(); emnAlert('No se pudo completar: ' + err.message); }
 });
 $('#f-body').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return;
@@ -835,7 +922,19 @@ function pCalc(){
     <div style="border:0"><span><strong>Costo total</strong></span><strong>${money(r.total, cur)}</strong></div>`;
   pVerPronto();
 }
-const pList = () => { try { return JSON.parse(localStorage.getItem(P_KEY)) || []; } catch { return []; } };
+let pGuardados = [];   // tabla presupuestos (solo admin): se ven en cualquier equipo
+const pList = () => pGuardados;
+async function pCargarGuardados(){
+  // lo que quedó guardado solo en este navegador se sube una vez, sin pisar lo de la base
+  let viejos = []; try { viejos = JSON.parse(localStorage.getItem(P_KEY)) || []; } catch {}
+  if (viejos.length){
+    const { error } = await emnSupabase.from('presupuestos').upsert(viejos.map(x => ({ nombre: x.nombre, fecha: x.fecha, datos: x.datos })), { onConflict: 'nombre', ignoreDuplicates: true });
+    if (error) console.error(error); else localStorage.removeItem(P_KEY);
+  }
+  const { data, error } = await emnSupabase.from('presupuestos').select('nombre,fecha,datos').order('updated_at', { ascending: false });
+  if (error){ console.error(error); $('#p-saved').innerHTML = '<li><small>No se pudieron cargar los presupuestos guardados.</small></li>'; return; }
+  pGuardados = data; pRenderSaved();
+}
 function pRenderSaved(){
   const l = pList();
   $('#p-saved').innerHTML = l.length ? l.map((x, i) => `<li><span class="grow">${esc(x.nombre)} <small>· ${dmy(x.fecha)}</small></span>
@@ -871,19 +970,22 @@ $('#p-comb').addEventListener('input', () => {
 $('#p-etapas').addEventListener('input', e => { const i = e.target.dataset.etapa; if (i !== undefined) pOpts[+i].etapa = e.target.checked; });
 $('#v-pre').addEventListener('input', pCalc);
 $('#v-pre').addEventListener('change', pCalc);
-$('#p-save').addEventListener('click', () => {
+$('#p-save').addEventListener('click', async () => {
   const nombre = $('#p-nombre').value.trim();
   if (!nombre){ emnAlert('Ponle un nombre al presupuesto para guardarlo.'); return; }
-  const l = pList().filter(x => x.nombre !== nombre);
-  l.unshift({ nombre, fecha: ymd(new Date()), datos: pAll() });
-  localStorage.setItem(P_KEY, JSON.stringify(l)); pRenderSaved();
+  const { error } = await emnSupabase.from('presupuestos').upsert({ nombre, fecha: ymd(new Date()), datos: pAll(), updated_at: new Date().toISOString() });
+  if (error){ console.error(error); emnAlert('No se pudo guardar: ' + error.message); return; }
+  await pCargarGuardados();
 });
 $('#p-clear').addEventListener('click', () => { $('#p-nombre').value = ''; pLoad(pDefault()); });
 $('#p-saved').addEventListener('click', async e => {
   const o = e.target.closest('[data-open]'), d = e.target.closest('[data-delp]');
   const l = pList();
   if (o){ const x = l[+o.dataset.open]; $('#p-nombre').value = x.nombre; pLoad(x.datos); }
-  if (d){ const x = l[+d.dataset.delp]; if (await emnConfirm(`¿Eliminar el presupuesto "${x.nombre}"?`)){ l.splice(+d.dataset.delp, 1); localStorage.setItem(P_KEY, JSON.stringify(l)); pRenderSaved(); } }
+  if (d){ const x = l[+d.dataset.delp]; if (await emnConfirm(`¿Eliminar el presupuesto "${x.nombre}"?`)){
+    const { error } = await emnSupabase.from('presupuestos').delete().eq('nombre', x.nombre);
+    if (error){ console.error(error); emnAlert('No se pudo eliminar: ' + error.message); return; }
+    await pCargarGuardados(); } }
 });
 
 /* ---- propuesta PDF para el lead: nunca incluye costos internos ---- */
@@ -1120,7 +1222,7 @@ $('#p-ver').addEventListener('click', () => {
   $('#p-ver').textContent = f.hidden ? 'Vista previa' : 'Ocultar vista previa';
   if (!f.hidden) pVer();
 });
-pLoad(pDefault()); pRenderSaved();
+pLoad(pDefault());
 
 /* ======================= pestañas y arranque ======================= */
 document.querySelector('.tabs').addEventListener('click', e => {
@@ -1150,7 +1252,7 @@ async function boot(){
   $('#g-fecha').value = ymd(new Date());
   $('#g-v1').value = addDays(ymd(new Date()), 7);
   $('#body-i').style.display = 'block';
-  recalcPago(); renderFin();
+  recalcPago(); renderFin(); pCargarGuardados();
 }
 emnInit().then(boot);
 </script>

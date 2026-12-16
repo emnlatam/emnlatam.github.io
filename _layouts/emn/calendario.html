@@ -150,7 +150,7 @@
           <button type="button" id="next" aria-label="Mes siguiente">›</button>
           <button type="button" class="today" id="today">Hoy</button>
         </div>
-        <p class="tz">Horas en hora de Madrid (España).</p>
+        <p class="tz">Horas en hora de Perú.</p>
         <div class="wd"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
         <div class="grid" id="grid"></div>
       </div>
@@ -188,23 +188,8 @@ const fmt = k => `${k.slice(8)}/${k.slice(5, 7)}/${k.slice(0, 4)}`;
 const CURSO_COLOR = [[/theory/i, '#1F6FD1'], [/improvisation lab/i, '#E8730C'], [/piece|improv/i, '#D7263D'], [/audio|read/i, '#1E9E5A'], [/tutor/i, '#7A3FD1'], [/interview/i, '#F2B705'], [/mock/i, '#111111']];
 const colorCurso = c => (CURSO_COLOR.find(([re]) => re.test(c || '')) || [0, '#8A8F98'])[1];
 
-/* ---------- horas: la base guarda hora de Lima; en esta vista se muestran en hora de Madrid ---------- */
-const LIMA_UTC = -5;   // Lima no cambia de horario
-const _mad = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-function madWall(ms){ const p = Object.fromEntries(_mad.formatToParts(new Date(ms)).map(x => [x.type, x.value])); return { f: `${p.year}-${p.month}-${p.day}`, h: `${p.hour}:${p.minute}`, ms: Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) }; }
-function toMadrid(fecha, hora){            // fecha+hora de Lima -> { f, h } de Madrid
-  const [y, m, d] = fecha.split('-').map(Number), [hh, mm] = hora.split(':').map(Number);
-  const w = madWall(Date.UTC(y, m - 1, d, hh - LIMA_UTC, mm)); return { f: w.f, h: w.h };
-}
-function fromMadrid(f, h){                  // fecha+hora de Madrid -> { fecha, hora } de Lima
-  const [y, m, d] = f.split('-').map(Number), [hh, mm] = h.split(':').map(Number);
-  const wall = Date.UTC(y, m - 1, d, hh, mm);
-  let ms = wall - 3600000;
-  for(let i = 0; i < 2; i++) ms = wall - (madWall(ms).ms - ms);
-  const t = new Date(ms + LIMA_UTC * 3600000), p = n => String(n).padStart(2, '0');
-  return { fecha: `${t.getUTCFullYear()}-${p(t.getUTCMonth() + 1)}-${p(t.getUTCDate())}`, hora: `${p(t.getUTCHours())}:${p(t.getUTCMinutes())}` };
-}
-const M = c => toMadrid(c.fecha, c.hora.slice(0, 5));
+/* ---------- horas: la base guarda hora de Perú y así se muestran ---------- */
+const M = c => ({ f: c.fecha, h: c.hora.slice(0, 5) });
 
 /* ---------- tareas para la próxima clase ----------
    Viven en alumnos.datos._tareas = [{id, curso, texto, hecha}] (solo el personal las ve, no hace falta tabla nueva).
@@ -243,7 +228,7 @@ function renderCal(){
     if(i >= 35 && outside) break;
     const evs = clases.map(c => ({ c, m: M(c) })).filter(x => x.m.f === k).sort((p, q) => p.m.h.localeCompare(q.m.h)).map(({ c, m }) => {
       const al = alumnos.find(x => x.id === c.alumno_id); if(!al) return '';
-      return `<div class="ev${c.alumno_id === cur ? '' : ' dim'}" data-id="${c.id}" style="--c:${esc(al.color)};--cc:${colorCurso(c.curso)}" title="${esc(al.nombre)} · ${esc(c.curso)} · ${esc(m.h)} (Madrid)">${esc(m.h)} ${esc(al.nombre.split(' ')[0])} · ${esc(c.curso)}</div>`;
+      return `<div class="ev${c.alumno_id === cur ? '' : ' dim'}" data-id="${c.id}" style="--c:${esc(al.color)};--cc:${colorCurso(c.curso)}" title="${esc(al.nombre)} · ${esc(c.curso)} · ${esc(m.h)} (Perú)">${esc(m.h)} ${esc(al.nombre.split(' ')[0])} · ${esc(c.curso)}</div>`;
     }).join('');
     let tk = '';
     if(a && curso && curso !== MOCK){
@@ -272,7 +257,7 @@ function renderSide(){
     <div class="tasks">
       <span class="lbl">Tareas para la próxima clase</span>
       <p class="help" style="margin:0 0 8px">${nx
-        ? `Próxima clase de ${esc(curso)}: <strong>${fmt(M(nx).f)} · ${esc(M(nx).h)} (Madrid)</strong>. Lo que no se haga pasa a la siguiente.`
+        ? `Próxima clase de ${esc(curso)}: <strong>${fmt(M(nx).f)} · ${esc(M(nx).h)} (Perú)</strong>. Lo que no se haga pasa a la siguiente.`
         : 'No hay clase agendada: las tareas quedan guardadas y se enganchan solas a la próxima que agendes.'}</p>
       <textarea class="in" id="tkText" placeholder="Ej: repasar compases 12–24 con metrónomo a 80…"></textarea>
       <button type="button" class="add" id="tkAdd">Agregar tarea</button>
@@ -300,10 +285,10 @@ function renderSide(){
         ? '<p class="help">Se agenda solo el último domingo de cada mes (verde en el calendario). Aquí solo defines el link.</p>'
         : `<p class="help"><strong>${nDe(a, curso)} / ${maxDe(a, curso)}</strong> clases de ${esc(curso)} agendadas${nDe(a, curso) >= maxDe(a, curso) ? ' · <strong>máximo alcanzado</strong>' : ''}. Haz clic en un día ya agendado para quitar la clase.</p>
            <span class="lbl sub">Clases agendadas</span>
-           <p class="tz">Horas en hora de Madrid (España).</p>
+           <p class="tz">Horas en hora de Perú.</p>
            ${ses.length ? ses.map(s => `<div class="ses${nx && nx.id === s.id ? ' next' : ''}" data-id="${s.id}">
                <span style="--cc:${colorCurso(s.curso)}"><i class="dot"></i>${esc(M(s).f.slice(8))}/${esc(M(s).f.slice(5, 7))}</span>
-               <input class="in" type="time" value="${esc(M(s).h)}" data-f="hora" aria-label="Hora (Madrid)">
+               <input class="in" type="time" value="${esc(M(s).h)}" data-f="hora" aria-label="Hora (Perú)">
                <input class="in" type="url" value="${esc(s.link || '')}" data-f="link" placeholder="Link de Meet" aria-label="Link">
                <button type="button" data-del aria-label="Quitar clase">×</button></div>`).join('') : '<p class="none">Aún no hay clases de este curso.</p>'}`}
     ` : ''}
@@ -394,7 +379,7 @@ $('#side').addEventListener('change', async e => {
   let val = e.target.value.trim() || null;
   if(f === 'hora' && !val){ e.target.value = M(cl).h; return; }
   let patch = { [f]: val };
-  if(f === 'hora'){ const l = fromMadrid(M(cl).f, val); patch = { fecha: l.fecha, hora: l.hora }; }   // en pantalla es hora de Madrid; se guarda en hora de Lima
+  if(f === 'hora'){ patch = { fecha: cl.fecha, hora: val }; }   // hora de Perú
   const { error } = await emnSupabase.from('clases').update(patch).eq('id', cl.id);
   if(error) return emnAlert('No se pudo guardar el cambio: ' + error.message);
   Object.assign(cl, patch); if(patch.hora) cl.hora = patch.hora + ':00'; renderAll();
@@ -421,7 +406,7 @@ function abrirPop(titulo, items){
       const al = alumnos.find(x => x.id === c.alumno_id), m = c.hora ? M(c) : { f: c.fecha, h: null }, d = new Date(m.f + 'T12:00:00');
       return `<div class="cl" style="--cc:${colorCurso(c.curso)}">
         <div><b>Clase:</b> ${esc(c.curso)}${al ? ' · ' + esc(al.nombre) : ''}</div>
-        <div><b>Hora:</b> ${m.h ? esc(m.h) + ' (Madrid)' : 'Sin turno asignado este mes'}</div>
+        <div><b>Hora:</b> ${m.h ? esc(m.h) + ' (Perú)' : 'Sin turno asignado este mes'}</div>
         <div><b>Fecha:</b> ${DIAS[d.getDay()]} ${fmt(m.f)}</div>
         <div><b>Link de la llamada:</b></div>
         ${c.link ? `<div class="lk"><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.link)}</a><button type="button" data-copy="${esc(c.link)}">Copiar</button></div>` : '<div class="none">Sin link todavía</div>'}
@@ -452,7 +437,7 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') cerrarPop(); });
 
-/* ---------- ventanas para agendar y re-agendar (día y hora en hora de Madrid) ---------- */
+/* ---------- ventanas para agendar y re-agendar (día y hora de Perú) ---------- */
 function popForm(titulo, cuerpo, boton, onOk){
   cerrarPop();
   const bg = document.createElement('div'); bg.className = 'pop-bg'; bg.id = 'pop-bg';
@@ -467,7 +452,7 @@ function popForm(titulo, cuerpo, boton, onOk){
   });
   return bg;
 }
-const campoHora = h => `<label class="lbl" for="popHora">Hora (Madrid)</label><input class="in" type="time" id="popHora" name="hora" value="${esc(h)}" required>`;
+const campoHora = h => `<label class="lbl" for="popHora">Hora (Perú)</label><input class="in" type="time" id="popHora" name="hora" value="${esc(h)}" required>`;
 
 function popAgendar(a, cursoSel, fecha){
   // La hora propuesta es la de la última clase de este curso (o 18:00).
@@ -478,7 +463,7 @@ function popAgendar(a, cursoSel, fecha){
 }
 
 async function agendar(a, cursoSel, fecha, h){
-  const lima = fromMadrid(fecha, h);
+  const lima = { fecha, hora: h };
   const row = { alumno_id: a.id, curso: cursoSel, fecha: lima.fecha, hora: lima.hora, link: meet[cursoSel] || null };
   const { data, error } = await emnSupabase.from('clases').insert(row).select().single();
   if(error) return emnAlert('No se pudo agendar la clase: ' + error.message);
@@ -493,7 +478,7 @@ function popReagendar(id){
   const ahora = M(cl), fin = finDe(a);
   let dia = ahora.f;
   const mes = new Date(+dia.slice(0, 4), +dia.slice(5, 7) - 1, 1);
-  const bg = popForm(`Re-agendar ${cl.curso}`, `<p class="help">${esc(a.nombre)} · ahora: ${fmt(ahora.f)} a las ${esc(ahora.h)} (Madrid)</p>
+  const bg = popForm(`Re-agendar ${cl.curso}`, `<p class="help">${esc(a.nombre)} · ahora: ${fmt(ahora.f)} a las ${esc(ahora.h)} (Perú)</p>
     <span class="lbl">Día nuevo</span><div id="miniCal"></div>${campoHora(ahora.h)}`, 'Mover clase',
     h => mover(cl, dia, h));
   const box = bg.querySelector('#miniCal');
@@ -521,7 +506,7 @@ function popReagendar(id){
 async function eliminar(id){
   const cl = clases.find(x => x.id === id); if(!cl) return;
   cerrarPop();
-  if(!await emnConfirm(`¿Eliminar la clase de ${cl.curso} del ${fmt(M(cl).f)} a las ${M(cl).h} (Madrid)?`, { yesLabel: 'Eliminar' })) return;
+  if(!await emnConfirm(`¿Eliminar la clase de ${cl.curso} del ${fmt(M(cl).f)} a las ${M(cl).h} (Perú)?`, { yesLabel: 'Eliminar' })) return;
   if(cl.google_event_id) await gcal('remove', id);
   const { error } = await emnSupabase.from('clases').delete().eq('id', id);
   if(error) return emnAlert('No se pudo eliminar la clase: ' + error.message);
@@ -529,7 +514,7 @@ async function eliminar(id){
 }
 
 async function mover(cl, f, h){
-  const l = fromMadrid(f, h), patch = { fecha: l.fecha, hora: l.hora };
+  const l = { fecha: f, hora: h }, patch = { fecha: f, hora: h };
   const { error } = await emnSupabase.from('clases').update(patch).eq('id', cl.id);
   if(error) return emnAlert('No se pudo mover la clase: ' + error.message);
   Object.assign(cl, patch, { hora: l.hora + ':00' });
