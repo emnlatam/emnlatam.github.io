@@ -30,6 +30,15 @@
   .person i{ width:11px; height:11px; border-radius:50%; background:var(--c); }
   .person[aria-pressed="true"]{ background:var(--c); color:#fff; }
   .person[aria-pressed="true"] i{ background:#fff; }
+  .person.falta{ background:var(--red); border-color:var(--red); color:#fff; }
+  .person.falta i{ background:#fff; }
+  .person.falta[aria-pressed="true"]{ box-shadow:0 0 0 3px #fff, 0 0 0 5px var(--red); }
+  .falta-bar{ background:#fdecee; border:1.5px solid var(--red); border-radius:var(--radius); padding:10px 14px; margin-bottom:14px; }
+  .falta-bar:empty{ display:none; }
+  .falta-bar .fl-row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:5px 0; }
+  .falta-bar .fl{ background:var(--red); color:#fff; border:0; border-radius:8px; padding:8px 13px; font-size:13px; font-weight:700; cursor:pointer; text-align:left; }
+  .falta-bar .fl:hover{ opacity:.9; }
+  .falta-bar .fl small{ font-weight:500; opacity:.9; }
 
   .layout{ display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:20px; align-items:start; }
   @media (max-width:980px){ .layout{ grid-template-columns:minmax(0,1fr); } }
@@ -141,6 +150,7 @@
   <div id="gate-msg" style="display:none"></div>
 
   <div id="body-c" style="display:none">
+    <div class="falta-bar" id="falta" role="alert"></div>
     <div class="people" id="people" role="group" aria-label="Alumnos"></div>
     <div class="layout">
       <div class="card">
@@ -208,9 +218,40 @@ async function saveTareas(a, list){
   a.datos = datos; return true;
 }
 
+/* ---------- pendientes por agendar ----------
+   Solo se avisa de los cursos que tienen "clases por mes" asignadas en Comunidad (sin eso no hay frecuencia que vigilar).
+   1 al mes: falta si no hay ninguna clase agendada desde el día 1 del mes en curso.
+   2 al mes: avisa 14 días antes de que se acabe lo agendado; 3: 10 días; 4 o más: 7 días.
+   No avisa si ya llegó al máximo de clases del programa ni si pasó su fecha de fin. */
+const intervaloDe = n => n >= 4 ? 7 : n === 3 ? 10 : n === 2 ? 14 : 30;
+function faltaAgendar(a){
+  const out = [], hoy = ymd(new Date());
+  if(finDe(a) && finDe(a) < hoy) return out;
+  const lim = new Date();
+  for(const c of [...a.cursos, TUTORING]){
+    const n = a.clases_mes?.[c]; if(!n) continue;
+    const mias = clases.filter(x => x.alumno_id === a.id && x.curso === c), mx = maxDe(a, c);
+    if(mx && mias.length >= mx) continue;
+    const ult = mias.reduce((m, x) => x.fecha > m ? x.fecha : m, '');
+    let falta;
+    if(n === 1) falta = !ult || ult < hoy.slice(0, 8) + '01';
+    else { const l = new Date(lim); l.setDate(l.getDate() + intervaloDe(n)); falta = !ult || ult <= ymd(l); }
+    if(falta) out.push({ a, c, n: mias.length, mx });
+  }
+  return out;
+}
+function renderFalta(){
+  const items = alumnos.flatMap(faltaAgendar);
+  $('#falta').innerHTML = items.map(({ a, c, n, mx }) => {
+    return `<div class="fl-row"><button type="button" class="fl" data-id="${a.id}" data-c="${esc(c)}">FALTA AGENDAR 1 clase de ${esc(c)} de ${esc(a.nombre)} <small>· ${n}${mx ? ' / ' + mx : ''} agendadas</small></button></div>`;
+  }).join('');
+  return new Set(items.map(x => x.a.id));
+}
+
 /* ---------- alumnos (colores) ---------- */
 function renderPeople(){
-  $('#people').innerHTML = alumnos.map(a => `<button type="button" class="person" style="--c:${esc(a.color)}" data-id="${a.id}" aria-pressed="${a.id === cur}"><i></i>${esc(a.nombre)}</button>`).join('')
+  const faltan = renderFalta();
+  $('#people').innerHTML = alumnos.map(a => `<button type="button" class="person${faltan.has(a.id) ? ' falta' : ''}" style="--c:${esc(a.color)}" data-id="${a.id}" aria-pressed="${a.id === cur}"><i></i>${esc(a.nombre)}</button>`).join('')
     || '<span class="none">Todavía no hay alumnos. Agrégalos en <a href="/comunidad" style="color:var(--red)">Comunidad</a>.</span>';
 }
 
@@ -298,11 +339,13 @@ function renderSide(){
 function renderAll(){ renderPeople(); renderSide(); renderCal(); }   // renderSide va antes: elige el curso que renderCal necesita
 
 /* ---------- eventos ---------- */
-$('#people').addEventListener('click', e => {
-  const b = e.target.closest('.person'); if(!b) return;
-  cur = b.dataset.id; curso = null; renderAll();
+$('#people').addEventListener('click', e => elegirAlumno(e.target.closest('.person')));
+$('#falta').addEventListener('click', e => elegirAlumno(e.target.closest('.fl')));   // la franja roja abre además el curso que falta
+function elegirAlumno(b){
+  if(!b) return;
+  cur = b.dataset.id; curso = b.dataset.c || null; sinCurso = false; renderAll();
   const u = new URL(location); u.searchParams.set('alumno', cur); history.replaceState(null, '', u);
-});
+}
 $('#prev').addEventListener('click', () => { view.setMonth(view.getMonth() - 1); renderCal(); });
 $('#next').addEventListener('click', () => { view.setMonth(view.getMonth() + 1); renderCal(); });
 $('#today').addEventListener('click', () => { view = new Date(); view.setDate(1); renderCal(); });
