@@ -153,9 +153,10 @@
   .rt-badges.sm .rt-badge{ width:auto; }
   .rt-over{ position:fixed; inset:0; z-index:1000; background:rgba(20,20,24,.55); display:flex; align-items:center; justify-content:center; padding:16px; font-family:Inter,system-ui,sans-serif; }
   .rt-box{ background:#fff; border-radius:18px; padding:20px; width:min(520px,100%); max-height:90vh; overflow:auto; display:flex; flex-direction:column; gap:12px; }
-  .rt-play{ width:min(1200px,100%); height:92vh; padding:0; gap:0; overflow:hidden; position:relative; }
+  .rt-play{ width:min(1200px,100%); height:min(560px,92vh); padding:0; gap:0; overflow:hidden; position:relative; transition:height .15s; }   /* la altura real la ajusta ajustaPanel() */
   .rt-play iframe{ border:0; width:100%; flex:1; }
   .rt-x{ background:none; border:0; color:#5b6070; font-size:14px; font-weight:600; padding:8px; cursor:pointer; align-self:flex-end; }
+  .rt-play .rt-x{ position:absolute; top:6px; right:10px; z-index:5; padding:4px 12px; border-radius:999px; background:rgba(255,255,255,.92); box-shadow:0 1px 4px rgba(0,0,0,.15); }
   .rt-fx{ position:fixed; inset:0; z-index:1100; pointer-events:none; overflow:hidden; font-family:Inter,system-ui,sans-serif; }
   .rt-fx .note{ position:absolute; left:50%; top:55%; font-size:34px; opacity:0; animation:rt-fly 1.4s cubic-bezier(.2,.7,.3,1) forwards; }
   .rt-fx .bit{ position:absolute; top:-12px; width:9px; height:15px; animation:rt-fall 2.6s linear forwards; }
@@ -317,6 +318,17 @@
 
   const srcDe = (item, nivel, seed, clef) => '/sight-melody?embed=1&reto=1&area=' + item.area + '&modo=' + item.modo + '&nivel=' + nivel + '&seed=' + seed + '&clef=' + clef;
 
+  // El panel del ejercicio se ajusta a la altura real del contenido (la avisa emn-sight-reto.js por postMessage): sin huecos en blanco.
+  function ajustaPanel(over){
+    const box = over.querySelector('.rt-play'), frame = over.querySelector('iframe');
+    const on = e => {
+      if(!over.isConnected){ window.removeEventListener('message', on); return; }
+      if(e.origin !== location.origin || e.source !== frame.contentWindow || !(e.data?.emnRetoH > 0)) return;
+      box.style.height = Math.min(Math.max(e.data.emnRetoH, 280), Math.round(window.innerHeight * 0.92)) + 'px';
+    };
+    window.addEventListener('message', on);
+  }
+
   function view(k){
     const row = D.done.find(x => key(x.fecha, x.modo, x.area) === k);
     if(!row?.seed) return;
@@ -325,6 +337,7 @@
     over.innerHTML = '<div class="rt-box rt-play" role="dialog" aria-modal="true" aria-label="Ejercicio del alumno"><button type="button" class="rt-x">Cerrar ✕</button><iframe allow="autoplay" src="' + srcDe(row, row.nivel, row.seed, row.clef === 'bass' ? 'bass' : 'treble') + '&ver=1"></iframe></div>';
     document.body.appendChild(over);
     over.querySelector('.rt-x').onclick = () => over.remove();
+    ajustaPanel(over);
   }
 
   function open(item, test){
@@ -336,6 +349,7 @@
     over.innerHTML = '<div class="rt-box rt-play" role="dialog" aria-modal="true" aria-label="Ejercicio"><button type="button" class="rt-x">Cerrar ✕</button><iframe allow="microphone; autoplay" src="' + src + '"></iframe></div>';
     document.body.appendChild(over);
     const frame = over.querySelector('iframe');
+    ajustaPanel(over);
     let finished = false;
     const close = () => { window.removeEventListener('message', onMsg); over.remove(); };
     const onMsg = async e => {

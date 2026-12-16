@@ -75,6 +75,18 @@
   bar.className = 'reto-bar';
   bar.innerHTML = '<div><b>' + AREA_TXT[area] + ' · ' + (modo === 'audio' ? 'Audio' : 'Lectura') + ' · Nivel ' + nivel + '</b><div id="retoHint"></div></div><button type="button" id="retoBtn">Enviar respuesta</button>';
   document.body.appendChild(bar);
+  // Panel flotante de Mi Aula sin huecos en blanco: el ejercicio se pega arriba (con sitio para el botón Cerrar) y se avisa
+  // la altura real a Mi Aula para que el panel se ajuste. Solo aplica en este modo (reto=1); Sight Melody normal no cambia.
+  css.textContent += '.is-reto body{ margin:0; } .is-reto .main{ flex:0 0 auto !important; justify-content:flex-start !important; padding:34px 24px 12px !important; }' +
+    // Dictado: la partitura va tapada (visibility:hidden) pero conservaba todo su alto en blanco; se encoge para acercar el BPM / Record.
+    '.is-reto #staff-wrap[style*="visibility: hidden"]{ height:28px !important; min-height:0 !important; overflow:hidden !important; }';
+  const avisaAltura = () => {
+    const m = document.getElementById('mainStage'); if(!m) return;
+    document.body.style.setProperty('padding-bottom', bar.offsetHeight + 'px', 'important');
+    parent.postMessage({ emnRetoH: Math.ceil(m.getBoundingClientRect().bottom + window.scrollY) + bar.offsetHeight }, location.origin);
+  };
+  if(window.ResizeObserver){ const ro = new ResizeObserver(avisaAltura); ro.observe(document.getElementById('mainStage')); ro.observe(bar); }
+  window.addEventListener('load', avisaAltura); setTimeout(avisaAltura, 400);
   const hint = bar.querySelector('#retoHint'), btn = bar.querySelector('#retoBtn');
   const finish = extra => {
     btn.disabled = true;
