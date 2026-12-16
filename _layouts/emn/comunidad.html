@@ -109,6 +109,10 @@
   .course-row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; min-height:36px; }
   .course-row label.ck{ flex:0 0 210px; display:flex; align-items:center; gap:9px; font-size:14px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--ink); cursor:pointer; margin:0; }
   .course-row input{ accent-color:var(--red); width:17px; height:17px; }
+  .course-row input.tot{ flex:0 0 150px; width:150px; height:auto; box-sizing:border-box; padding:8px 10px; border:1px solid var(--gray-300); border-radius:8px; font-size:13.5px; background:#fff; }
+  .course-row input.tot[hidden]{ display:none; }
+  .etapas-ck{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer; }
+  .etapas-ck input{ width:16px; height:16px; accent-color:var(--red); }
   .course-row .send{ flex:0 0 auto; padding:7px 12px; font-size:12.5px; }
   .course-row .send[hidden], .course-row .send-msg:empty{ display:none; }
   .course-row .send-msg{ flex:1 1 100%; font-size:12.5px; color:var(--gray-700); }
@@ -267,6 +271,7 @@ async function at(body, table){
 }
 // Airtable distingue mayúsculas: al LEER buscamos la columna sin importar cómo esté escrita.
 const AUTO = /^(mock audition|tutoring)$/i;
+let etapasIds = new Set();
 const TUTORING = 'Tutoring';   // automático para todos: no va en `cursos`, pero su profesor y clases/mes sí se guardan en profes_curso / clases_mes
 const splitText = t => String(t || '').split(',').map(x => x.trim()).filter(Boolean);
 const isRec = x => /^rec[A-Za-z0-9]{10,}$/.test(x);
@@ -377,7 +382,7 @@ function alumnoCard(a){
         <div class="al__name">${esc(a.nombre)}${tag}</div>
         <div class="al__meta">${[a.correo, a.whatsapp, a.datos?.instrumento].filter(Boolean).map(esc).join(' · ') || '—'}</div>
         ${post && a.aceptacion_enviada_at ? `<div class="al__meta" style="color:#1E8E5A;font-weight:600">✓ Correo de aceptación enviado el ${esc(new Date(a.aceptacion_enviada_at).toLocaleDateString('es', { day: 'numeric', month: 'long' }))}</div>` : ''}
-        <div class="chips">${a.cursos.map(c => `<span class="chip">${esc(c)}${a.profes_curso?.[c] ? ' · ' + esc(a.profes_curso[c]) : ''}${a.clases_mes?.[c] ? ' · ' + a.clases_mes[c] + '/mes' : ''}</span>`).join('')}${a.profes_curso?.[TUTORING] ? `<span class="chip">${TUTORING} · ${esc(a.profes_curso[TUTORING])}${a.clases_mes?.[TUTORING] ? ' · ' + a.clases_mes[TUTORING] + '/mes' : ''}</span>` : ''}${a.activo === false ? '' : '<span class="chip auto">Mock Audition (automático)</span>'}</div>
+        <div class="chips">${a.cursos.map(c => `<span class="chip">${esc(c)}${a.profes_curso?.[c] ? ' · ' + esc(a.profes_curso[c]) : ''}${a.clases_mes?.[c] ? ' · ' + a.clases_mes[c] + '/mes' : a.datos?.clases_total?.[c] ? ' · ' + a.datos.clases_total[c] + ' clases' : ''}</span>`).join('')}${a.profes_curso?.[TUTORING] ? `<span class="chip">${TUTORING} · ${esc(a.profes_curso[TUTORING])}${a.clases_mes?.[TUTORING] ? ' · ' + a.clases_mes[TUTORING] + '/mes' : ''}</span>` : ''}${a.activo === false ? '' : '<span class="chip auto">Mock Audition (automático)</span>'}</div>
       </div>
       <div class="al__acts">
         ${a.activo === false ? '' : `<a class="btn" href="/calendario?alumno=${a.id}">Calendario</a>`}
@@ -480,14 +485,28 @@ function courseRows(a){
   const tCur = a?.profes_curso?.[TUTORING] || '', tOpts = [...profs, ...(tCur && !profs.includes(tCur) ? [tCur] : [])];
   const tutoringRow = `<div class="course-row"><span class="ck">${TUTORING} <small style="color:#8a8a90;font-weight:400">(para todos)</small></span>
       <select class="prof" name="prof::${TUTORING}" aria-label="Profesor de ${TUTORING}"><option value="">Profesor…</option>${tOpts.map(n => `<option${n === tCur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-      <select class="cpm" name="cpm::${TUTORING}" aria-label="Clases por mes de ${TUTORING}"><option value="">Clases por mes…</option>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}"${String(a?.clases_mes?.[TUTORING]) === String(n) ? ' selected' : ''}>${n} por mes</option>`).join('')}</select>${sendBtn(a, TUTORING, true)}</div>`;
+      <select class="cpm" name="cpm::${TUTORING}" aria-label="Clases por mes de ${TUTORING}"><option value="">Clases por mes…</option>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}"${String(a?.clases_mes?.[TUTORING]) === String(n) ? ' selected' : ''}>${n} por mes</option>`).join('')}</select>${totInput(a, TUTORING, true)}${sendBtn(a, TUTORING, true)}</div>`;
   return names.map(c => {
     const on = !!a?.cursos.includes(c), cur = a?.profes_curso?.[c] || '';
     const opts = [...profs, ...(cur && !profs.includes(cur) ? [cur] : [])];
     return `<div class="course-row"><label class="ck"><input type="checkbox" name="curso" value="${esc(c)}"${on ? ' checked' : ''}> ${esc(c)}</label>
       <select class="prof" name="prof::${esc(c)}" aria-label="Profesor de ${esc(c)}"${on ? '' : ' hidden'}><option value="">Profesor…</option>${opts.map(n => `<option${n === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-      <select class="cpm" name="cpm::${esc(c)}" aria-label="Clases por mes de ${esc(c)}"${on ? '' : ' hidden'}><option value="">Clases por mes…</option>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}"${String(a?.clases_mes?.[c]) === String(n) ? ' selected' : ''}>${n} por mes</option>`).join('')}</select>${sendBtn(a, c, on)}</div>`;
+      <select class="cpm" name="cpm::${esc(c)}" aria-label="Clases por mes de ${esc(c)}"${on ? '' : ' hidden'}><option value="">Clases por mes…</option>${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}"${String(a?.clases_mes?.[c]) === String(n) ? ' selected' : ''}>${n} por mes</option>`).join('')}</select>${totInput(a, c, on)}${sendBtn(a, c, on)}</div>`;
   }).join('') + tutoringRow;
+}
+
+const ciudadHTML = a => `<div class="f wide"><label for="ciudad">Ciudad</label><input type="text" id="ciudad" name="ciudad" list="ciudades-lista" autocomplete="off" value="${esc(a?.datos?.ciudad || '')}"><datalist id="ciudades-lista">${CIUDADES.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist></div>`;
+// "Por etapas": solo alumnos con un invoice por etapas (invoices.datos.etapas). En vez de clases por mes se guarda el total.
+const puedeEtapas = a => !!a && (etapasIds.has(a.id) || !!a.datos?.etapas);
+const totInput = (a, c, on) => puedeEtapas(a) ? `<input class="tot" type="number" min="1" max="200" name="tot::${esc(c)}" aria-label="Total de clases de ${esc(c)}" placeholder="Total de clases" value="${esc(a.datos?.clases_total?.[c] ?? '')}"${on ? '' : ' hidden'}>` : '';
+function verEtapas(){
+  const et = !!$('#etapas')?.checked;
+  document.querySelectorAll('#courses .course-row').forEach(r => {
+    const cb = r.querySelector('input[name="curso"]'), on = !cb || cb.checked;
+    const cpm = r.querySelector('select.cpm'), tot = r.querySelector('input.tot');
+    if(cpm) cpm.hidden = !on || et;
+    if(tot) tot.hidden = !on || !et;
+  });
 }
 
 function openForm(a){
@@ -499,10 +518,10 @@ function openForm(a){
     + `<div class="active-row"><label class="ck"><input type="checkbox" name="supervision_padres"${a?.datos?.supervision_padres ? ' checked' : ''}> Supervisión de padres</label>
     <p class="hint">Para alumnos menores de edad. Con esto marcado, el informe del Mock Audition también le llega al padre o madre, y el alumno tiene reporte mensual (botón en Calendario).</p>
     <div class="f" id="padre-box"${a?.datos?.supervision_padres ? '' : ' hidden'}><label for="correo_padre">Correo del padre o madre *</label><input type="email" id="correo_padre" name="correo_padre" value="${esc(a?.datos?.correo_padre || '')}" placeholder="correo@ejemplo.com" autocomplete="off"></div></div>`
-    + `<div class="active-row"><div class="f"><label for="ciudad">Ciudad del alumno (su hora en los correos)</label><input type="text" id="ciudad" name="ciudad" list="ciudades-lista" autocomplete="off" value="${esc(a?.datos?.ciudad || '')}" placeholder="Empieza a escribir y elige de la lista (por defecto: hora de Lima)"><datalist id="ciudades-lista">${CIUDADES.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist></div></div>`
-    + CAMPOS.map(c => fieldHTML(c, a ? (CORE.includes(c.key) ? a[c.key] : a.datos?.[c.key]) : '', c.key)).join('')
+    + CAMPOS.map(c => fieldHTML(c, a ? (CORE.includes(c.key) ? a[c.key] : a.datos?.[c.key]) : '', c.key) + (c.key === 'nombre' ? ciudadHTML(a) : '')).join('')
     + fieldHTML({ label: 'Link de Drive (botón Mi Drive del alumno en Mi Aula)', type: 'url', wide: true }, a?.drive_link, 'drive_link');   // solo en la app, no va a Airtable
-  $('#courses').innerHTML = courseRows(a);
+  $('#courses').innerHTML = (puedeEtapas(a) ? `<label class="etapas-ck"><input type="checkbox" id="etapas" name="etapas"${a.datos?.etapas ? ' checked' : ''}> Por etapas</label>` : '') + courseRows(a);
+  verEtapas();
   $('#msg').hidden = true;
   $('#dlg').showModal();
   $('#fields input, #fields textarea')?.focus();
@@ -515,8 +534,10 @@ $('#fields').addEventListener('change', e => {   // Supervisión de padres: most
 });
 
 $('#courses').addEventListener('change', e => {   // mostrar el desplegable del profesor solo en los cursos marcados
+  if(e.target.id === 'etapas'){ verEtapas(); return; }
   const cb = e.target.closest('input[name="curso"]'); if(!cb) return;
   cb.closest('.course-row').querySelectorAll('select, .send').forEach(s => s.hidden = !cb.checked);
+  verEtapas();
 });
 
 $('#courses').addEventListener('click', async e => {
@@ -566,6 +587,10 @@ $('#form').addEventListener('submit', async e => {
   const conTutoring = [...cursos, TUTORING];   // Tutoring siempre se lee: es para todos
   const profes_curso = {}; conTutoring.forEach(c => { const p = (fd.get('prof::' + c) || '').toString(); if(p) profes_curso[c] = p; });
   const clases_mes = {}; conTutoring.forEach(c => { const n = parseInt(fd.get('cpm::' + c), 10); if(n >= 1 && n <= 8) clases_mes[c] = n; });
+  if(fd.has('etapas')){   // por etapas: total de clases por curso, sin clases por mes
+    const tot = {}; conTutoring.forEach(c => { const n = parseInt(fd.get('tot::' + c), 10); if(n >= 1) tot[c] = n; delete clases_mes[c]; });
+    datos.etapas = true; datos.clases_total = tot;
+  }
   const drive_link = (fd.get('drive_link') || '').toString().trim() || null;
   if(drive_link && !safeUrl(drive_link)){ msg.textContent = 'El link de Drive debe empezar con https://'; msg.hidden = false; return; }
   const row = { drive_link, nombre: v.nombre, correo: v.correo || null, whatsapp: v.whatsapp || null, datos, cursos, profes_curso, clases_mes, activo: fd.has('activo'), postulante: !fd.has('activo') && !!editing?.postulante, updated_at: new Date().toISOString() };
@@ -703,6 +728,8 @@ async function boot(){
     emnSupabase.from('profesores').select('*').order('nombre'),
     emnSupabase.from('students').select('email').eq('role', 'professor'),
   ]);
+  const et = await emnSupabase.from('invoices').select('alumno_id').eq('datos->>etapas', 'true');
+  etapasIds = new Set((et.data || []).map(r => r.alumno_id));
   profEmails = new Set((pc.data || []).map(s => (s.email || '').trim().toLowerCase()).filter(Boolean));
   if(a.error || p.error){ console.error(a.error || p.error); gate.textContent = 'No se pudieron cargar los datos.'; gate.style.display = 'block'; return; }
   alumnos = a.data || []; profesores = p.data || [];

@@ -190,7 +190,7 @@ const finDe = a => /^\d{4}-\d{2}-\d{2}$/.test(a?.datos?.fin || '') ? a.datos.fin
 // Máximo de clases de un curso, para TODO alumno y TODO curso (salvo el Mock Audition, que es automático):
 // clases por mes × meses del programa. Clases por mes = lo de Comunidad; si no está, Tutoring 1 y los demás 4
 // (el mismo 4 que usa el generador de invoices). Meses = campo "Duración" de la ficha, o 6 si está vacío.
-const maxDe = (a, c) => { if(!a || !c || c === MOCK) return null; const pm = a.clases_mes?.[c] || (c === TUTORING ? 1 : 4); return Math.round(pm * (parseFloat(a.datos?.duracion) || 6)); };
+const maxDe = (a, c) => { if(!a || !c || c === MOCK) return null; if(a.datos?.etapas && a.datos.clases_total?.[c]) return a.datos.clases_total[c]; const pm = a.clases_mes?.[c] || (c === TUTORING ? 1 : 4); return Math.round(pm * (parseFloat(a.datos?.duracion) || 6)); };
 const nDe = (a, c) => clases.filter(x => x.alumno_id === a.id && x.curso === c).length;
 const fmt = k => `${k.slice(8)}/${k.slice(5, 7)}/${k.slice(0, 4)}`;
 
