@@ -243,6 +243,9 @@ const PCAMPOS = CONFIG.profesores_campos;
 const CURSOS = CONFIG.cursos;
 const PALETA = ['#3358C4', '#00A857', '#F2711C', '#B45BD6', '#E0245E', '#0EA5B7', '#C79A00', '#7A4DFF', '#D94F2B', '#2E8B57', '#8C5A3C', '#5B6B7A'];
 const CORE = ['nombre', 'correo', 'whatsapp'];
+const CIUDADES = [["Lima", "America/Lima"], ["Arequipa", "America/Lima"], ["Cusco", "America/Lima"], ["Trujillo", "America/Lima"], ["Piura", "America/Lima"], ["Iquitos", "America/Lima"], ["Chiclayo", "America/Lima"], ["Bogotá", "America/Bogota"], ["Medellín", "America/Bogota"], ["Cali", "America/Bogota"], ["Barranquilla", "America/Bogota"], ["Cartagena", "America/Bogota"], ["Quito", "America/Guayaquil"], ["Guayaquil", "America/Guayaquil"], ["La Paz", "America/La_Paz"], ["Santa Cruz de la Sierra", "America/La_Paz"], ["Santiago de Chile", "America/Santiago"], ["Buenos Aires", "America/Argentina/Buenos_Aires"], ["Córdoba (Argentina)", "America/Argentina/Buenos_Aires"], ["Rosario", "America/Argentina/Buenos_Aires"], ["Mendoza", "America/Argentina/Buenos_Aires"], ["Montevideo", "America/Montevideo"], ["Asunción", "America/Asuncion"], ["São Paulo", "America/Sao_Paulo"], ["Río de Janeiro", "America/Sao_Paulo"], ["Brasilia", "America/Sao_Paulo"], ["Manaos", "America/Manaus"], ["Caracas", "America/Caracas"], ["Ciudad de Panamá", "America/Panama"], ["San José (Costa Rica)", "America/Costa_Rica"], ["Ciudad de Guatemala", "America/Guatemala"], ["San Salvador", "America/El_Salvador"], ["Tegucigalpa", "America/Tegucigalpa"], ["Managua", "America/Managua"], ["Santo Domingo", "America/Santo_Domingo"], ["San Juan (Puerto Rico)", "America/Puerto_Rico"], ["La Habana", "America/Havana"], ["Ciudad de México", "America/Mexico_City"], ["Guadalajara", "America/Mexico_City"], ["Monterrey", "America/Mexico_City"], ["Puebla", "America/Mexico_City"], ["Mérida (México)", "America/Merida"], ["Cancún", "America/Cancun"], ["Tijuana", "America/Tijuana"], ["Hermosillo", "America/Hermosillo"], ["Chihuahua", "America/Chihuahua"], ["Miami", "America/New_York"], ["Orlando", "America/New_York"], ["Nueva York", "America/New_York"], ["Boston", "America/New_York"], ["Atlanta", "America/New_York"], ["Washington D. C.", "America/New_York"], ["Chicago", "America/Chicago"], ["Houston", "America/Chicago"], ["Dallas", "America/Chicago"], ["Austin", "America/Chicago"], ["Denver", "America/Denver"], ["Phoenix", "America/Phoenix"], ["Los Ángeles", "America/Los_Angeles"], ["San Francisco", "America/Los_Angeles"], ["Seattle", "America/Los_Angeles"], ["Las Vegas", "America/Los_Angeles"], ["Toronto", "America/Toronto"], ["Vancouver", "America/Vancouver"], ["Madrid", "Europe/Madrid"], ["Barcelona", "Europe/Madrid"], ["Las Palmas (Canarias)", "Atlantic/Canary"], ["Lisboa", "Europe/Lisbon"], ["Londres", "Europe/London"], ["París", "Europe/Paris"], ["Berlín", "Europe/Berlin"], ["Roma", "Europe/Rome"]];   // [ciudad, zona horaria IANA] para la hora de cada alumno en sus correos
+const quitaTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+const zonaDe = c => (CIUDADES.find(x => quitaTildes(x[0]) === quitaTildes(c)) || [])[1] || null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
@@ -496,6 +499,7 @@ function openForm(a){
     + `<div class="active-row"><label class="ck"><input type="checkbox" name="supervision_padres"${a?.datos?.supervision_padres ? ' checked' : ''}> Supervisión de padres</label>
     <p class="hint">Para alumnos menores de edad. Con esto marcado, el informe del Mock Audition también le llega al padre o madre, y el alumno tiene reporte mensual (botón en Calendario).</p>
     <div class="f" id="padre-box"${a?.datos?.supervision_padres ? '' : ' hidden'}><label for="correo_padre">Correo del padre o madre *</label><input type="email" id="correo_padre" name="correo_padre" value="${esc(a?.datos?.correo_padre || '')}" placeholder="correo@ejemplo.com" autocomplete="off"></div></div>`
+    + `<div class="active-row"><div class="f"><label for="ciudad">Ciudad del alumno (su hora en los correos)</label><input type="text" id="ciudad" name="ciudad" list="ciudades-lista" autocomplete="off" value="${esc(a?.datos?.ciudad || '')}" placeholder="Empieza a escribir y elige de la lista (por defecto: hora de Lima)"><datalist id="ciudades-lista">${CIUDADES.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist></div></div>`
     + CAMPOS.map(c => fieldHTML(c, a ? (CORE.includes(c.key) ? a[c.key] : a.datos?.[c.key]) : '', c.key)).join('')
     + fieldHTML({ label: 'Link de Drive (botón Mi Drive del alumno en Mi Aula)', type: 'url', wide: true }, a?.drive_link, 'drive_link');   // solo en la app, no va a Airtable
   $('#courses').innerHTML = courseRows(a);
@@ -548,6 +552,12 @@ $('#form').addEventListener('submit', async e => {
   if(editing?.datos?._enviado_profe) datos._enviado_profe = editing.datos._enviado_profe;
   if(editing?.datos?._extras) datos._extras = editing.datos._extras;   // lo automático que ya tenía en Airtable
   if(editing?.datos?.reporte_borrador) datos.reporte_borrador = editing.datos.reporte_borrador;   // borradores del reporte mensual (Calendario)
+  const ciudad = (fd.get('ciudad') || '').toString().trim();
+  if(ciudad){
+    const z = zonaDe(ciudad);
+    if(!z){ msg.textContent = 'Ciudad: elige una de la lista (así sé su zona horaria). Si no está, dime y la agrego.'; msg.hidden = false; $('#ciudad').focus(); return; }
+    datos.ciudad = CIUDADES.find(x => quitaTildes(x[0]) === quitaTildes(ciudad))[0]; datos.zona = z;
+  }
   if(fd.has('supervision_padres')){
     const cp = (fd.get('correo_padre') || '').toString().trim().toLowerCase();
     if(!/^\S+@\S+\.\S+$/.test(cp)){ msg.textContent = 'Supervisión de padres: escribe el correo del padre o madre.'; msg.hidden = false; $('#correo_padre').focus(); return; }
