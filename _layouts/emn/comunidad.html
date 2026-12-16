@@ -726,7 +726,7 @@ async function boot(){
   const [a, p, pc] = await Promise.all([
     emnSupabase.from('alumnos').select('*').order('created_at'),
     emnSupabase.from('profesores').select('*').order('nombre'),
-    emnSupabase.from('students').select('email').eq('role', 'professor'),
+    emnSupabase.from('students').select('email').in('role', ['professor', 'admin']),
   ]);
   const et = await emnSupabase.from('invoices').select('alumno_id').eq('datos->>etapas', 'true');
   etapasIds = new Set((et.data || []).map(r => r.alumno_id));

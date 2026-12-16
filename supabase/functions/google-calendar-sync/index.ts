@@ -33,6 +33,7 @@ const json = (body: unknown, status = 200) =>
 
 const TZ = 'America/Lima';         // las clases se guardan en hora de Lima
 const DURACION_MIN = 60;
+const EMN_AGENDA = 'emnperu@gmail.com';
 const norm = (s: string) => String(s || '').trim().replace(/:+$/, '').trim().toLowerCase();
 
 async function accessToken(): Promise<string> {
@@ -131,13 +132,22 @@ Deno.serve(async (req) => {
       const p = (profs || []).find((x: any) => norm(x.nombre) === norm(profName));
       if (p?.correo) emails.push(String(p.correo).trim());
     }
-    const attendees = [...new Set(emails.map((e) => e.toLowerCase()))].map((email) => ({ email }));
+    emails.push(EMN_AGENDA);   // para que cada clase salga también en el Google Calendar de EMN Perú
+    const attendees = [...new Set(emails.map((e) => e.toLowerCase()))].map((email) => ({ email, ...(email === EMN_AGENDA ? { responseStatus: 'accepted' } : {}) }));
 
     // ---- Meet abierto (solo al crear el evento; al actualizar se conserva) ----
     let link: string | null = cl.google_event_id ? cl.link : null, acceso: string | null = null;
     if (!link) {
       const sp = await g(token, 'https://meet.googleapis.com/v2/spaces', 'POST', { config: { accessType: 'OPEN' } });
       link = sp.meetingUri; acceso = sp.config?.accessType ?? null;
+    } else {
+      // Sala ya creada: comprobar que siga abierta y abrirla si no (solo funciona con salas creadas por esta función).
+      const code = link.match(/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3})/)?.[1];
+      if (code) try {
+        let sp = await g(token, `https://meet.googleapis.com/v2/spaces/${code}`);
+        if (sp.config?.accessType !== 'OPEN') sp = await g(token, `https://meet.googleapis.com/v2/${sp.name}?updateMask=config.accessType`, 'PATCH', { config: { accessType: 'OPEN' } });
+        acceso = sp.config?.accessType ?? null;
+      } catch (e) { console.error('meet', code, String((e as Error).message || e)); }
     }
 
     const hora = String(cl.hora).slice(0, 8);
