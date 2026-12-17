@@ -40,18 +40,19 @@
 
         With every composition and show, Pia Ella demonstrates exceptional technical and artistic mastery, building a musical language of her own that brings together innovation, identity and professional excellence.
 
-- id: mauricio-felix
-  name: Mauricio Félix
+- id: melo-cisneros
+  name: Melo Cisneros
   role: Music Mentor
-  photo_position: 36% top
-  summary: Composer, arranger and bassist from Lima, based in Boston. He graduated from Berklee College of Music in 2025 with a dual degree.
+  summary: Versatile Peruvian bassist across salsa, cumbia, Afro-Peruvian, funk, soul and jazz. A 2024 Latin GRAMMY scholar, she studies at Berklee College of Music.
   sections:
     - title: Education
       text: |
-        Mauricio Félix is a composer, arranger and bassist from Lima, Peru, who currently lives in Boston, Massachusetts. He works in styles such as Afro-Peruvian, Latin, folk, jazz and orchestral music, aiming to fuse his training with these genres to create a unique sound. He started playing electric bass at age 11 and studied with outstanding musicians in Lima. In 2021 he entered Berklee College of Music, where he trained in arranging, production and film scoring, while refining his technique with renowned bassists including Oscar Stagnaro and Lincoln Goines, among others.
+        Melo is a versatile Peruvian bassist with experience on stages and in projects spanning salsa, cumbia, merengue, guaracha, Afro-Peruvian music, country, African music, R&B, funk, soul and jazz. She reads music and adapts easily to different formats and professional settings.
+
+        In 2024 she received the Gifted Tuition Scholarship from the Latin GRAMMY Cultural Foundation. She is currently studying Music Production & Engineering and Bass Performance at Berklee College of Music, where she continues to develop her career as a performer and music producer.
     - title: Artistic Career
       text: |
-        He has composed music for the video games “The Oracle's Curse” (2023) and “Sprout” (2022), and has performed with many artists, including a show at Lake Eola Park for Tony Succar, playing with singer Isabel Iñigo. He has also taken part in festivals, tours and recordings for musicians such as Diego Herrera, Omar Valenzuela and Anticucho Studios, among others. He graduated from Berklee College of Music in 2025 with a dual degree in Contemporary Writing and Production and Film Scoring.
+        She has worked with a wide range of groups and artists in Peru and the United States, standing out for her versatility and her ability to move comfortably between different musical styles.
 
 - id: santiago-blanco
   name: Santiago Blanco
@@ -130,3 +131,16 @@
     - title: Artistic Career
       text: |
         Born in Tenerife and trained in Spain and the United States, Tania has performed internationally with ensembles such as the Barcelona World's Music Ensemble and on stages such as the Berklee Performance Center. She combines all her influences, including jazz, soul and world music, with pop, creating a unique sound that crosses borders. Her vision as an artist is to deliver productions on par with today's leading pop artists, with a deep message about female empowerment and love in life, themes central to her work.
+
+- id: mauricio-felix
+  name: Mauricio Félix
+  role: Music Mentor
+  photo_position: 36% top
+  summary: Composer, arranger and bassist from Lima, based in Boston. He graduated from Berklee College of Music in 2025 with a dual degree.
+  sections:
+    - title: Education
+      text: |
+        Mauricio Félix is a composer, arranger and bassist from Lima, Peru, who currently lives in Boston, Massachusetts. He works in styles such as Afro-Peruvian, Latin, folk, jazz and orchestral music, aiming to fuse his training with these genres to create a unique sound. He started playing electric bass at age 11 and studied with outstanding musicians in Lima. In 2021 he entered Berklee College of Music, where he trained in arranging, production and film scoring, while refining his technique with renowned bassists including Oscar Stagnaro and Lincoln Goines, among others.
+    - title: Artistic Career
+      text: |
+        He has composed music for the video games “The Oracle's Curse” (2023) and “Sprout” (2022), and has performed with many artists, including a show at Lake Eola Park for Tony Succar, playing with singer Isabel Iñigo. He has also taken part in festivals, tours and recordings for musicians such as Diego Herrera, Omar Valenzuela and Anticucho Studios, among others. He graduated from Berklee College of Music in 2025 with a dual degree in Contemporary Writing and Production and Film Scoring.

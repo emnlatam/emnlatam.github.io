@@ -53,18 +53,19 @@
 
         Con cada composición y espectáculo, Pia Ella demuestra un dominio técnico y artístico excepcional, construyendo un lenguaje musical propio que integra innovación, identidad y excelencia profesional.
 
-- id: mauricio-felix
-  name: Mauricio Félix
-  role: Mentor Musical
-  photo_position: 36% top
-  summary: Compositor, arreglista y bajista de Lima, radicado en Boston. Egresado de Berklee College of Music en 2025 con un doble grado.
+- id: melo-cisneros
+  name: Melo Cisneros
+  role: Mentora Musical
+  summary: Bajista peruana versátil en salsa, cumbia, afroperuana, funk, soul y jazz. Becaria Latin GRAMMY en 2024, estudia en Berklee College of Music.
   sections:
     - title: Formación
       text: |
-        Mauricio Félix es un compositor, arreglista y bajista de Lima, Perú, que actualmente reside en Boston, Massachusetts. Se desenvuelve en estilos como la música afroperuana, latina, folclórica, jazz y orquestal, con el objetivo de fusionar su formación con estos géneros para crear un sonido único. Comenzó a tocar el bajo eléctrico a los 11 años y estudió con músicos destacados en Lima. En 2021 ingresó a Berklee College of Music, donde se formó en arreglos, producción y composición para cine, además de perfeccionar su técnica con reconocidos bajistas incluyendo a Oscar Stagnaro, Lincoln Goines, entre otros.
+        Melo es una bajista peruana versátil con experiencia en escenarios y proyectos de salsa, cumbia, merengue, guaracha, música afroperuana, country, música africana, R&B, funk, soul y jazz. Cuenta con experiencia en lectura musical y se adapta con facilidad a distintos formatos y contextos profesionales.
+
+        En 2024 fue beneficiaria de la Gifted Tuition Scholarship de la Fundación Cultural Latin GRAMMY. Actualmente estudia Music Production & Engineering y Bass Performance en Berklee College of Music, donde continúa desarrollando su carrera como intérprete y productora musical.
     - title: Carrera Artística
       text: |
-        Ha compuesto música para los videojuegos “The Oracle's Curse” (2023) y “Sprout” (2022), y se ha presentado con diversos artistas, incluyendo su participación en Lake Eola Park para Tony Succar, tocando con la cantante Isabel Iñigo. También ha participado en festivales, giras y grabaciones para músicos como Diego Herrera, Omar Valenzuela, Anticucho Studios, entre otros. Es egresado de Berklee College of Music, graduado en 2025 con un doble grado en Escritura y Producción Contemporánea y Música para Cine y Medios.
+        Ha trabajado con diversas agrupaciones y artistas en Perú y Estados Unidos, destacándose por su versatilidad y capacidad de desenvolverse en diferentes estilos musicales.
 
 - id: santiago-blanco
   name: Santiago Blanco
@@ -143,3 +144,16 @@
     - title: Carrera Artística
       text: |
         Nacida en Tenerife y formada en España y Estados Unidos, Tania ha actuado internacionalmente con conjuntos como el Barcelona World's Music Ensemble y en escenarios como el Berklee Performance Center. Combina todas sus influencias, como el jazz, el soul y la música del mundo, con el pop, creando un sonido único que trasciende fronteras. Su visión como artista es ofrecer producciones a la altura de los principales artistas pop actuales, con un mensaje profundo sobre el empoderamiento femenino y el amor en la vida, temas fundamentales.
+
+- id: mauricio-felix
+  name: Mauricio Félix
+  role: Mentor Musical
+  photo_position: 36% top
+  summary: Compositor, arreglista y bajista de Lima, radicado en Boston. Egresado de Berklee College of Music en 2025 con un doble grado.
+  sections:
+    - title: Formación
+      text: |
+        Mauricio Félix es un compositor, arreglista y bajista de Lima, Perú, que actualmente reside en Boston, Massachusetts. Se desenvuelve en estilos como la música afroperuana, latina, folclórica, jazz y orquestal, con el objetivo de fusionar su formación con estos géneros para crear un sonido único. Comenzó a tocar el bajo eléctrico a los 11 años y estudió con músicos destacados en Lima. En 2021 ingresó a Berklee College of Music, donde se formó en arreglos, producción y composición para cine, además de perfeccionar su técnica con reconocidos bajistas incluyendo a Oscar Stagnaro, Lincoln Goines, entre otros.
+    - title: Carrera Artística
+      text: |
+        Ha compuesto música para los videojuegos “The Oracle's Curse” (2023) y “Sprout” (2022), y se ha presentado con diversos artistas, incluyendo su participación en Lake Eola Park para Tony Succar, tocando con la cantante Isabel Iñigo. También ha participado en festivales, giras y grabaciones para músicos como Diego Herrera, Omar Valenzuela, Anticucho Studios, entre otros. Es egresado de Berklee College of Music, graduado en 2025 con un doble grado en Escritura y Producción Contemporánea y Música para Cine y Medios.
