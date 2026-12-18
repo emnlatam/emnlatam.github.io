@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
   if (resend) {
     const { data: row } = await adminClient.from('students').select('id').eq('email', email).maybeSingle();
     if (!row) return json({ error: 'Esa persona no está registrada.' }, 404);
-    const redirectTo = 'https://emnlatam.github.io/emn-login';
+    const redirectTo = 'https://emnlatam.com/emn-login';
     const { error: invErr } = await adminClient.auth.admin.inviteUserByEmail(email, { redirectTo });
     if (!invErr) return json({ ok: true, sent: 'invite' });
     const { error: resetErr } = await adminClient.auth.resetPasswordForEmail(email, { redirectTo });
@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
   } else {
     const { data: invited, error: inviteErr } = await adminClient.auth.admin.inviteUserByEmail(email, {
       data: { full_name: full_name || null },
-      redirectTo: 'https://emnlatam.github.io/emn-login',
+      redirectTo: 'https://emnlatam.com/emn-login',
     });
     if (inviteErr) return json({ error: `Invite failed: ${inviteErr.message}` }, 400);
     userId = invited.user.id;

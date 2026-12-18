@@ -32,7 +32,7 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-const REDIRECT_TO = 'https://emnlatam.github.io/emn-login';   // debe estar en Redirect URLs de Supabase
+const REDIRECT_TO = 'https://emnlatam.com/emn-login';   // debe estar en Redirect URLs de Supabase
 const MAX_INTENTOS = 4;
 const VENTANA_MS = 60 * 60 * 1000;   // 1 hora
 
