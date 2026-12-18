@@ -729,6 +729,31 @@
 }
 
 .emn-landing .apps-banner__btn:hover { background: var(--red-tint); transform: translateY(-1px); }
+
+.emn-landing .apps-banner__video {
+  width: min(100%, 880px);
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+.emn-landing .apps-banner__video iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+.emn-landing .apps-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.emn-landing .apps-banner__btn--outline {
+  background: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.emn-landing .apps-banner__btn--outline:hover { background: #fff; color: var(--red); }
+.emn-landing .apps-banner :focus-visible { outline-color: #fff; }
 .emn-landing .apps-banner :focus-visible { outline-color: #fff; }
 
 /* Banner pequeño bajo "La audición": lleva al Simulacro de Audición (/simulacro, sin login) */
@@ -3787,7 +3812,7 @@
 .t-block { padding: 56px 0; }
 .t-block__title { font-family: var(--font-display); font-size: var(--title-feature); line-height: 1.1; text-align: center; margin: 0 0 32px; color: var(--ink); }
 .t-carousel { position: relative; }
-.t-track { display: flex; gap: 18px; justify-content: safe center; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; margin: 0; padding: 4px 0; }
+.t-track { display: flex; gap: 40px; justify-content: safe center; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; margin: 0; padding: 4px 0; }
 .t-track::-webkit-scrollbar { display: none; }
 .t-card { flex: 0 0 250px; scroll-snap-align: start; }
 .t-card__frame { aspect-ratio: 9 / 16; border-radius: var(--radius); overflow: hidden; background: var(--ink); }
@@ -3809,4 +3834,112 @@
 @media (max-width: 700px) {
   .t-block { padding: 40px 0; }
   .t-card { flex-basis: 62%; }
+}
+
+/* Ronald Chávez: beca completa */
+.emn-landing .win {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-bottom: 88px;
+  padding: 72px clamp(24px, 7.5vw, 160px);
+  background: #0d0d0f;
+  color: #fff;
+}
+.emn-landing .win__inner {
+  display: grid;
+  grid-template-columns: minmax(260px, 420px) 1fr;
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.emn-landing .win__photo { margin: 0; border-radius: 12px; overflow: hidden; box-shadow: none; }
+.emn-landing .win__photo img { display: block; width: 100%; height: auto; }
+.emn-landing .win__eyebrow { margin: 0 0 14px; color: #ff6b81; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 14px; }
+.emn-landing .win__title {
+  margin: 0 0 18px;
+  font-family: 'Bricolage Grotesque', var(--font-body);
+  font-weight: 800;
+  font-size: clamp(30px, 4vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.emn-landing .win__title span { color: #ff4d67; }
+.emn-landing .win__body { margin: 0 0 28px; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.55; color: #d9d9de; max-width: 56ch; }
+.emn-landing .win__body strong { color: #fff; }
+.emn-landing .win__actions { display: flex; flex-wrap: wrap; gap: 14px; }
+.emn-landing .win__btn {
+  padding: 16px 32px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font: 700 16px/1 var(--font-body);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.emn-landing .win__btn:hover { background: var(--red-dark); transform: translateY(-1px); }
+.emn-landing .win__btn--ghost { background: transparent; box-shadow: inset 0 0 0 2px #fff; }
+.emn-landing .win__btn--ghost:hover { background: #fff; color: var(--red); }
+.emn-landing .win__dialog { padding: 0; border: 0; border-radius: 10px; background: #000; max-width: min(92vw, 560px); max-height: 92vh; overflow: auto; }
+.emn-landing .win__dialog::backdrop { background: rgba(0, 0, 0, 0.8); }
+.emn-landing .win__dialog img { display: block; width: 100%; height: auto; }
+.emn-landing .win__close {
+  position: sticky; top: 8px; float: right; margin: 8px 8px -44px 0; z-index: 2;
+  width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 24px; line-height: 1; cursor: pointer;
+}
+@media (max-width: 760px) {
+  .emn-landing .win { padding: 48px 20px; }
+  .emn-landing .win__inner { grid-template-columns: 1fr; }
+  .emn-landing .win__photo { max-width: 360px; margin: 0 auto; }
+  .emn-landing .win__btn { flex: 1 1 100%; text-align: center; }
+}
+
+/* Franja de apps: mismo estilo oscuro que la sección de Ronald */
+.emn-landing .apps-banner { background: #0d0d0f; }
+.emn-landing .apps-banner__text { font-weight: 800; letter-spacing: -0.02em; }
+.emn-landing .apps-banner__video { box-shadow: none; }
+.emn-landing .apps-banner__btn { background: var(--red); color: #fff; font-family: var(--font-body); }
+.emn-landing .apps-banner__btn:hover { background: var(--red-dark); color: #fff; }
+.emn-landing .apps-banner__btn--outline { background: transparent; box-shadow: inset 0 0 0 2px #fff; }
+.emn-landing .apps-banner__btn--outline:hover { background: #fff; color: var(--red); }
+.emn-landing .section--audition .win__actions { margin-top: 24px; }
+.emn-landing .section--audition .win__btn { display: inline-block; text-decoration: none; }
+
+/* Franja de apps: tipografía igual a la del título de Ronald */
+.emn-landing .apps-banner__text {
+  font-family: 'Bricolage Grotesque', var(--font-body);
+  font-weight: 800;
+  font-size: clamp(30px, 4vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  max-width: 1100px;
+}
+.emn-landing .apps-banner__text span { color: #ff4d67; }
+.emn-landing .apps-banner__sub { margin: -10px 0 0; font-size: clamp(17px, 1.6vw, 22px); font-weight: 600; color: #d9d9de; }
+
+/* Apps: título en dos líneas; subtítulo a la izquierda y botones a la derecha, bajo el video */
+.emn-landing .apps-banner__text { font-size: clamp(26px, 3.4vw, 50px); max-width: none; }
+.emn-landing .apps-banner__actions {
+  width: min(100%, 880px);
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px 24px;
+}
+.emn-landing .apps-banner__sub { margin: 0; text-align: left; flex: 1 1 280px; max-width: 360px; }
+.emn-landing .apps-banner__btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 14px; }
+@media (max-width: 760px) {
+  .emn-landing .apps-br { display: none; }
+  .emn-landing .apps-banner__actions { flex-direction: column; text-align: center; }
+  .emn-landing .apps-banner__sub { text-align: center; max-width: none; }
+  .emn-landing .apps-banner__btns { justify-content: center; }
+}
+
+/* La audición: imagen más grande */
+.emn-landing .section--audition { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 24px clamp(20px, 3vw, 56px); }
+.emn-landing .section--audition > figure { transform: none; margin-right: -1.5vw; }
+@media (max-width: 980px) {
+  .emn-landing .section--audition { grid-template-columns: minmax(0, 1fr); }
+  .emn-landing .section--audition > figure { margin-right: 0; }
 }

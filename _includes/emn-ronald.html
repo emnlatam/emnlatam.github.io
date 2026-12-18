@@ -1,0 +1,31 @@
+{% comment %} Ronald Chávez: beca completa en Berklee. Foto + texto + carta en pop-up (dialog nativo). {% endcomment %}
+{% if page.lang == 'en' %}{% assign en = true %}{% else %}{% assign en = false %}{% endif %}
+<section class="win" id="resultados" aria-labelledby="win-title">
+  <div class="win__inner">
+    <figure class="win__photo">
+      <img src="/assets/img/ronald-beca.jpg" alt="{% if en %}Ronald Chávez, EMN student, smiling at the keyboard: 100% scholarship at Berklee.{% else %}Ronald Chávez, alumno de EMN, sonriendo frente al teclado: Beca 100% en Berklee.{% endif %}" width="1080" height="1350" loading="lazy">
+    </figure>
+    <div class="win__text">
+      <p class="win__eyebrow">{% if en %}EMN student with a full scholarship{% else %}Alumno EMN con beca completa{% endif %}</p>
+      <h2 id="win-title" class="win__title">{% if en %}Ronald Chávez won a <span>full-tuition scholarship</span> to Berklee.{% else %}Ronald Chávez ganó la <span>beca de matrícula completa</span> en Berklee.{% endif %}</h2>
+      <p class="win__body">{% if en %}He prepared with EMN for every part of the audition from his hometown of Piura, Peru. Berklee selected him for a <strong>full-tuition</strong> scholarship, so he can go study in Boston with all his academic costs covered. At EMN we are professionals opening the doors so you can access the best music education in the world.{% else %}Se preparó con EMN para cada prueba de la audición desde su natal Piura, Perú. Berklee lo seleccionó para una beca <strong>full-tuition</strong>, para irse a estudiar a Boston con todos sus gastos académicos cubiertos. En EMN somos profesionales abriendo las puertas para que tú accedas a la mejor educación musical del mundo.{% endif %}</p>
+      <div class="win__actions">
+        <button type="button" class="win__btn" data-win-open>{% if en %}See acceptance letter{% else %}Ver carta de aceptación{% endif %}</button>
+        <a href="https://forms.gle/4Cs4T8DzVrpNC58x8" class="win__btn win__btn--ghost" target="_blank" rel="noopener">{% if en %}Apply NOW{% else %}Postula YA{% endif %}</a>
+      </div>
+    </div>
+  </div>
+  <dialog class="win__dialog" id="win-dialog" aria-label="{% if en %}Berklee scholarship letter for Ronald Chávez{% else %}Carta de beca de Berklee para Ronald Chávez{% endif %}">
+    <button type="button" class="win__close" data-win-close aria-label="{% if en %}Close{% else %}Cerrar{% endif %}">&times;</button>
+    <img src="/assets/img/ronald-carta.jpg" alt="{% if en %}Letter from Berklee College of Music: Ronald was selected for a full-tuition scholarship.{% else %}Carta de Berklee College of Music: Ronald fue seleccionado para una beca de matrícula completa (full-tuition scholarship).{% endif %}" loading="lazy">
+  </dialog>
+</section>
+<script>
+  (function () {
+    var d = document.getElementById('win-dialog');
+    if (!d) return;
+    document.querySelector('[data-win-open]').addEventListener('click', function () { d.showModal(); });
+    d.querySelector('[data-win-close]').addEventListener('click', function () { d.close(); });
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+  })();
+</script>
