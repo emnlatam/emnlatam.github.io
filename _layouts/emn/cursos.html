@@ -235,11 +235,20 @@ function cardHTML(c, k = { total:0, done:0, free:0 }){
   return `<a class="card" href="${url(c.id)}"><div class="card__cover"${cover}>${c.cover_url ? '' : esc(c.title)}${badge}</div><div class="card__body"><span class="card__title">${esc(c.title)}</span>${c.description ? `<span class="card__desc">${esc(c.description)}</span>` : ''}<div class="card__foot">${foot}</div></div></a>`;
 }
 
+// Cursos en vivo con página propia (hoy MUSIC is Business): la tarjeta solo sale si la cuenta tiene acceso (lo decide la RLS: sin acceso, la consulta vuelve vacía).
+async function liveCards(){
+  if(!emnSession) return '';
+  const { data } = await emnSupabase.from('mib_modules').select('n');
+  if(!data || !data.length) return '';
+  return `<a class="card" href="/musicisbusinesscourse"><div class="card__cover">MUSIC is Business<span class="card__badge">Curso en vivo</span></div><div class="card__body"><span class="card__title">MUSIC is Business</span><span class="card__desc">10 módulos para entender cómo funciona la industria musical.</span><div class="card__foot"><span>8 clases en vivo · 2 entrevistas</span></div></div></a>`;
+}
+
 async function showCatalog(){
   document.body.classList.remove('is-viewer');
   document.title = 'Cursos — EMN';
   const edit = realStaff ? '<p class="sub"><a href="/cursos-editor">Editar cursos</a></p>' : '';
-  if(!courses.length){ $('#app').innerHTML = `<div class="c-msg">Todavía no hay cursos publicados.${edit}</div>`; return; }
+  const live = await liveCards();
+  if(!courses.length && !live){ $('#app').innerHTML = `<div class="c-msg">Todavía no hay cursos publicados.${edit}</div>`; return; }
   const counts = {};
   const { data } = await emnSupabase.from('course_lessons').select('id, course_id, is_free');
   (data || []).forEach(l => {
@@ -247,12 +256,12 @@ async function showCatalog(){
     k.total++; if(doneIds.has(l.id)) k.done++; if(l.is_free) k.free++;
   });
   const mine = courses.filter(c => hasAccess(c.id)), rest = courses.filter(c => !hasAccess(c.id));
-  const grid = list => `<div class="grid">${list.map(c => cardHTML(c, counts[c.id])).join('')}</div>`;
+  const grid = (list, extra = '') => `<div class="grid">${extra}${list.map(c => cardHTML(c, counts[c.id])).join('')}</div>`;
   const sub = emnSession ? '' : '<p class="sub"><a href="/emn-login">Inicia sesión</a> para ver los cursos a los que tienes acceso y guardar tu avance.</p>';
   $('#app').innerHTML = `<div class="catalog">
     ${edit}
-    ${mine.length ? `<h1>Mis cursos</h1><p class="sub">Retoma donde lo dejaste.</p>${grid(mine)}` : ''}
-    ${rest.length ? `<${mine.length ? 'h2' : 'h1'}>${mine.length ? 'Otros cursos' : 'Cursos'}</${mine.length ? 'h2' : 'h1'}>${mine.length ? '' : sub || '<p class="sub">Empieza gratis con la primera clase.</p>'}${grid(rest)}` : ''}
+    ${mine.length || live ? `<h1>Mis cursos</h1><p class="sub">Retoma donde lo dejaste.</p>${grid(mine, live)}` : ''}
+    ${rest.length ? `<${mine.length || live ? 'h2' : 'h1'}>${mine.length || live ? 'Otros cursos' : 'Cursos'}</${mine.length || live ? 'h2' : 'h1'}>${mine.length || live ? '' : sub || '<p class="sub">Empieza gratis con la primera clase.</p>'}${grid(rest)}` : ''}
   </div>`;
 }
 
