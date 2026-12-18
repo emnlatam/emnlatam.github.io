@@ -105,6 +105,12 @@
   .checks{ display:flex; flex-wrap:wrap; gap:8px 18px; margin-bottom:6px; }
   .checks label.ck{ display:flex; align-items:center; gap:9px; font-size:14px; font-weight:500; text-transform:none; letter-spacing:0; color:var(--ink); cursor:pointer; margin:0; }
   .checks input{ accent-color:var(--red); width:17px; height:17px; }
+  .live-dd{ border:1px solid var(--gray-300); border-radius:8px; background:#fff; margin-bottom:6px; }
+  .live-dd summary{ cursor:pointer; padding:10px 12px; font-size:14px; font-weight:600; list-style:none; }
+  .live-dd summary::-webkit-details-marker{ display:none; }
+  .live-dd summary::after{ content:"▾"; float:right; color:var(--gray-500); }
+  .live-list .ck{ display:flex; align-items:center; gap:9px; font-size:14px; font-weight:500; cursor:pointer; }
+  .live-dd .live-list{ padding:4px 12px 12px; display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--gray-100); }
   .courses{ display:flex; flex-direction:column; gap:10px; margin-bottom:6px; }
   .course-row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; min-height:36px; }
   .course-row label.ck{ flex:0 0 210px; display:flex; align-items:center; gap:9px; font-size:14px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--ink); cursor:pointer; margin:0; }
@@ -193,6 +199,9 @@
     <div class="fields" id="fields"></div>
     <span class="lbl">Cursos y profesores</span>
     <div class="courses" id="courses"></div>
+    <span class="lbl">Cursos en vivo (acceso)</span>
+    <details class="live-dd" id="live-dd"><summary id="live-sum">Ninguno</summary><div class="live-list" id="live-list"></div></details>
+    <p class="hint">Al marcar un curso en vivo, el alumno (con cuenta) puede entrar a su página, por ejemplo <strong>MUSIC is Business</strong> en /musicisbusinesscourse. Quitar la casilla le quita el acceso.</p>
     <p class="hint">Marca los cursos del alumno, elige el profesor de cada uno (puede repetirse) y cuántas clases por mes (de 1 a 8). El <strong>Mock Audition</strong> (último domingo de cada mes) y el <strong>Tutoring</strong> son automáticos para todos.</p>
     <p class="msg" id="msg" role="alert" hidden></p>
     <div class="acts">
@@ -245,6 +254,16 @@ const CONFIG = {{ site.data.alumnos_campos | jsonify }};
 const CAMPOS = CONFIG.campos;
 const PCAMPOS = CONFIG.profesores_campos;
 const CURSOS = CONFIG.cursos;
+const CURSOS_LIVE = [['music-is-business', 'MUSIC is Business']];   // cursos en vivo con página propia; la clave va en alumnos.cursos_live (ver supabase/sql/musicisbusiness.sql)
+function liveRows(a){
+  const on = a?.cursos_live || [];
+  $('#live-list').innerHTML = CURSOS_LIVE.map(([k, t]) => `<label class="ck"><input type="checkbox" name="live" value="${esc(k)}"${on.includes(k) ? ' checked' : ''}> ${esc(t)}</label>`).join('');
+  liveSum();
+}
+function liveSum(){
+  const n = [...document.querySelectorAll('#live-list input:checked')].map(i => CURSOS_LIVE.find(c => c[0] === i.value)?.[1]);
+  $('#live-sum').textContent = n.length ? n.join(', ') : 'Ninguno';
+}
 const PALETA = ['#3358C4', '#00A857', '#F2711C', '#B45BD6', '#E0245E', '#0EA5B7', '#C79A00', '#7A4DFF', '#D94F2B', '#2E8B57', '#8C5A3C', '#5B6B7A'];
 const CORE = ['nombre', 'correo', 'whatsapp'];
 const CIUDADES = [["Lima", "America/Lima"], ["Arequipa", "America/Lima"], ["Cusco", "America/Lima"], ["Trujillo", "America/Lima"], ["Piura", "America/Lima"], ["Iquitos", "America/Lima"], ["Chiclayo", "America/Lima"], ["Bogotá", "America/Bogota"], ["Medellín", "America/Bogota"], ["Cali", "America/Bogota"], ["Barranquilla", "America/Bogota"], ["Cartagena", "America/Bogota"], ["Quito", "America/Guayaquil"], ["Guayaquil", "America/Guayaquil"], ["La Paz", "America/La_Paz"], ["Santa Cruz de la Sierra", "America/La_Paz"], ["Santiago de Chile", "America/Santiago"], ["Buenos Aires", "America/Argentina/Buenos_Aires"], ["Córdoba (Argentina)", "America/Argentina/Buenos_Aires"], ["Rosario", "America/Argentina/Buenos_Aires"], ["Mendoza", "America/Argentina/Buenos_Aires"], ["Montevideo", "America/Montevideo"], ["Asunción", "America/Asuncion"], ["São Paulo", "America/Sao_Paulo"], ["Río de Janeiro", "America/Sao_Paulo"], ["Brasilia", "America/Sao_Paulo"], ["Manaos", "America/Manaus"], ["Caracas", "America/Caracas"], ["Ciudad de Panamá", "America/Panama"], ["San José (Costa Rica)", "America/Costa_Rica"], ["Ciudad de Guatemala", "America/Guatemala"], ["San Salvador", "America/El_Salvador"], ["Tegucigalpa", "America/Tegucigalpa"], ["Managua", "America/Managua"], ["Santo Domingo", "America/Santo_Domingo"], ["San Juan (Puerto Rico)", "America/Puerto_Rico"], ["La Habana", "America/Havana"], ["Ciudad de México", "America/Mexico_City"], ["Guadalajara", "America/Mexico_City"], ["Monterrey", "America/Mexico_City"], ["Puebla", "America/Mexico_City"], ["Mérida (México)", "America/Merida"], ["Cancún", "America/Cancun"], ["Tijuana", "America/Tijuana"], ["Hermosillo", "America/Hermosillo"], ["Chihuahua", "America/Chihuahua"], ["Miami", "America/New_York"], ["Orlando", "America/New_York"], ["Nueva York", "America/New_York"], ["Boston", "America/New_York"], ["Atlanta", "America/New_York"], ["Washington D. C.", "America/New_York"], ["Chicago", "America/Chicago"], ["Houston", "America/Chicago"], ["Dallas", "America/Chicago"], ["Austin", "America/Chicago"], ["Denver", "America/Denver"], ["Phoenix", "America/Phoenix"], ["Los Ángeles", "America/Los_Angeles"], ["San Francisco", "America/Los_Angeles"], ["Seattle", "America/Los_Angeles"], ["Las Vegas", "America/Los_Angeles"], ["Toronto", "America/Toronto"], ["Vancouver", "America/Vancouver"], ["Madrid", "Europe/Madrid"], ["Barcelona", "Europe/Madrid"], ["Las Palmas (Canarias)", "Atlantic/Canary"], ["Lisboa", "Europe/Lisbon"], ["Londres", "Europe/London"], ["París", "Europe/Paris"], ["Berlín", "Europe/Berlin"], ["Roma", "Europe/Rome"]];   // [ciudad, zona horaria IANA] para la hora de cada alumno en sus correos
@@ -522,6 +541,7 @@ function openForm(a){
     + fieldHTML({ label: 'Link de Drive (botón Mi Drive del alumno en Mi Aula)', type: 'url', wide: true }, a?.drive_link, 'drive_link');   // solo en la app, no va a Airtable
   $('#courses').innerHTML = (puedeEtapas(a) ? `<label class="etapas-ck"><input type="checkbox" id="etapas" name="etapas"${a.datos?.etapas ? ' checked' : ''}> Por etapas</label>` : '') + courseRows(a);
   verEtapas();
+  liveRows(a); $('#live-dd').open = false;
   $('#msg').hidden = true;
   $('#dlg').showModal();
   $('#fields input, #fields textarea')?.focus();
@@ -533,6 +553,7 @@ $('#fields').addEventListener('change', e => {   // Supervisión de padres: most
   if(e.target.checked) $('#correo_padre').focus();
 });
 
+$('#live-list').addEventListener('change', liveSum);
 $('#courses').addEventListener('change', e => {   // mostrar el desplegable del profesor solo en los cursos marcados
   if(e.target.id === 'etapas'){ verEtapas(); return; }
   const cb = e.target.closest('input[name="curso"]'); if(!cb) return;
@@ -562,7 +583,7 @@ $('#form').addEventListener('submit', async e => {
   const msg = $('#msg'), btn = $('#save'); msg.hidden = true;
   const fd = new FormData(e.target);
   const v = {}; CAMPOS.forEach(c => v[c.key] = (fd.get(c.key) || '').toString().trim());
-  const cursos = fd.getAll('curso');
+  const cursos = fd.getAll('curso'), cursos_live = fd.getAll('live');
   if(v.nombre.length < 2){ msg.textContent = 'Escribe el nombre del alumno.'; msg.hidden = false; return; }
   const datos = {}; CAMPOS.filter(c => !CORE.includes(c.key)).forEach(c => {
     if(c.readonly){ if(editing?.datos?.[c.key]) datos[c.key] = editing.datos[c.key]; return; }   // no está en el form: se conserva
@@ -593,7 +614,7 @@ $('#form').addEventListener('submit', async e => {
   }
   const drive_link = (fd.get('drive_link') || '').toString().trim() || null;
   if(drive_link && !safeUrl(drive_link)){ msg.textContent = 'El link de Drive debe empezar con https://'; msg.hidden = false; return; }
-  const row = { drive_link, nombre: v.nombre, correo: v.correo || null, whatsapp: v.whatsapp || null, datos, cursos, profes_curso, clases_mes, activo: fd.has('activo'), postulante: !fd.has('activo') && !!editing?.postulante, updated_at: new Date().toISOString() };
+  const row = { drive_link, nombre: v.nombre, correo: v.correo || null, whatsapp: v.whatsapp || null, datos, cursos, cursos_live, profes_curso, clases_mes, activo: fd.has('activo'), postulante: !fd.has('activo') && !!editing?.postulante, updated_at: new Date().toISOString() };
 
   btn.disabled = true; btn.textContent = 'Guardando…';
   let saved;

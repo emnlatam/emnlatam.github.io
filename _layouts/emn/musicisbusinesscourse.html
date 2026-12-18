@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<!--
+  © 2026 Escuela de Música y Negocios (EMN) and Daniel Dávila. All rights reserved.
+  Proprietary software, not open source. Copying, cloning, modifying, hosting or redistributing
+  this code or any part of it without written permission is prohibited. See /LICENSE.txt.
+-->
+<html lang="es" class="emn-landing">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+{% include emn-favicon.html %}
+<title>EMN — MUSIC is Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/emn-auth.js?v={{ site.time | date: '%s' }}"></script>
+<style>
+  body{ background:var(--gray-100); font-family:var(--font-body); color:var(--ink); margin:0; }
+  button{ font-family:inherit; }
+  [hidden]{ display:none !important; }
+  .mib{ max-width:1180px; margin:0 auto; padding:32px 24px 80px; }
+  .mib h1{ font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:clamp(30px,4.4vw,46px); letter-spacing:-.02em; margin:0 0 6px; }
+  .mib .lede{ margin:0 0 22px; color:var(--gray-700); max-width:62ch; font-size:16px; line-height:1.55; }
+  .eyebrow{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--red); margin:0 0 8px; }
+  #gate-msg{ text-align:center; padding:90px 20px; color:var(--gray-700); }
+  #gate-msg a{ color:var(--red); font-weight:600; }
+
+  .btn{ display:inline-block; border:1px solid var(--gray-300); background:var(--paper); border-radius:8px; padding:9px 16px; font-weight:600; font-size:13.5px; cursor:pointer; color:var(--ink); text-decoration:none; }
+  .btn:hover{ border-color:var(--red); color:var(--red); }
+  .btn.primary{ background:var(--red); border-color:var(--red); color:#fff; }
+  .btn.primary:hover{ background:var(--red-dark); color:#fff; }
+  .btn:disabled, .btn.off{ opacity:.55; cursor:default; pointer-events:none; }
+  .mini{ border:1px solid var(--gray-300); background:var(--paper); border-radius:7px; padding:3px 9px; font-size:12px; cursor:pointer; color:var(--gray-700); }
+  .mini:hover{ border-color:var(--red); color:var(--red); }
+
+
+  /* tablero de módulos */
+  .grid{ display:flex; flex-direction:column; gap:12px; }
+  .card{ background:var(--paper); border:1px solid var(--gray-300); border-radius:var(--radius); padding:16px 20px; display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:18px; align-items:center; cursor:pointer; text-align:left; font:inherit; color:inherit; transition:border-color .12s, transform .12s; }
+  .card:hover{ border-color:var(--red); transform:translateY(-2px); }
+  .card:focus-visible{ outline:2px solid var(--red); outline-offset:3px; }
+  .mark{ width:44px; height:44px; display:grid; place-items:center; border:2px solid var(--red); color:var(--red); border-radius:6px; font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:21px; }
+  .card h3{ margin:0; font-size:17px; line-height:1.3; }
+  @media (max-width:560px){ .card{ grid-template-columns:44px minmax(0,1fr); } .card .tag{ grid-column:2; justify-self:start; } }
+  .tag{ display:inline-block; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; border-radius:999px; padding:3px 10px; background:var(--red-tint); color:var(--red); }
+  .tag.int{ background:#111; color:#fff; }
+  @media (prefers-reduced-motion:reduce){ .card{ transition:none; } .card:hover{ transform:none; } }
+
+  /* un módulo */
+  .back{ background:none; border:0; padding:0; font-weight:600; font-size:14px; color:var(--red); cursor:pointer; margin:0 0 18px; }
+  .back:hover{ text-decoration:underline; }
+  .mod-head{ display:grid; grid-template-columns:56px minmax(0,1fr); gap:18px; align-items:start; margin-bottom:6px; }
+  .mod-head .mark{ width:52px; height:52px; font-size:25px; }
+  .mod-head h1{ font-size:clamp(26px,3.6vw,38px); margin:4px 0 8px; }
+  .mod-desc{ margin:14px 0 20px; max-width:70ch; line-height:1.6; color:var(--gray-700); white-space:pre-wrap; }
+  .mod-desc.empty{ color:var(--gray-500); font-style:italic; }
+  .enter{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 6px; }
+  .enter .btn.primary{ padding:12px 26px; font-size:15px; }
+  .box{ background:var(--paper); border:1px solid var(--gray-300); border-radius:var(--radius); padding:20px 22px; margin-top:22px; }
+  .box h2{ font-family:'Bricolage Grotesque', var(--font-body); font-weight:800; font-size:22px; letter-spacing:-.01em; margin:0 0 4px; }
+  .box .sub{ margin:0 0 14px; color:var(--gray-700); font-size:14px; line-height:1.5; }
+  .dl{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .dl .item{ display:inline-flex; align-items:center; gap:6px; }
+  .dl .btn::before{ content:"⬇ "; }
+  .none{ color:var(--gray-500); font-size:13.5px; }
+
+  /* práctica grupal */
+  .you{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+  .pill{ font-size:12.5px; font-weight:700; border:1px solid var(--gray-300); background:var(--gray-100); border-radius:999px; padding:5px 13px; }
+  .pill.red{ background:var(--red); border-color:var(--red); color:#fff; }
+  .casebar{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; margin:0 0 16px; }
+  .casebox{ border:1px solid var(--gray-300); border-radius:10px; padding:16px 20px; background:var(--gray-100); }
+  .casebox h3{ margin:0 0 8px; font-size:18px; }
+  .casebox .body{ white-space:pre-wrap; line-height:1.6; }
+  .arrow{ width:42px; height:42px; border-radius:50%; border:1px solid var(--gray-300); background:var(--paper); font-size:22px; line-height:1; cursor:pointer; color:var(--ink); }
+  .arrow:hover:not(:disabled){ border-color:var(--red); color:var(--red); }
+  .arrow:disabled{ opacity:.3; cursor:default; }
+  .twin{ display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin:0 0 16px; }
+  .brief{ background:var(--red-tint); border-radius:10px; padding:16px 20px; }
+  .brief h3{ margin:0 0 8px; font-size:17px; }
+  .brief .body{ white-space:pre-wrap; line-height:1.6; }
+  .mesa{ list-style:none; margin:14px 0 0; padding:0; display:grid; gap:6px; }
+  .mesa li{ display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; font-size:14px; padding:8px 12px; border:1px solid var(--gray-300); border-radius:8px; background:var(--paper); }
+  .mesa li.yo{ border-color:var(--red); }
+  .mesa .r{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--gray-500); }
+  .tbl{ width:100%; border-collapse:collapse; font-size:13.5px; margin-top:12px; }
+  .tbl th{ text-align:left; font-size:11px; letter-spacing:.04em; text-transform:uppercase; color:var(--gray-500); padding:6px 8px; border-bottom:1px solid var(--gray-300); }
+  .tbl td{ padding:8px; border-bottom:1px solid var(--gray-100); }
+  .tbl tr.sep td{ border-top:2px solid var(--gray-300); }
+  .row-acts{ display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; align-items:center; }
+  .stat{ font-size:13px; color:var(--gray-700); }
+
+  dialog.m{ width:min(94vw,640px); max-height:92vh; padding:0; border:0; border-radius:14px; box-shadow:0 30px 80px rgba(0,0,0,.35); overflow-y:auto; }
+  dialog.m::backdrop{ background:rgba(20,18,16,.55); }
+  dialog.m form{ padding:22px 24px; }
+  dialog.m h2{ margin:0 0 14px; font-family:'Bricolage Grotesque', var(--font-body); font-size:22px; }
+  .f{ margin-bottom:14px; }
+  .f label{ display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color:var(--gray-500); margin-bottom:5px; }
+  .f input, .f textarea{ width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid var(--gray-300); border-radius:8px; font:inherit; font-size:14px; background:#fff; color:var(--ink); }
+  .f textarea{ min-height:130px; resize:vertical; }
+  .f input:focus, .f textarea:focus{ border-color:var(--red); outline:none; }
+  .acts{ display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
+  .acts .left{ margin-right:auto; }
+  .msg{ color:var(--red); font-size:13px; margin:8px 0 0; }
+  .case{ border:1px solid var(--gray-300); border-radius:10px; padding:12px 14px; margin-bottom:12px; }
+  .case h4{ margin:0 0 8px; font-size:14px; }
+</style>
+</head>
+<body>
+
+{% include emn-header.html %}
+
+<main class="mib" id="mib">
+  <div id="gate-msg" style="display:none"></div>
+
+  <!-- Tablero -->
+  <section id="home" hidden>
+    <p class="eyebrow">EMN · Curso en vivo</p>
+    <h1>MUSIC is Business</h1>
+    <p class="lede">10 módulos para entender cómo funciona la industria musical: 8 clases en vivo por Zoom y 2 conversaciones con gente de la industria.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- Un módulo -->
+  <section id="mod" hidden></section>
+</main>
+
+<!-- Editar módulo (título + descripción) -->
+<dialog class="m" id="dlg-mod"><form id="f-mod" novalidate>
+  <h2>Editar módulo</h2>
+  <div class="f"><label for="m-title">Título</label><input id="m-title" type="text"></div>
+  <div class="f"><label for="m-desc">Descripción breve</label><textarea id="m-desc"></textarea></div>
+  <p class="msg" id="m-msg" hidden></p>
+  <div class="acts"><button type="button" class="btn" data-cancel>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
+</form></dialog>
+
+<!-- Editar link de Zoom -->
+<dialog class="m" id="dlg-zoom"><form id="f-zoom" novalidate>
+  <h2>Link de Zoom</h2>
+  <p class="stat" id="z-hint"></p>
+  <div class="f"><label for="z-url">Link de Zoom</label><input id="z-url" type="url" placeholder="https://…zoom.us/j/…"></div>
+  <p class="msg" id="z-msg" hidden></p>
+  <div class="acts"><button type="button" class="btn" data-cancel>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
+</form></dialog>
+
+<!-- Entregable -->
+<dialog class="m" id="dlg-del"><form id="f-del" novalidate>
+  <h2 id="d-title">Entregable</h2>
+  <div class="f"><label for="d-label">Nombre del botón</label><input id="d-label" type="text" placeholder="Ej. Guía de contratos (PDF)"></div>
+  <div class="f"><label for="d-url">Link de Drive</label><input id="d-url" type="url" placeholder="https://drive.google.com/…"></div>
+  <p class="msg" id="d-msg" hidden></p>
+  <div class="acts"><button type="button" class="btn left" id="d-del" hidden>Eliminar</button><button type="button" class="btn" data-cancel>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
+</form></dialog>
+
+<!-- Información de los casos -->
+<dialog class="m" id="dlg-briefs" style="width:min(96vw,760px)"><form id="f-briefs" novalidate>
+  <h2>Casos e información por rol</h2>
+  <p class="stat">El contexto lo ven ambos equipos. Cada persona solo ve la información de su propio rol y de la ronda activa.</p>
+  <div id="briefs-fields"></div>
+  <p class="msg" id="b-msg" hidden></p>
+  <div class="acts"><button type="button" class="btn" data-cancel>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
+</form></dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test((u || '').trim()) ? u.trim() : null;
+const ROLE = { label: 'Sello discográfico', band: 'Banda' };
+const idTag = n => n ? 'MIB-' + String(n).padStart(3, '0') : '—';
+const zoomKey = n => n <= 8 ? 'zoom_clases' : 'zoom_' + n;
+
+let isStaff = false, modules = [], links = {}, deliverables = [], exercises = [], current = null, poll = null;
+const editing = () => isStaff;   // admin y profesor siempre ven los controles de edición
+
+async function load(){
+  const [m, l, d, e] = await Promise.all([
+    emnSupabase.from('mib_modules').select('*').order('n'),
+    emnSupabase.from('mib_links').select('*'),
+    emnSupabase.from('mib_deliverables').select('*').order('position').order('label'),
+    emnSupabase.from('mib_exercises').select('*')
+  ]);
+  const err = m.error || l.error || d.error || e.error;
+  if(err) throw err;
+  modules = m.data; deliverables = d.data; exercises = e.data;
+  links = Object.fromEntries(l.data.map(x => [x.key, x.url]));
+}
+
+/* ---------- tablero ---------- */
+function renderHome(){
+  $('#grid').innerHTML = modules.map(m => `<button type="button" class="card" data-n="${m.n}">
+    <span class="mark">${m.n}</span><h3>${esc(m.title)}</h3>
+    <span class="tag${m.kind === 'interview' ? ' int' : ''}">${m.kind === 'interview' ? 'Entrevista' : 'Clase en vivo'}</span></button>`).join('');
+}
+$('#grid').addEventListener('click', e => { const c = e.target.closest('.card'); if(c) openModule(+c.dataset.n); });
+
+function showHome(){
+  clearInterval(poll); current = null;
+  history.replaceState(null, '', location.pathname);
+  $('#mod').hidden = true; $('#home').hidden = false; window.scrollTo(0, 0);
+}
+
+/* ---------- módulo ---------- */
+function openModule(n){
+  current = n; history.replaceState(null, '', '#modulo-' + n);
+  $('#home').hidden = true; $('#mod').hidden = false; window.scrollTo(0, 0);
+  renderModule();
+}
+function renderModule(){
+  const m = modules.find(x => x.n === current); if(!m) return showHome();
+  const ed = editing(), url = safeUrl(links[zoomKey(m.n)]);
+  const entrar = m.kind === 'interview' ? 'Entrar a la Entrevista' : 'Entrar a la Clase';
+  const dls = deliverables.filter(d => d.module === m.n);
+  const ex = exercises.find(x => x.module === m.n);
+  $('#mod').innerHTML = `
+    <button type="button" class="back" id="back">← Todos los módulos</button>
+    <div class="mod-head"><span class="mark">${m.n}</span>
+      <div><p class="eyebrow">Módulo ${m.n} · ${m.kind === 'interview' ? 'Entrevista (sin clase)' : 'Clase en vivo'}</p>
+        <h1>${esc(m.title)}</h1>
+        ${ed ? '<button type="button" class="mini" id="edit-mod">✎ Editar título y descripción</button>' : ''}</div></div>
+    <p class="mod-desc${m.description ? '' : ' empty'}">${m.description ? esc(m.description) : 'La descripción de este módulo estará disponible pronto.'}</p>
+    <div class="enter">
+      ${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">${entrar}</a>` : `<span class="btn primary off">${entrar}</span><span class="none">El link aún no está disponible.</span>`}
+      ${ed ? '<button type="button" class="mini" id="edit-zoom">✎ Link de Zoom</button>' : ''}
+    </div>
+    <div class="box"><h2>Entregables</h2>
+      <p class="sub">Material del módulo para descargar.</p>
+      <div class="dl">${dls.map(d => { const u = safeUrl(d.drive_url);
+        return `<span class="item">${u && !ed ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(d.label)}</a>`
+          : `<button type="button" class="btn${u || ed ? '' : ' off'}" data-dl="${d.id}">${esc(d.label)}</button>`}${ed ? `<button type="button" class="mini" data-edit-dl="${d.id}" aria-label="Editar ${esc(d.label)}">✎</button>` : ''}</span>`; }).join('')
+        || '<span class="none">Aún no hay entregables.</span>'}
+        ${ed ? '<button type="button" class="btn primary" id="add-dl">+ Agregar entregable</button>' : ''}</div>
+    </div>
+    <div id="practice"></div>`;
+  $('#back').onclick = showHome;
+  if(ed){
+    $('#edit-mod').onclick = () => openModDlg(m);
+    $('#edit-zoom').onclick = () => openZoomDlg(m);
+    $('#add-dl').onclick = () => openDelDlg(m.n, null);
+  }
+  $('#mod').querySelectorAll('[data-dl]').forEach(b => b.onclick = () => {   // admin con link: abre el link; sin link: lo pide
+    const d = deliverables.find(x => x.id === b.dataset.dl); if(!d) return;
+    const u = safeUrl(d.drive_url);
+    if(u) window.open(u, '_blank', 'noopener'); else if(editing()) openDelDlg(m.n, d);
+  });
+  $('#mod').querySelectorAll('[data-edit-dl]').forEach(b => b.onclick = () => openDelDlg(m.n, deliverables.find(x => x.id === b.dataset.editDl)));
+  clearInterval(poll);
+  if(ex) renderPractice(ex);
+}
+
+/* ---------- diálogos de edición ---------- */
+document.querySelectorAll('dialog.m').forEach(d => {
+  d.addEventListener('click', e => { if(e.target === d || e.target.closest('[data-cancel]')) d.close(); });
+});
+const fail = (el, e) => { el.textContent = 'No se pudo guardar: ' + (e.message || e); el.hidden = false; };
+
+function openModDlg(m){
+  $('#m-title').value = m.title; $('#m-desc').value = m.description || ''; $('#m-msg').hidden = true; $('#dlg-mod').showModal();
+}
+$('#f-mod').addEventListener('submit', async e => {
+  e.preventDefault();
+  const title = $('#m-title').value.trim(); if(!title){ $('#m-msg').textContent = 'Escribe el título.'; $('#m-msg').hidden = false; return; }
+  const description = $('#m-desc').value.trim() || null;
+  const { error } = await emnSupabase.from('mib_modules').update({ title, description }).eq('n', current);
+  if(error) return fail($('#m-msg'), error);
+  Object.assign(modules.find(x => x.n === current), { title, description });
+  $('#dlg-mod').close(); renderModule();
+});
+
+function openZoomDlg(m){
+  $('#z-hint').textContent = m.n <= 8 ? 'Este link es el mismo para los módulos 1 al 8.' : 'Este link es solo para el módulo ' + m.n + '.';
+  $('#z-url').value = links[zoomKey(m.n)] || ''; $('#z-msg').hidden = true; $('#dlg-zoom').showModal();
+}
+$('#f-zoom').addEventListener('submit', async e => {
+  e.preventDefault();
+  const raw = $('#z-url').value.trim();
+  if(raw && !safeUrl(raw)){ $('#z-msg').textContent = 'El link debe empezar con https://'; $('#z-msg').hidden = false; return; }
+  const key = zoomKey(current);
+  const { error } = await emnSupabase.from('mib_links').upsert({ key, url: raw || null });
+  if(error) return fail($('#z-msg'), error);
+  links[key] = raw || null; $('#dlg-zoom').close(); renderModule();
+});
+
+let editDl = null, editDlModule = null;
+function openDelDlg(n, d){
+  editDl = d; editDlModule = n;
+  $('#d-title').textContent = d ? 'Editar entregable' : 'Nuevo entregable';
+  $('#d-label').value = d?.label || ''; $('#d-url').value = d?.drive_url || ''; $('#d-del').hidden = !d; $('#d-msg').hidden = true;
+  $('#dlg-del').showModal();
+}
+$('#f-del').addEventListener('submit', async e => {
+  e.preventDefault();
+  const label = $('#d-label').value.trim(), url = $('#d-url').value.trim();
+  if(!label){ $('#d-msg').textContent = 'Escribe el nombre del botón.'; $('#d-msg').hidden = false; return; }
+  if(url && !safeUrl(url)){ $('#d-msg').textContent = 'El link de Drive debe empezar con https://'; $('#d-msg').hidden = false; return; }
+  if(editDl){
+    const { error } = await emnSupabase.from('mib_deliverables').update({ label, drive_url: url || null }).eq('id', editDl.id);
+    if(error) return fail($('#d-msg'), error);
+    Object.assign(editDl, { label, drive_url: url || null });
+  } else {
+    const pos = deliverables.filter(d => d.module === editDlModule).length;
+    const { data, error } = await emnSupabase.from('mib_deliverables').insert({ module: editDlModule, label, drive_url: url || null, position: pos }).select().single();
+    if(error) return fail($('#d-msg'), error);
+    deliverables.push(data);
+  }
+  $('#dlg-del').close(); renderModule();
+});
+$('#d-del').addEventListener('click', async () => {
+  if(!editDl || !await emnConfirm('¿Eliminar el entregable "' + editDl.label + '"?', { yesLabel: 'Eliminar' })) return;
+  const { error } = await emnSupabase.from('mib_deliverables').delete().eq('id', editDl.id);
+  if(error) return fail($('#d-msg'), error);
+  deliverables = deliverables.filter(d => d.id !== editDl.id); $('#dlg-del').close(); renderModule();
+});
+
+/* ---------- práctica grupal ---------- */
+async function renderPractice(ex){
+  const box = $('#practice');
+  box.innerHTML = `<div class="box"><h2>${esc(ex.title)}</h2><p class="sub">${esc(ex.intro || '')}</p><div id="pr-body"><span class="none">Cargando…</span></div></div>`;
+  if(isStaff) await renderPracticeStaff(ex); else { await renderPracticeStudent(ex); poll = setInterval(() => renderPracticeStudent(ex), 15000); }
+}
+
+async function renderPracticeStudent(ex){
+  const { data, error } = await emnSupabase.rpc('mib_mi_practica', { p_ex: ex.id });
+  const body = $('#pr-body'); if(!body) return;
+  if(error){ body.innerHTML = '<span class="none">No se pudo cargar tu práctica. Recarga la página.</span>'; return; }
+  if(!data.sorteado){
+    body.innerHTML = `<p class="none">Todavía no se han asignado los roles. Esta pantalla se actualiza sola cuando tu profe haga el sorteo.</p>`; return;
+  }
+  body.innerHTML = `<div class="casebox" style="margin-bottom:14px"><h3>${esc(data.case_title || 'Caso ' + data.round)}</h3><div class="body">${esc(data.case_context || '')}</div></div>
+    <div class="you"><span class="pill">Tu ID: ${idTag(data.num)}</span><span class="pill">Mesa ${data.pair}</span><span class="pill">Caso ${data.round}</span><span class="pill red">${esc(ROLE[data.role])}</span></div>
+    <div class="brief"><h3>${esc(data.title || '')}</h3><div class="body">${esc(data.body || '')}</div></div>
+    <ul class="mesa">${(data.mesa || []).map(p => `<li class="${p.yo ? 'yo' : ''}"><strong>${esc(p.nombre)}${p.yo ? ' (tú)' : ''}</strong><span class="r">${esc(ROLE[p.role])}</span><span class="r">${idTag(p.num)}</span></li>`).join('')}</ul>`;
+}
+
+async function renderPracticeStaff(ex){
+  const [{ data: rows, error }, { data: cases }, { data: briefs }] = await Promise.all([emnSupabase.rpc('mib_asignaciones', { p_ex: ex.id }), emnSupabase.from('mib_cases').select('*').eq('exercise', ex.id), emnSupabase.from('mib_briefs').select('*').eq('exercise', ex.id)]);
+  const body = $('#pr-body'); if(!body) return;
+  if(error){ body.innerHTML = '<span class="none">No se pudo cargar: ' + esc(error.message) + '</span>'; return; }
+  const ed = editing();
+  let last = null;
+  const tr = rows.map(r => { const sep = last !== null && last !== r.pair; last = r.pair;
+    return `<tr class="${sep ? 'sep' : ''}"><td>${idTag(r.num)}</td><td>${esc(r.nombre)}</td><td>${r.pair}</td><td>${esc(ROLE[r.role1])}</td><td>${esc(ROLE[r.role2])}</td></tr>`; }).join('');
+  const cs = r => (cases || []).find(c => c.round === r) || {};
+  const r = ex.current_round;
+  body.innerHTML = `<div class="casebar">
+      <button type="button" class="arrow" id="prev" aria-label="Caso 1" ${r === 1 ? 'disabled' : ''}>‹</button>
+      <div class="casebox"><h3>${esc(cs(r).title || 'Caso ' + r)}</h3><div class="body">${esc(cs(r).context || '')}</div></div>
+      <button type="button" class="arrow" id="next" aria-label="Caso 2" ${r === 2 ? 'disabled' : ''}>›</button></div>
+    <p class="stat">Así ven los alumnos el caso ahora, y la información que recibe cada equipo. Usa las flechas para pasar al otro caso (los roles se intercambian).</p>
+    <div class="twin">${['label', 'band'].map(role => { const b = (briefs || []).find(x => x.round === r && x.role === role) || {};
+      return `<div class="brief"><span class="pill${role === 'label' ? ' red' : ''}">${esc(ROLE[role])}</span><h3 style="margin-top:10px">${esc(b.title || '')}</h3><div class="body">${esc(b.body || '')}</div></div>`; }).join('')}</div>
+    <p class="stat">Participantes: <b>${rows.length}</b> · Ronda activa: <b>Caso ${ex.current_round}</b>${ex.drawn_at ? ' · Sorteado ' + new Date(ex.drawn_at).toLocaleString('es') : ' · Aún sin sorteo'}</p>
+    <div class="row-acts">
+      <button type="button" class="btn primary" id="draw">${rows.length ? 'Volver a sortear' : 'Sortear roles'}</button>
+      ${ed ? '<button type="button" class="btn" id="briefs">Editar información de los casos</button>' : ''}</div>
+    ${rows.length ? `<table class="tbl"><thead><tr><th>ID</th><th>Nombre</th><th>Mesa</th><th>Caso 1</th><th>Caso 2</th></tr></thead><tbody>${tr}</tbody></table>`
+      : '<p class="none" style="margin-top:12px">Marca el curso en cada alumno (Comunidad → editar alumno → Cursos en vivo) y luego sortea. Solo entran alumnos con cuenta.</p>'}`;
+  $('#draw').onclick = async () => {
+    if(rows.length && !await emnConfirm('Ya hay un sorteo. ¿Volver a sortear y reemplazarlo? Todos regresan al Caso 1.', { yesLabel: 'Volver a sortear' })) return;
+    const { data: n, error: err } = await emnSupabase.rpc('mib_sortear', { p_ex: ex.id });
+    if(err) return emnAlert('No se pudo sortear: ' + err.message);
+    await reloadExercises(); if(!n) await emnAlert('No hay participantes: marca el curso en los alumnos (y que tengan cuenta).'); renderPracticeStaff(ex_now(ex));
+  };
+  const goRound = async next => {
+    if(!await emnConfirm('¿Cambiar al Caso ' + next + ' para todos los participantes? Los roles se intercambian.', { yesLabel: 'Cambiar' })) return;
+    const { error: err } = await emnSupabase.rpc('mib_ronda', { p_ex: ex.id, p_round: next });
+    if(err) return emnAlert('No se pudo cambiar: ' + err.message);
+    await reloadExercises(); renderPracticeStaff(ex_now(ex));
+  };
+  $('#prev').onclick = () => goRound(1); $('#next').onclick = () => goRound(2);
+  $('#briefs')?.addEventListener('click', () => openBriefs(ex));
+}
+const ex_now = ex => exercises.find(x => x.id === ex.id) || ex;
+async function reloadExercises(){ const { data } = await emnSupabase.from('mib_exercises').select('*'); if(data) exercises = data; }
+
+async function openBriefs(ex){
+  const [{ data, error }, { data: cases }] = await Promise.all([emnSupabase.from('mib_briefs').select('*').eq('exercise', ex.id), emnSupabase.from('mib_cases').select('*').eq('exercise', ex.id)]);
+  if(error) return emnAlert('No se pudo cargar: ' + error.message);
+  const cs = r => (cases || []).find(c => c.round === r) || {};
+  const get = (r, role) => data.find(b => b.round === r && b.role === role) || {};
+  $('#briefs-fields').innerHTML = [1, 2].map(r => `<div class="case"><h4>Caso ${r}</h4>
+    <div class="f"><label for="ct-${r}">Título del caso (lo ven ambos equipos)</label><input id="ct-${r}" type="text" value="${esc(cs(r).title || '')}">
+    <label for="cc-${r}" style="margin-top:8px">Contexto del caso (lo ven ambos equipos)</label><textarea id="cc-${r}">${esc(cs(r).context || '')}</textarea></div>${['label', 'band'].map(role => { const b = get(r, role); return `
+    <div class="f"><label for="bt-${r}-${role}">${ROLE[role]} · título</label><input id="bt-${r}-${role}" type="text" value="${esc(b.title || '')}">
+    <label for="bb-${r}-${role}" style="margin-top:8px">${ROLE[role]} · información del caso</label><textarea id="bb-${r}-${role}">${esc(b.body || '')}</textarea></div>`; }).join('')}</div>`).join('');
+  $('#b-msg').hidden = true; $('#dlg-briefs').dataset.ex = ex.id; $('#dlg-briefs').showModal();
+}
+$('#f-briefs').addEventListener('submit', async e => {
+  e.preventDefault();
+  const exercise = $('#dlg-briefs').dataset.ex;
+  const rows = [1, 2].flatMap(r => ['label', 'band'].map(role => ({ exercise, round: r, role, title: $(`#bt-${r}-${role}`).value.trim() || null, body: $(`#bb-${r}-${role}`).value.trim() || null })));
+  const caseRows = [1, 2].map(r => ({ exercise, round: r, title: $('#ct-' + r).value.trim() || null, context: $('#cc-' + r).value.trim() || null }));
+  const [a, b] = await Promise.all([emnSupabase.from('mib_briefs').upsert(rows), emnSupabase.from('mib_cases').upsert(caseRows)]);
+  if(a.error || b.error) return fail($('#b-msg'), a.error || b.error);
+  $('#dlg-briefs').close(); renderModule();
+});
+
+/* ---------- arranque ---------- */
+emnInit().then(async () => {
+  const gate = $('#gate-msg'), say = html => { gate.innerHTML = html; gate.style.display = 'block'; };
+  if(!emnSession){ say('Inicia sesión para entrar al curso. <a href="/emn-login">Inicia sesión</a>'); return; }
+  isStaff = ['admin', 'professor'].includes(emnStudentProfile?.role);
+  try{ await load(); }catch(err){ console.error(err); if(isStaff){ say('No se pudieron cargar los datos del curso: ' + esc(err.message || err) + '<br>Si es la primera vez, falta ejecutar <b>supabase/sql/musicisbusiness.sql</b> en Supabase → SQL Editor.'); return; } say('Este curso es solo para alumnos inscritos. Si ya te inscribiste, escríbenos a admisiones@emnlatam.com.'); return; }
+  if(!isStaff && !modules.length){ say('Este curso es solo para alumnos inscritos. Si ya te inscribiste, escríbenos a admisiones@emnlatam.com.'); return; }
+  renderHome(); $('#home').hidden = false;
+  const h = /^#modulo-(\d+)$/.exec(location.hash); if(h && modules.some(m => m.n === +h[1])) openModule(+h[1]);
+});
+</script>
+</body>
+</html>

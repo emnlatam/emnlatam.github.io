@@ -66,12 +66,13 @@ let emnRealProfile = null;    // the real `students` row (differs from emnStuden
 // It only changes the role (and a fixed test name) the pages see in emnStudentProfile; the data is still read with the admin's own permissions.
 const EMN_VIEWAS_KEY = 'emn.viewas';
 // Fixed accounts used for the test views: Albert Azaña (student) and Nicole La Rosa (professor).
-const EMN_VIEWAS_IDS = { professor: 'c0309222-09a8-4b17-8a4f-5fb8b9899b85', student: 'c50b70ac-e10c-45ed-9f1b-228a5d513be6' };
+// 'course' = a student who only has a live course (e.g. MUSIC is Business): same demo student, so it behaves like a student.
+const EMN_VIEWAS_IDS = { professor: 'c0309222-09a8-4b17-8a4f-5fb8b9899b85', student: 'c50b70ac-e10c-45ed-9f1b-228a5d513be6', course: 'c50b70ac-e10c-45ed-9f1b-228a5d513be6' };
 let emnViewTarget = null;   // the account being viewed (set only while an admin is in a test view)
 function emnViewSession(sess){ return (sess && emnViewTarget) ? { ...sess, user: { ...sess.user, id: emnViewTarget.id, email: emnViewTarget.email, user_metadata: { ...(sess.user.user_metadata || {}) } } } : sess; }
 const EMN_VIEWAS_ID_KEY = 'emn.viewas.id';
 function emnViewAsIdGet(){ try{ return localStorage.getItem(EMN_VIEWAS_ID_KEY) || null; }catch(e){ return null; } }
-function emnViewAsGet(){ try{ const v = localStorage.getItem(EMN_VIEWAS_KEY); return v === 'professor' || v === 'student' ? v : null; }catch(e){ return null; } }
+function emnViewAsGet(){ try{ const v = localStorage.getItem(EMN_VIEWAS_KEY); return v === 'professor' || v === 'student' || v === 'course' ? v : null; }catch(e){ return null; } }
 
 async function emnLoadSession(){
   const { data } = await emnSupabase.auth.getSession();
@@ -85,7 +86,8 @@ async function emnLoadSession(){
     if(profile && profile.role === 'admin' && va){
       const wantId = emnViewAsIdGet();
       let { data: tgt } = await emnSupabase.from('students').select('*').eq('id', wantId || EMN_VIEWAS_IDS[va]).maybeSingle();
-      if(!tgt || tgt.role !== va) ({ data: tgt } = await emnSupabase.from('students').select('*').eq('id', EMN_VIEWAS_IDS[va]).maybeSingle());
+      const wantRole = va === 'course' ? 'student' : va;
+      if(!tgt || tgt.role !== wantRole) ({ data: tgt } = await emnSupabase.from('students').select('*').eq('id', EMN_VIEWAS_IDS[va]).maybeSingle());
       if(tgt){ emnViewTarget = tgt; emnStudentProfile = { ...tgt, _viewAs: va }; emnSession = emnViewSession(emnSession); }
     } else if(va){ try{ localStorage.removeItem(EMN_VIEWAS_KEY); }catch(e){} }   // only admins can view as another role
   }
@@ -407,18 +409,18 @@ function emnInjectAdminMenu(st){
   nav.appendChild(item);
 }
 
-// Admin-only role dropdown (Admin / Profesor / Estudiante), first item of the nav. Reloads the page in the chosen role.
+// Admin-only role dropdown (Admin / Profesor / Estudiante / Course), first item of the nav. Reloads the page in the chosen role.
 // (Picking a specific professor is done from the dropdown inside Mi Aula.)
 function emnInjectViewAs(st){
   if(!st.admin) return;
   const nav = document.querySelector('.emn-nav');
   if(!nav) return;
-  const cur = st.role === 'professor' || st.role === 'student' ? st.role : 'admin';
+  const cur = emnViewAsGet() || 'admin';   // the saved "ver como" choice (also correct when the nav is drawn from the cache)
   const w = document.createElement('label');
   w.setAttribute('data-emn-inj', '');
   w.className = 'emn-viewas' + (cur !== 'admin' ? ' is-on' : '');
   w.innerHTML = '<select aria-label="Ver la web como otro rol">' +
-    [['admin', 'Admin'], ['professor', 'Profesor'], ['student', 'Estudiante']].map(([v, l]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
+    [['admin', 'Admin'], ['professor', 'Profesor'], ['student', 'Estudiante'], ['course', 'Course']].map(([v, l]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
   w.querySelector('select').addEventListener('change', (e) => {
     try{ localStorage.removeItem(EMN_VIEWAS_ID_KEY); if(e.target.value === 'admin') localStorage.removeItem(EMN_VIEWAS_KEY); else localStorage.setItem(EMN_VIEWAS_KEY, e.target.value); }catch(err){}
     location.reload();
@@ -686,7 +688,7 @@ function emnStartHeartbeat(tool){
     return;
   }
   if(va){   // admin viendo como alumno: ve su tiempo, pero no suma nada
-    if(emnStudentProfile._viewAs === 'student') emnTimeBar(emnSession.user.id, emnStudentProfile.full_name || 'Alumno');
+    if(emnStudentProfile._viewAs === 'student' || emnStudentProfile._viewAs === 'course') emnTimeBar(emnSession.user.id, emnStudentProfile.full_name || 'Alumno');
     return;
   }
   if(emnRealProfile?.role !== 'student') return;   // solo cuentas de alumno suman tiempo (admin y profesor no)

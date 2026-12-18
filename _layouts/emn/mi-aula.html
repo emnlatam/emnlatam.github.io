@@ -903,7 +903,7 @@ emnInit().then(async () => {
     gate.hidden = false; return;
   }
   S.me = emnSession.user.id; S.target = S.me; S.isAdmin = role === 'admin'; S.isProf = role === 'professor';
-  S.demo = emnStudentProfile?._viewAs === 'student';   // admin en modo "Estudiante": alumno ficticio
+  S.demo = ['student', 'course'].includes(emnStudentProfile?._viewAs);   // admin en modo "Estudiante": alumno ficticio
   const n = S.demo ? emnDemo.now() : new Date(); S.vy = n.getFullYear(); S.vm = n.getMonth();
   if(S.isProf){
     // El profesor ve a SUS alumnos (los que lo tienen asignado en algún curso) en un desplegable.
