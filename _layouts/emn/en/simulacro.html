@@ -246,6 +246,7 @@
     if(error){ await load(); return emnAlert(errMsg(error)); }
     let sent = false;
     try{ const r = await emnSupabase.functions.invoke('mock-audition-email', { body: { slot_id: data.id, token } }); sent = !!r.data?.ok; }catch(e){}
+    try{ await emnSupabase.functions.invoke('postulante-invite', { body: { token } }); }catch(e){}   // registers them as a student and sends the invite
     await load();
     emnAlert(sent ? 'Done! We sent you an email with your time slot and the call link.'
                   : 'Done! Your slot is booked. We could not send the confirmation email right now; we will write to you with the call link.');

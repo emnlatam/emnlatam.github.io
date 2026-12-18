@@ -245,6 +245,7 @@
     if(error){ await load(); return emnAlert(errMsg(error)); }
     let sent = false;
     try{ const r = await emnSupabase.functions.invoke('mock-audition-email', { body: { slot_id: data.id, token } }); sent = !!r.data?.ok; }catch(e){}
+    try{ await emnSupabase.functions.invoke('postulante-invite', { body: { token } }); }catch(e){}   // lo registra como estudiante y le llega la invitación
     await load();
     emnAlert(sent ? '¡Listo! Te enviamos un correo con tu horario y el link de la llamada.'
                   : '¡Listo! Tu horario está reservado. No pudimos enviarte el correo de confirmación ahora; te escribiremos con el link de la llamada.');
