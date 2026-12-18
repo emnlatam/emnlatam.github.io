@@ -9,8 +9,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% include emn-favicon.html %}
-<title>EMN: Escuela de Música y Negocios</title>
-<meta name="description" content="EMN: Escuela de Música y Negocios — herramientas gratuitas para prepararte con beca a Berklee.">
+<title>EMN: Beca a Berklee, Audición y Escuela de Música y Negocios</title>
+<meta name="description" content="Prepárate con beca a Berklee desde Latinoamérica: práctica de audición, entrevista, clases y seguimiento de tu carrera musical en EMN, Escuela de Música y Negocios.">
+<meta name="keywords" content="beca Berklee, audición Berklee, entrevista Berklee, escuela de música, negocios de la música, estudiar música en Berklee, Latinoamérica, EMN">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://emnlatam.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EMN">
+<meta property="og:locale" content="es_LA">
+<meta property="og:title" content="EMN: Beca a Berklee, Audición y Escuela de Música y Negocios">
+<meta property="og:description" content="Práctica de audición, entrevista y seguimiento de carrera para estudiar música en Berklee con beca.">
+<meta property="og:url" content="https://emnlatam.com/">
+<meta property="og:image" content="https://emnlatam.com/assets/img/favicon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"EducationalOrganization","name":"EMN — Escuela de Música y Negocios","alternateName":"EMN","url":"https://emnlatam.com/","logo":"https://emnlatam.com/assets/img/favicon.png","description":"Preparación para becas y admisión a Berklee: práctica de audición, entrevista y seguimiento de carrera musical."}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="/assets/css/emn.css?v={{ site.time | date: '%s' }}">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -65,6 +76,8 @@
       </figure>
     </section>
 
+    {% include emn-ronald.html %}
+
     {% include emn-testimonios.html %}
 
     <div class="m-bleed">
@@ -74,9 +87,9 @@
     <div class="band--gray band--wide">
       <section class="section section--wide section--audition">
         <div class="section--wide__text">
-          <p class="section__eyebrow">Lo más importante</p>
-          <h2 class="section__title section__title--feature">La audición</h2>
-          <p class="section__body">Ahí tendrás la oportunidad de ganar la beca más grande de toda tu carrera. Te la explicamos.</p>
+          <h2 class="section__title section__title--feature">La beca más importante<br>está en la audición</h2>
+          <p class="section__body">No hay una segunda oportunidad de ganar una beca tan grande, aprende cómo funciona y aprovéchala.</p>
+          <div class="win__actions"><a href="/simulacro" class="win__btn">Saber Más</a></div>
         </div>
         <figure>
           <img src="/assets/img/auditionParts.png" alt="Las 5 pruebas de la audición a Berklee: Piece Presentation, Ear Training, Sight-Reading, Improvisation e Interview.">
@@ -84,15 +97,19 @@
       </section>
     </div>
 
-    <div class="sim-banner">
-      <p class="sim-banner__text">Revisa cómo sería una audición de Berklee aquí</p>
-      <a href="/simulacro" class="sim-banner__btn">Simulacro de Audición</a>
-    </div>
-
     <section class="apps-banner" aria-label="Aplicaciones de EMN">
       <div class="apps-banner__inner">
-        <p class="apps-banner__text">EMN desarrolló sus propias aplicaciones para modernizar la educación musical en Latinoamérica. <strong>¡Comienza a practicar desde ya con nuestras apps!</strong></p>
-        <a href="/practice-lab" class="apps-banner__btn">Ir a Practice Lab</a>
+        <h2 class="apps-banner__text">EMN desarrolla sus Apps para <span>modernizar</span><br class="apps-br"> la <span>Educación</span> Musical en <span>Latinoamérica</span>.</h2>
+        <div class="apps-banner__video">
+          <iframe src="https://www.youtube.com/embed/c0tXE-_4-a0" title="Aplicaciones de EMN" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+        <div class="apps-banner__actions">
+          <p class="apps-banner__sub">¡Comienza a practicar desde ya con nuestras apps!</p>
+          <div class="apps-banner__btns">
+          <a href="/practice-lab" class="apps-banner__btn">Ir a Practice Lab</a>
+          <a href="https://forms.gle/4Cs4T8DzVrpNC58x8" class="apps-banner__btn apps-banner__btn--outline" target="_blank" rel="noopener">Postula YA</a>
+          </div>
+        </div>
       </div>
     </section>
 

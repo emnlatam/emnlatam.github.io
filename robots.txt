@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /administrar
+Disallow: /usuarios
+Disallow: /admin-calendar
+Disallow: /invoices
+Disallow: /data
+Disallow: /mock-admin
+Disallow: /emn-login
+
+Sitemap: https://emnlatam.com/sitemap.xml
